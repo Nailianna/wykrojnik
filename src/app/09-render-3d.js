@@ -455,6 +455,7 @@
         const yBt = sil.tren ? yBot - sil.tren * Math.pow(Math.max(0, -Math.sin(phi)), 1.3) : yBot; // tren wydłuża dół z tyłu
         let y = v < 0.42 ? yTop0 + (yMid - yTop0) * (v / 0.42) : yMid + (yBt - yMid) * ((v - 0.42) / 0.58);
         const sn = Math.sin(phi), cs = Math.cos(phi);
+        if (sil.halter && y > yNP - 1.6) { y = yNP - 1.6; cut = 1; } // przy szyi kończy się na wysokości plisy, nie na samym punkcie szyjnym
         if (bez) { const lim = topS(phi, Math.min(y, ybL + bhh)); if (y > lim) { y = lim; cut = 1; } }
         else if (y > Math.min(yArm, yCf, yCb) - 0.5) {
           // dekolt
@@ -465,14 +466,15 @@
           if (!sil.sleeve && y > yArmN) { // z rękawem pacha jest zaszyta, więc powłoka zostaje pełna
             // krawędź pachy widziana z przodu: na dole owal wycięty w boku, u góry dochodzi do końca ramienia (węższego przy odsłoniętych ramionach)
             const s0 = fit(y), tA = (y - ycN) / hyN, tau = (y - yArmN) / (2 * hyN), ov = tA >= 1 ? s0.a : s0.a * Math.sqrt(Math.max(0, 1 - Math.pow(wzN / s0.b, 2) * (1 - tA * tA)));
-            const Xa = y < ycN ? ov : Math.min(xsN, Math.max(ov, xsN - 14 * Math.pow(Math.max(0, 1 - tau), 1.2)));
+            const Xa = sil.halter ? xsN + (s0.a - xsN) * Math.pow(Math.max(0, 1 - Math.min(1, tau)), 1.7) /* pacha wycięta jednym łukiem od boku do plisy przy szyi */ : y < ycN ? ov : Math.min(xsN, Math.max(ov, xsN - 14 * Math.pow(Math.max(0, 1 - tau), 1.2)));
             if (Xa < s0.a - 1e-3 && Math.abs(s0.a * cs) > Xa) { const ph = Math.acos(Math.max(0, Xa) / s0.a); phi = sn >= 0 ? (cs >= 0 ? ph : Math.PI - ph) : (cs >= 0 ? TAU - ph : Math.PI + ph); cut = 1; }
           }
         }
         let over = 0; if (sil.tren && y < floor + 0.5) { over = floor + 0.5 - y; y = floor + 0.5; } // nadmiar trenu kładzie się na podłodze za sylwetką
         let pt = sect(y, phi);
-        if (!bez && !sil.sleeve && y > ycN && Math.abs(pt[0]) > xsN) { // koniec ramienia liczony na gotowej bryle: tkanina nie wychodzi poza szerokość ramienia z wykroju
-          let lo = sn >= 0 ? Math.PI / 2 : 1.5 * Math.PI, hi = phi; for (let it = 0; it < 11; it++) { const mid = (lo + hi) / 2; if (Math.abs(sect(y, mid)[0]) > xsN) hi = mid; else lo = mid; }
+        const xLim = sil.halter ? xsN + Math.max(0, fit(y).a - xsN) * Math.pow(Math.max(0, 1 - Math.min(1, (y - yArmN) / (2 * hyN))), 1.7) : xsN; // przy pachach wyciętych do szyi granica zwęża się łukiem, liczona na gotowej bryle
+        if (!bez && !sil.sleeve && y > (sil.halter ? yArmN + 0.5 : ycN) && Math.abs(pt[0]) > xLim) { // koniec ramienia liczony na gotowej bryle: tkanina nie wychodzi poza szerokość ramienia z wykroju
+          let lo = sn >= 0 ? Math.PI / 2 : 1.5 * Math.PI, hi = phi; for (let it = 0; it < 11; it++) { const mid = (lo + hi) / 2; if (Math.abs(sect(y, mid)[0]) > xLim) hi = mid; else lo = mid; }
           phi = lo; pt = sect(y, phi); cut = 1;
         }
         if (over) { pt[0] += Math.cos(phi) * over * 0.9; pt[2] += Math.sin(phi) * over * 0.9; }

@@ -1,7 +1,7 @@
 /* Wykrojnik: interfejs */
 (function () {
   'use strict';
-  const BUILD = { v: '0.100.0', n: 122, date: '2026-11-28' }; // wersja: główna.funkcje.poprawki; build rośnie przy każdej publikacji
+  const BUILD = { v: '0.101.0', n: 123, date: '2026-11-28' }; // wersja: główna.funkcje.poprawki; build rośnie przy każdej publikacji
   // katalog ograniczony do sprawdzonych fasonów podstawowych; kolejne wracają pojedynczo, po przejściu audytu
   const BASE = ['sk_prosta', 'sk_olowkowa', 'sk_kolo', 'to_ramiaczka', 'to_tshirt_k', 'to_tshirt'];
   window.Wykroj.STYLES.splice(0, window.Wykroj.STYLES.length, ...window.Wykroj.STYLES.filter((x) => BASE.includes(x.id)));
@@ -576,8 +576,8 @@
       }
     };
     const i = d.info;
-    const chk = i.rows.filter((r) => r[2] != null), rest = i.rows.filter((r) => r[2] == null), bad = chk.filter((r) => Math.abs(r[1] - r[2]) >= 0.15).length;
-    dl('info', chk.map((r) => [r[0], f1(r[1]) + ' cm', Math.abs(r[1] - r[2]) < 0.15 ? true : (/Szew/.test(r[0]) ? 'druga strona: ' : 'modelka + luz: ') + f1(r[2])]));
+    const chk = i.rows.filter((r) => r[2] != null), rest = i.rows.filter((r) => r[2] == null), tol = d.wz ? 0.5 : 0.15 /* wykrój z bazy ma własne, gotowe wymiary: drobna różnica to nie błąd */, bad = chk.filter((r) => Math.abs(r[1] - r[2]) >= tol).length;
+    dl('info', chk.map((r) => [r[0], f1(r[1]) + ' cm', Math.abs(r[1] - r[2]) < tol ? true : (/Szew/.test(r[0]) ? 'druga strona: ' : 'modelka + luz: ') + f1(r[2])]));
     $('verdict').textContent = bad ? (bad === 1 ? 'Jeden wymiar odbiega od modelki.' : 'Wymiary odbiegające od modelki: ' + bad + '.') : d.empty ? 'Wybierz fason, a pokażę wykrój i sprawdzę wymiary.' : d.imported ? (state.imp && state.imp.lib ? 'Konstrukcja z biblioteki, przeliczona na wymiary modelki.' : 'Wykrój z pliku. Dopasowania do modelki jeszcze nie sprawdzam.') : 'Wykrój zgadza się z wymiarami modelki.'; $('verdict').classList.toggle('bad', !!bad);
     dl('info2', rest.map((r) => [r[0], f1(r[1]) + ' cm'])); $('moreBox').hidden = !rest.length;
     $('warn').textContent = i.warn; $('anCopyRow').hidden = !(state.style === 'import' && state.imp && state.imp.an);
@@ -1347,6 +1347,7 @@
         const yBt = sil.tren ? yBot - sil.tren * Math.pow(Math.max(0, -Math.sin(phi)), 1.3) : yBot; // tren wydłuża dół z tyłu
         let y = v < 0.42 ? yTop0 + (yMid - yTop0) * (v / 0.42) : yMid + (yBt - yMid) * ((v - 0.42) / 0.58);
         const sn = Math.sin(phi), cs = Math.cos(phi);
+        if (sil.halter && y > yNP - 1.6) { y = yNP - 1.6; cut = 1; } // przy szyi kończy się na wysokości plisy, nie na samym punkcie szyjnym
         if (bez) { const lim = topS(phi, Math.min(y, ybL + bhh)); if (y > lim) { y = lim; cut = 1; } }
         else if (y > Math.min(yArm, yCf, yCb) - 0.5) {
           // dekolt
@@ -1357,14 +1358,15 @@
           if (!sil.sleeve && y > yArmN) { // z rękawem pacha jest zaszyta, więc powłoka zostaje pełna
             // krawędź pachy widziana z przodu: na dole owal wycięty w boku, u góry dochodzi do końca ramienia (węższego przy odsłoniętych ramionach)
             const s0 = fit(y), tA = (y - ycN) / hyN, tau = (y - yArmN) / (2 * hyN), ov = tA >= 1 ? s0.a : s0.a * Math.sqrt(Math.max(0, 1 - Math.pow(wzN / s0.b, 2) * (1 - tA * tA)));
-            const Xa = y < ycN ? ov : Math.min(xsN, Math.max(ov, xsN - 14 * Math.pow(Math.max(0, 1 - tau), 1.2)));
+            const Xa = sil.halter ? xsN + (s0.a - xsN) * Math.pow(Math.max(0, 1 - Math.min(1, tau)), 1.7) /* pacha wycięta jednym łukiem od boku do plisy przy szyi */ : y < ycN ? ov : Math.min(xsN, Math.max(ov, xsN - 14 * Math.pow(Math.max(0, 1 - tau), 1.2)));
             if (Xa < s0.a - 1e-3 && Math.abs(s0.a * cs) > Xa) { const ph = Math.acos(Math.max(0, Xa) / s0.a); phi = sn >= 0 ? (cs >= 0 ? ph : Math.PI - ph) : (cs >= 0 ? TAU - ph : Math.PI + ph); cut = 1; }
           }
         }
         let over = 0; if (sil.tren && y < floor + 0.5) { over = floor + 0.5 - y; y = floor + 0.5; } // nadmiar trenu kładzie się na podłodze za sylwetką
         let pt = sect(y, phi);
-        if (!bez && !sil.sleeve && y > ycN && Math.abs(pt[0]) > xsN) { // koniec ramienia liczony na gotowej bryle: tkanina nie wychodzi poza szerokość ramienia z wykroju
-          let lo = sn >= 0 ? Math.PI / 2 : 1.5 * Math.PI, hi = phi; for (let it = 0; it < 11; it++) { const mid = (lo + hi) / 2; if (Math.abs(sect(y, mid)[0]) > xsN) hi = mid; else lo = mid; }
+        const xLim = sil.halter ? xsN + Math.max(0, fit(y).a - xsN) * Math.pow(Math.max(0, 1 - Math.min(1, (y - yArmN) / (2 * hyN))), 1.7) : xsN; // przy pachach wyciętych do szyi granica zwęża się łukiem, liczona na gotowej bryle
+        if (!bez && !sil.sleeve && y > (sil.halter ? yArmN + 0.5 : ycN) && Math.abs(pt[0]) > xLim) { // koniec ramienia liczony na gotowej bryle: tkanina nie wychodzi poza szerokość ramienia z wykroju
+          let lo = sn >= 0 ? Math.PI / 2 : 1.5 * Math.PI, hi = phi; for (let it = 0; it < 11; it++) { const mid = (lo + hi) / 2; if (Math.abs(sect(y, mid)[0]) > xLim) hi = mid; else lo = mid; }
           phi = lo; pt = sect(y, phi); cut = 1;
         }
         if (over) { pt[0] += Math.cos(phi) * over * 0.9; pt[2] += Math.sin(phi) * over * 0.9; }
@@ -2737,6 +2739,7 @@
     const inn = (u) => [-sg * u[1], sg * u[0]], line = (pts, s) => ({ t: 'poly', s: s || 'aux', pts }), txt = (x, y, text, anchor) => ({ t: 'text', x, y, text, size: 'S', anchor: anchor || 'middle' });
     const notch = (e, d) => { const q = wzAt(e.pts, d), n = inn(q.u), len = Math.min(0.7, e.sa || 0.7); return { t: 'poly', s: 'notch', pts: [q.p, [q.p[0] - n[0] * len, q.p[1] - n[1] * len]] }; };
     for (const nc of el.nac || []) { const e = edges[nc.k], d = wzL(nc.t, t); extra.push(notch(e, d)); if (nc.opis && d !== 0) { const q = wzAt(e.pts, d), n = inn(q.u); extra.push(txt(q.p[0] + n[0] * 1.2, q.p[1] + n[1] * 1.2 + 0.3, nc.opis, n[0] > 0.5 ? 'start' : n[0] < -0.5 ? 'end' : 'middle')); } }
+    for (const ln of el.linie || []) { const n = ln.pkt.length, i = Math.max(0, Math.min(n - 2, Math.floor(t))), f = t - i, pts = ln.pkt[i].map((q, j) => [q[0] + (ln.pkt[i + 1][j][0] - q[0]) * f, q[1] + (ln.pkt[i + 1][j][1] - q[1]) * f]); extra.push(line(pts, ln.s || 'aux')); if (ln.opis) { const mid = pts[Math.floor(pts.length / 2)]; extra.push(txt(mid[0] - 1, mid[1] + 0.3, ln.opis, 'end')); } }
     for (const fd of el.faldy || []) { // kontrafałda: nacinki brzegów schodzą się na nacinku środkowym
       const e = edges[fd.k], a = wzL(fd.a, t), mm = wzL(fd.m, t), b = wzL(fd.b, t), qm = wzAt(e.pts, mm), n = inn(qm.u), apex = [qm.p[0] + n[0] * 4, qm.p[1] + n[1] * 4];
       if (!fd.pol) { extra.push(notch(e, a), notch(e, mm), notch(e, b), line([wzAt(e.pts, a).p, apex, wzAt(e.pts, b).p]), txt(apex[0], apex[1] + 1.1, 'kontrafałda: złóż brzegi do środka')); }
@@ -2752,13 +2755,33 @@
   function wzDraft(imp, m) {
     const k = wzGet(imp.wz);
     if (!k) { const d = emptyDraft(m); d.info.warn = 'Ten projekt korzysta z wykroju z Twojej bazy, a nie ma go na tym komputerze. Dodaj plik wykroju w panelu Fason.'; d.title = imp.name || 'wykrój z bazy'; d.empty = false; d.wz = true; return d; }
-    const t = wzT(k, m), pieces = k.el.map((el) => wzPiece(k, el, t)), F = k.el.find((e) => e.rola === 'F'), B = k.el.find((e) => e.rola === 'B'), rows = [], waist = wzL(k.talia, t), a = W.full(m);
+    const t = wzT(k, m), sa = k.zapas || { szew: 1, dol: 2 }, sz = wzSizeName(k, t), tab = k.tabela[k.klucz], kv = k.klucz === 'talia' ? m.ot : k.klucz === 'biodra' ? m.ob : m.og, out = kv < tab[0] - 0.5 * (tab[1] - tab[0]) || kv > tab[tab.length - 1] + 0.5 * (tab[1] - tab[0]), kn = k.klucz === 'talia' ? 'talii' : k.klucz === 'biodra' ? 'bioder' : 'biustu';
+    const base = 'Wykrój z Twojej bazy, ' + sz + ' według obwodu ' + kn + '. ' + (out ? 'Obwód ' + kn + ' modelki wypada poza zakres tego wykroju, więc nie będzie pasował. ' : '') + 'Dodałam zapasy: ' + f1(sa.szew) + ' cm na szwy i ' + f1(sa.dol) + ' cm na dole, na złożeniu bez zapasu. ' + (k.cechy || '') + (k.uwagi ? ' ' + k.uwagi : '') + (k.podglad ? ' ' + k.podglad : '');
+    if (k.typ !== 'spodnica') return wzDress(imp, m, k, t, sz, sa, base);
+    return wzSkirt(imp, m, k, t, sz, sa);
+  }
+  // sukienka albo góra: miary kontrolne są w pliku wzoru, bryłę 3D daje najbliższa konstrukcja własna ustawiona na wymiary wykroju
+  function wzDress(imp, m, k, t, sz, sa, warn) {
+    const pieces = k.el.map((el) => wzPiece(k, el, t)), M = k.miary || {}, g = (n) => (M[n] ? wzL(M[n], t) : 0), rows = [];
+    if (M.biust) rows.push(['Biust w wykroju', g('biust'), m.og + (k.luz || 0)]);
+    if (M.dol) rows.push(['Obwód dołu', g('dol'), null]); if (M.dlP) rows.push(['Długość przodu od dekoltu', g('dlP'), null]); if (M.dlT) rows.push(['Długość środka tyłu', g('dlT'), null]);
+    if (M.bokP && M.bokT) rows.push(['Szew boczny: przód i tył', g('bokP'), g('bokT')]);
+    let sil = null;
+    try { const a = W.full(m), dl = Math.max(30, g('dlT') - (a.Dt || 40)), p3 = Object.assign({}, DEF_P, { gora: 'ramiona', nk: 'okragly', nkb: 'okragly', nd: 1, nw: 0.4, nb: 2, bok: 2.5, kol: 'brak', ram: 'brak', rek: 'brak', dl, luzG: k.luz || 4, luzT: 6, luzB: 6, flare: 0, fit: 'regular', extras: [], rozp: 0, pasek: 0, falN: false, fac: 'brak' });
+      /* luźna sukienka wisi od biustu: tkanina jest przypięta pod biustem i dalej układa ją symulacja, zamiast pogrubiać sylwetkę o luz w talii i biodrach */
+      const d0 = W.draft(m, p3, 'su_empire'); if (d0 && d0.sil) { sil = d0.sil; sil.approxP = p3; sil.frac = 0; sil.seamC = Math.max(sil.seamC, g('biust')); if (M.dol) sil.hemC = g('dol'); sil.seams = { side: true, cb: true, rings: [] };
+        if (k.d3 && k.d3.rodzaj === 'trapez-szyja') sil.halter = true, sil.bok = Math.max(0, a.Sb / 2 - 0.3 - ((a.os / 5 + p3.nw * 0.9) * 0.95 + ((k.d3.plisa || 3) - 1))); /* pachy wycięte skośnie aż do plisy przy szyi */ } } catch (e) { sil = null; }
+    return { pieces, info: { rows, darts: [], cut: pieces.map((q) => [q.name, q.cut.replace(/^wytnij /, '')]), warn }, wz: true, cover: [['Wykrój', k.nazwa + ', ' + sz], ['Zapasy na szwy', 'szwy ' + f1(sa.szew) + ' cm, dół ' + f1(sa.dol) + ' cm, na złożeniu bez zapasu']],
+      sil: sil || undefined, title: (imp.name || k.nazwa) + ' · ' + sz, notions: (k.dodatki || []).map((x) => [x[0], x[1]]), bases: {} };
+  }
+  function wzSkirt(imp, m, k, t, sz, sa) {
+    const pieces = k.el.map((el) => wzPiece(k, el, t)), F = k.el.find((e) => e.rola === 'F'), B = k.el.find((e) => e.rola === 'B'), rows = [], waist = wzL(k.talia, t), a = W.full(m);
     const edge = (el, typ) => { const P = wzPts(el, t); let o = 0; for (const kr of el.kraw) { if (kr.typ === typ) { let L = 0; for (let j = 0; j < kr.n; j++) { const p = P[(o + j) % P.length], q = P[(o + j + 1) % P.length]; L += Math.hypot(q[0] - p[0], q[1] - p[1]); } return L; } o += kr.n; } return 0; };
     const fold = (el) => (el.faldy || []).reduce((s, fd) => s + (wzL(fd.b, t) - wzL(fd.a, t)), 0), mul = (el) => (el.tryb === 'zlozenie' ? 2 : el.ile);
     const top = mul(F) * (edge(F, 'gora') - fold(F)) + mul(B) * (edge(B, 'gora') - fold(B)), hemC = mul(F) * edge(F, 'dol') + mul(B) * edge(B, 'dol'), Pf = wzPts(F, t), H = Math.max(...Pf.map((p) => p[1])) - Math.min(...Pf.map((p) => p[1])), dl = H + (k.pasekH || 0);
     rows.push(['Pasek w talii', waist, m.ot], ['Talia po złożeniu fałd', top, null], ['Obwód dołu', hemC, null], ['Długość z paskiem', dl, null], ['Szew boczny: przód i tył', edge(F, 'bok'), edge(B, 'bok')]);
-    const sa = k.zapas || { szew: 1, dol: 2 }, sz = wzSizeName(k, t), tab = k.tabela[k.klucz], out = m.ot < tab[0] - 0.5 * (tab[1] - tab[0]) || m.ot > tab[tab.length - 1] + 0.5 * (tab[1] - tab[0]);
-    const warn = 'Wykrój z Twojej bazy, ' + sz + ' według obwodu talii. ' + (out ? 'Talia modelki wypada poza zakres tego wykroju, więc pasek nie będzie pasował. ' : '') + 'Dodałam zapasy: ' + f1(sa.szew) + ' cm na szwy i ' + f1(sa.dol) + ' cm na dole, na złożeniu bez zapasu. ' + (k.cechy || '') + (F.faldy.some((fd) => fd.wyliczona) ? ' Środkową kontrafałdę przodu wyliczyłam z długości paska, na arkuszu ma tylko nacinek środka.' : '');
+    const tab = k.tabela[k.klucz], out = m.ot < tab[0] - 0.5 * (tab[1] - tab[0]) || m.ot > tab[tab.length - 1] + 0.5 * (tab[1] - tab[0]);
+    const warn = 'Wykrój z Twojej bazy, ' + sz + ' według obwodu talii. ' + (out ? 'Talia modelki wypada poza zakres tego wykroju, więc pasek nie będzie pasował. ' : '') + 'Dodałam zapasy: ' + f1(sa.szew) + ' cm na szwy i ' + f1(sa.dol) + ' cm na dole, na złożeniu bez zapasu. ' + (k.cechy || '') + (k.podglad ? ' ' + k.podglad : '') + (F.faldy.some((fd) => fd.wyliczona) ? ' Środkową kontrafałdę przodu wyliczyłam z długości paska, na arkuszu ma tylko nacinek środka.' : '');
     const intake = mul(F) * fold(F) + mul(B) * fold(B), p3 = Object.assign({}, DEF_P, { dl: H, kn: 0, gf: 0, ff: 1, flare: 0, tren: 0, rozp: 0, pasek: k.pasekH || 0, pasT: 0, zakK: 0, luzT: waist - m.ot, luzB: 4, fac: 'brak', extras: [], kol: 'brak' });
     return { pieces, info: { rows, darts: [], cut: pieces.map((q) => [q.name, q.cut.replace(/^wytnij /, '')]), warn }, wz: true, cover: [['Wykrój', k.nazwa + ', ' + sz], ['Zapasy na szwy', 'szwy ' + f1(sa.szew) + ' cm, dół ' + f1(sa.dol) + ' cm, na złożeniu bez zapasu']],
       sil: { top: 'waist', lower: 'circle', pleat: true, pleatOpen: hemC - 0.6 * intake, frac: Math.max(0.08, (hemC - 0.6 * intake - waist) / (2 * Math.PI * H)), hemC, seams: { side: true, cb: true }, approxP: p3, a, neckGap: 99, lowerArm: 0 }, title: (imp.name || k.nazwa) + ' · ' + sz, notions: (k.dodatki || []).map((x) => [x[0], x[1]]), bases: {} };

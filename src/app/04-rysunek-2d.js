@@ -122,8 +122,8 @@
       }
     };
     const i = d.info;
-    const chk = i.rows.filter((r) => r[2] != null), rest = i.rows.filter((r) => r[2] == null), bad = chk.filter((r) => Math.abs(r[1] - r[2]) >= 0.15).length;
-    dl('info', chk.map((r) => [r[0], f1(r[1]) + ' cm', Math.abs(r[1] - r[2]) < 0.15 ? true : (/Szew/.test(r[0]) ? 'druga strona: ' : 'modelka + luz: ') + f1(r[2])]));
+    const chk = i.rows.filter((r) => r[2] != null), rest = i.rows.filter((r) => r[2] == null), tol = d.wz ? 0.5 : 0.15 /* wykrój z bazy ma własne, gotowe wymiary: drobna różnica to nie błąd */, bad = chk.filter((r) => Math.abs(r[1] - r[2]) >= tol).length;
+    dl('info', chk.map((r) => [r[0], f1(r[1]) + ' cm', Math.abs(r[1] - r[2]) < tol ? true : (/Szew/.test(r[0]) ? 'druga strona: ' : 'modelka + luz: ') + f1(r[2])]));
     $('verdict').textContent = bad ? (bad === 1 ? 'Jeden wymiar odbiega od modelki.' : 'Wymiary odbiegające od modelki: ' + bad + '.') : d.empty ? 'Wybierz fason, a pokażę wykrój i sprawdzę wymiary.' : d.imported ? (state.imp && state.imp.lib ? 'Konstrukcja z biblioteki, przeliczona na wymiary modelki.' : 'Wykrój z pliku. Dopasowania do modelki jeszcze nie sprawdzam.') : 'Wykrój zgadza się z wymiarami modelki.'; $('verdict').classList.toggle('bad', !!bad);
     dl('info2', rest.map((r) => [r[0], f1(r[1]) + ' cm'])); $('moreBox').hidden = !rest.length;
     $('warn').textContent = i.warn; $('anCopyRow').hidden = !(state.style === 'import' && state.imp && state.imp.an);
