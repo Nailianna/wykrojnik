@@ -53,14 +53,19 @@
   // sukienka albo góra: miary kontrolne są w pliku wzoru, bryłę 3D daje najbliższa konstrukcja własna ustawiona na wymiary wykroju
   function wzDress(imp, m, k, t, sz, sa, warn) {
     const pieces = k.el.map((el) => wzPiece(k, el, t)), M = k.miary || {}, g = (n) => (M[n] ? wzL(M[n], t) : 0), rows = [];
-    if (M.biust) rows.push(['Biust w wykroju', g('biust'), m.og + (k.luz || 0)]);
+    if (M.biust) rows.push(['Biust w wykroju', g('biust'), null], ['Luz w biuście', g('biust') - m.og, null]); // luz z instrukcji jest orientacyjny, więc pokazujemy rzeczywisty, bez oceniania
+    if (M.talia) rows.push(['Talia w wykroju', g('talia'), null]);
     if (M.dol) rows.push(['Obwód dołu', g('dol'), null]); if (M.dlP) rows.push(['Długość przodu od dekoltu', g('dlP'), null]); if (M.dlT) rows.push(['Długość środka tyłu', g('dlT'), null]);
     if (M.bokP && M.bokT) rows.push(['Szew boczny: przód i tył', g('bokP'), g('bokT')]);
     let sil = null;
-    try { const a = W.full(m), dl = Math.max(30, g('dlT') - (a.Dt || 40)), p3 = Object.assign({}, DEF_P, { gora: 'ramiona', nk: 'okragly', nkb: 'okragly', nd: 1, nw: 0.4, nb: 2, bok: 2.5, kol: 'brak', ram: 'brak', rek: 'brak', dl, luzG: k.luz || 4, luzT: 6, luzB: 6, flare: 0, fit: 'regular', extras: [], rozp: 0, pasek: 0, falN: false, fac: 'brak' });
+    try { if (k.d3 && k.d3.rodzaj === 'top-ramiaczka') { // dopasowany top na ramiączkach: bryłę daje własny top ustawiony na wymiary wykroju
+        const dl = Math.max(4, g('dlT') - ((k.el.find((e) => e.rola === 'F').nac || []).filter((n) => n.opis === 'talia').map((n) => wzL(n.t, t))[0] || 16));
+        const p3 = Object.assign({}, DEF_P, { gora: 'bez', bk: 'luk', bh: 8, ram: 'cienkie', ramW: 1, bok: 0, kol: 'brak', rek: 'brak', dl, luzG: g('biust') - m.og, luzT: M.talia ? g('talia') - m.ot : 0, luzB: Math.min(0, g('dol') - m.ob), flare: 0, fit: 'slim', extras: [], rozp: 0, pasek: 0, falN: false, fac: 'brak', sciag: false });
+        const d0 = W.draft(m, p3, 'to_ramiaczka'); if (d0 && d0.sil) { sil = d0.sil; sil.approxP = p3; sil.seams = Object.assign({}, sil.seams, { cb: k.el.some((e) => e.rola === 'B' && e.tryb !== 'zlozenie'), cf: false }); /* tył ze złożenia nie ma szwu środka */ }
+      } else { const a = W.full(m), dl = Math.max(30, g('dlT') - (a.Dt || 40)), p3 = Object.assign({}, DEF_P, { gora: 'ramiona', nk: 'okragly', nkb: 'okragly', nd: 1, nw: 0.4, nb: 2, bok: 2.5, kol: 'brak', ram: 'brak', rek: 'brak', dl, luzG: k.luz || 4, luzT: 6, luzB: 6, flare: 0, fit: 'regular', extras: [], rozp: 0, pasek: 0, falN: false, fac: 'brak' });
       /* luźna sukienka wisi od biustu: tkanina jest przypięta pod biustem i dalej układa ją symulacja, zamiast pogrubiać sylwetkę o luz w talii i biodrach */
       const d0 = W.draft(m, p3, 'su_empire'); if (d0 && d0.sil) { sil = d0.sil; sil.approxP = p3; sil.frac = 0; sil.seamC = Math.max(sil.seamC, g('biust')); if (M.dol) sil.hemC = g('dol'); sil.seams = { side: true, cb: true, rings: [] };
-        if (k.d3 && k.d3.rodzaj === 'trapez-szyja') sil.halter = true, sil.bok = Math.max(0, a.Sb / 2 - 0.3 - ((a.os / 5 + p3.nw * 0.9) * 0.95 + ((k.d3.plisa || 3) - 1))); /* pachy wycięte skośnie aż do plisy przy szyi */ } } catch (e) { sil = null; }
+        if (k.d3 && k.d3.rodzaj === 'trapez-szyja') sil.halter = true, sil.bok = Math.max(0, a.Sb / 2 - 0.3 - ((a.os / 5 + p3.nw * 0.9) * 0.95 + ((k.d3.plisa || 3) - 1))); /* pachy wycięte skośnie aż do plisy przy szyi */ } } } catch (e) { sil = null; }
     return { pieces, info: { rows, darts: [], cut: pieces.map((q) => [q.name, q.cut.replace(/^wytnij /, '')]), warn }, wz: true, cover: [['Wykrój', k.nazwa + ', ' + sz], ['Zapasy na szwy', 'szwy ' + f1(sa.szew) + ' cm, dół ' + f1(sa.dol) + ' cm, na złożeniu bez zapasu']],
       sil: sil || undefined, title: (imp.name || k.nazwa) + ' · ' + sz, notions: (k.dodatki || []).map((x) => [x[0], x[1]]), bases: {} };
   }
