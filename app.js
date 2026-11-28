@@ -1,7 +1,7 @@
 /* Wykrojnik: interfejs */
 (function () {
   'use strict';
-  const BUILD = { v: '0.102.0', n: 124, date: '2026-11-28' }; // wersja: główna.funkcje.poprawki; build rośnie przy każdej publikacji
+  const BUILD = { v: '0.103.0', n: 125, date: '2026-11-28' }; // wersja: główna.funkcje.poprawki; build rośnie przy każdej publikacji
   // katalog ograniczony do sprawdzonych fasonów podstawowych; kolejne wracają pojedynczo, po przejściu audytu
   const BASE = ['sk_prosta', 'sk_olowkowa', 'sk_kolo', 'to_ramiaczka', 'to_tshirt_k', 'to_tshirt'];
   window.Wykroj.STYLES.splice(0, window.Wykroj.STYLES.length, ...window.Wykroj.STYLES.filter((x) => BASE.includes(x.id)));
@@ -2757,7 +2757,7 @@
     if (!k) { const d = emptyDraft(m); d.info.warn = 'Ten projekt korzysta z wykroju z Twojej bazy, a nie ma go na tym komputerze. Dodaj plik wykroju w panelu Fason.'; d.title = imp.name || 'wykrój z bazy'; d.empty = false; d.wz = true; return d; }
     const t = wzT(k, m), sa = k.zapas || { szew: 1, dol: 2 }, sz = wzSizeName(k, t), tab = k.tabela[k.klucz], kv = k.klucz === 'talia' ? m.ot : k.klucz === 'biodra' ? m.ob : m.og, out = kv < tab[0] - 0.5 * (tab[1] - tab[0]) || kv > tab[tab.length - 1] + 0.5 * (tab[1] - tab[0]), kn = k.klucz === 'talia' ? 'talii' : k.klucz === 'biodra' ? 'bioder' : 'biustu';
     const base = 'Wykrój z Twojej bazy, ' + sz + ' według obwodu ' + kn + '. ' + (out ? 'Obwód ' + kn + ' modelki wypada poza zakres tego wykroju, więc nie będzie pasował. ' : '') + 'Dodałam zapasy: ' + f1(sa.szew) + ' cm na szwy i ' + f1(sa.dol) + ' cm na dole, na złożeniu bez zapasu. ' + (k.cechy || '') + (k.uwagi ? ' ' + k.uwagi : '') + (k.podglad ? ' ' + k.podglad : '');
-    if (k.typ !== 'spodnica') return wzDress(imp, m, k, t, sz, sa, base);
+    if (k.typ !== 'spodnica' || !k.el.some((e) => (e.faldy || []).length)) return wzDress(imp, m, k, t, sz, sa, base); // spódnica bez fałd idzie ogólną ścieżką z miarami z pliku
     return wzSkirt(imp, m, k, t, sz, sa);
   }
   // sukienka albo góra: miary kontrolne są w pliku wzoru, bryłę 3D daje najbliższa konstrukcja własna ustawiona na wymiary wykroju
@@ -2765,10 +2765,15 @@
     const pieces = k.el.map((el) => wzPiece(k, el, t)), M = k.miary || {}, g = (n) => (M[n] ? wzL(M[n], t) : 0), rows = [];
     if (M.biust) rows.push(['Biust w wykroju', g('biust'), null], ['Luz w biuście', g('biust') - m.og, null]); // luz z instrukcji jest orientacyjny, więc pokazujemy rzeczywisty, bez oceniania
     if (M.talia) rows.push(['Talia w wykroju', g('talia'), null]);
+    if (M.gora) rows.push(['Góra spódnicy', g('gora'), null]); if (M.pasek) rows.push(['Pasek bez gumy', g('pasek'), null]);
+    if (M.biodra) rows.push(['Obwód w biodrach', g('biodra'), null], ['Luz w biodrach', g('biodra') - m.ob, null]); if (M.dl) rows.push(['Długość z paskiem', g('dl'), null]);
     if (M.dol) rows.push(['Obwód dołu', g('dol'), null]); if (M.dlP) rows.push(['Długość przodu od dekoltu', g('dlP'), null]); if (M.dlT) rows.push(['Długość środka tyłu', g('dlT'), null]);
     if (M.bokP && M.bokT) rows.push(['Szew boczny: przód i tył', g('bokP'), g('bokT')]);
     let sil = null;
-    try { if (k.d3 && k.d3.rodzaj === 'top-ramiaczka') { // dopasowany top na ramiączkach: bryłę daje własny top ustawiony na wymiary wykroju
+    try { if (k.d3 && k.d3.rodzaj === 'spodnica-klosz') { // spódnica rozszerzana od talii: tkanina wisi od paska, obwód dołu i długość z wykroju
+        const a = W.full(m), dl = g('dlS') || 60, hemC = g('dol'), ph = k.pasekH || 0, p3 = Object.assign({}, DEF_P, { dl, kn: 0, gf: 0, ff: 1, flare: 0, tren: 0, rozp: 0, pasek: ph, pasT: 0, zakK: 0, luzT: 0, luzB: 4, fac: 'brak', extras: [], kol: 'brak' });
+        sil = { top: 'waist', lower: 'circle', frac: Math.max(0.08, (hemC - m.ot) / (2 * Math.PI * dl)), hemC, seams: { side: true, cb: k.el.some((e) => e.rola === 'B' && e.tryb !== 'zlozenie') }, approxP: p3, a, neckGap: 99, lowerArm: 0 };
+      } else if (k.d3 && k.d3.rodzaj === 'top-ramiaczka') { // dopasowany top na ramiączkach: bryłę daje własny top ustawiony na wymiary wykroju
         const dl = Math.max(4, g('dlT') - ((k.el.find((e) => e.rola === 'F').nac || []).filter((n) => n.opis === 'talia').map((n) => wzL(n.t, t))[0] || 16));
         const p3 = Object.assign({}, DEF_P, { gora: 'bez', bk: 'luk', bh: 8, ram: 'cienkie', ramW: 1, bok: 0, kol: 'brak', rek: 'brak', dl, luzG: g('biust') - m.og, luzT: M.talia ? g('talia') - m.ot : 0, luzB: Math.min(0, g('dol') - m.ob), flare: 0, fit: 'slim', extras: [], rozp: 0, pasek: 0, falN: false, fac: 'brak', sciag: false });
         const d0 = W.draft(m, p3, 'to_ramiaczka'); if (d0 && d0.sil) { sil = d0.sil; sil.approxP = p3; sil.seams = Object.assign({}, sil.seams, { cb: k.el.some((e) => e.rola === 'B' && e.tryb !== 'zlozenie'), cf: false }); /* tył ze złożenia nie ma szwu środka */ }
