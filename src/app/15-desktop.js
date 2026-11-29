@@ -8,7 +8,7 @@
     g.globalAlpha = 1; g.fillStyle = '#fff'; g.beginPath(); g.arc(50, 14, 3.2, 0, 7); g.fill();
     return c.toDataURL('image/png');
   }
-  function showStore() { $('store').textContent = fileOk ? 'Projekty i modelki zapisują się same na tym komputerze, w folderze Dokumenty, w podfolderze Wykrojnik.' : desktop && desktop.fs ? 'Projekty i modelki zapisują się same w pamięci aplikacji. Żeby mieć je także jako plik na dysku, włącz zapis w folderze Dokumenty.' : 'Projekty i modelki zapisują się same w tej przeglądarce.'; }
+  function showStore() { $('store').textContent = fileOk ? 'Projekty i modelki zapisują się same na tym komputerze, w folderze Dokumenty, w podfolderze Wykrojnik.' : desktop && desktop.fs ? 'Projekty i modelki zapisują się teraz tylko w pamięci aplikacji.' : 'Projekty i modelki zapisują się same w tej przeglądarce.'; }
   // zapis w Dokumentach: po zgodzie na pliki. Nowsza z dwóch kopii (plik albo pamięć aplikacji) wygrywa, żeby zgoda włączona po czasie nie cofnęła pracy.
   async function fileOn(late) {
     fileOk = true; $('permRow').hidden = true;
@@ -35,7 +35,7 @@
         let ps = await desktop.permissions.state('full-access');
         for (let i = 0; i < 3 && ps === 'unavailable'; i++) { await new Promise((r) => setTimeout(r, 2000)); ps = await desktop.permissions.state('full-access'); } // tuż po starcie aplikacja może jeszcze nie znać stanu zgody
         if (ps === 'granted') await fileOn(false);
-        else { $('permRow').hidden = false; showStore(); blInit(); if (ps === 'prompt') { say('Po aktualizacji potrzebuję jeszcze raz Twojej zgody na zapis plików na dysku.', true); const bb = mkEl('button'); bb.textContent = 'Włącz zapis'; bb.className = 'msgGo'; bb.addEventListener('click', () => { say(''); $('permBtn').click(); }); $('msg').append(bb); } }
+        else { $('permRow').hidden = false; showStore(); blInit(); if (ps === 'prompt') { say('Aktualizacja wyłączyła zapisywanie projektów w Twoich Dokumentach.', true); const bb = mkEl('button'); bb.textContent = 'Włącz je ponownie'; bb.className = 'msgGo'; bb.addEventListener('click', () => { say(''); $('permBtn').click(); }); $('msg').append(bb); } }
       } catch (e) {}
     } else if (desktop.install) {
       try {
@@ -46,7 +46,7 @@
     }
   }
   $('permBtn').addEventListener('click', async () => {
-    try { const r = await desktop.permissions.request(['full-access']); if (r && r['full-access'] === 'granted') await fileOn(true); else say('Bez tej zgody projekty zostają w pamięci aplikacji, a Blender z tego komputera jest niedostępny.'); }
+    try { const r = await desktop.permissions.request(['full-access']); if (r && r['full-access'] === 'granted') await fileOn(true); else say('Bez Twojej zgody projekty zostają tylko w pamięci aplikacji i nie mogę użyć Blendera z tego komputera.'); }
     catch (e) { say('Nie udało się zapytać o zgodę. Spróbuj jeszcze raz za chwilę.'); }
   });
   boot();
