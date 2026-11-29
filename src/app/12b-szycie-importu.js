@@ -237,14 +237,16 @@
   }
   const swRoleOf = (pc) => { const nm = String(pc.name || ''); return pc.role ? pc.role : SW_NOT.test(nm) ? '' : (SW_ROLE.find((x) => x.re.test(nm)) || { r: '' }).r; };
   // elementy po zmianie długości oraz to, co panel ma pokazać: czy korpus i rękaw dają się zmieniać i w jakich granicach
-  function impAdj(imp, planAx) { // planAx: osie elementów sięgających dołu, gdy ubranie jest szyte według planu z analizy
+  function impAdj(imp, planAx, m) { // planAx: osie elementów sięgających dołu, gdy ubranie jest szyte według planu z analizy
     const pcs = (imp && imp.pieces) || [], adj = (imp && imp.adj) || {}, out = { pieces: pcs, body: null, sleeve: null, fn: {} };
     const grp = (roles) => { const g = pcs.map((pc, i) => ({ i, pc, r: swRoleOf(pc) })).filter((x) => roles.includes(x.r)).map((x) => Object.assign(x, { ax: swAxis(x.pc, x.r) })); return g.length && g.every((x) => x.ax) ? g : null; };
     const res = pcs.slice();
     for (const [key, roles, val] of /** @type {any[][]} */ ([['body', ['F', 'B'], +adj.b || 0], ['sleeve', ['S'], +adj.s || 0]])) {
       const viaPlan = key === 'body' && planAx && planAx.length, g = viaPlan ? planAx.filter((q) => pcs[q.pi]).map((q) => ({ i: q.pi, pc: pcs[q.pi], r: 'P', ax: q })) : grp(roles); if (!g || !g.length || (key === 'body' && !viaPlan && !(g.some((x) => x.r === 'F') && g.some((x) => x.r === 'B')))) continue;
-      const min = -Math.floor(Math.min(...g.map((x) => x.ax.room)) * 0.85 * 2) / 2, d = Math.max(min, val);
-      out[key] = { min, d, loose: g.some((x) => x.ax.loose), n: g.length, plan: !!viaPlan };
+      /* długość idzie za wzrostem modelki: wykrój jest liczony na wzrost z tabeli, a gdy tabela go nie podaje, na 168 cm */
+      let auto = 0, H0 = 0; if (key === 'body' && m && m.wzrost && imp.an) { const bd = imp.an.body || {}, fr = g.find((x) => x.r === 'F') || g[0], L = bd.dl || (fr.pc.box ? Math.min(90, fr.pc.box.y1 - fr.pc.box.y0) : 0); H0 = bd.wz > 120 && bd.wz < 200 ? bd.wz : 168; auto = Math.round(L * (m.wzrost / H0 - 1) * 2) / 2; if (Math.abs(auto) < 1) auto = 0; }
+      const lim = -Math.floor(Math.min(...g.map((x) => x.ax.room)) * 0.85 * 2) / 2; auto = Math.max(lim, auto); const min = lim - auto, user = Math.max(min, val), d = user + auto;
+      out[key] = { min, d: user, auto, H0, loose: g.some((x) => x.ax.loose), n: g.length, plan: !!viaPlan };
       if (d) for (const x of g) { res[x.i] = swStretch(x.pc, x.ax, d); out.fn[x.i] = swMove(x.ax, d); }
     }
     out.pieces = res; return out;
