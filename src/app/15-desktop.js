@@ -35,7 +35,7 @@
         let ps = await desktop.permissions.state('full-access');
         for (let i = 0; i < 3 && ps === 'unavailable'; i++) { await new Promise((r) => setTimeout(r, 2000)); ps = await desktop.permissions.state('full-access'); } // tuż po starcie aplikacja może jeszcze nie znać stanu zgody
         if (ps === 'granted') await fileOn(false);
-        else { $('permRow').hidden = false; showStore(); blInit(); if (ps === 'prompt') { say('Aktualizacja wyłączyła zapisywanie projektów w Twoich Dokumentach.', true); const bb = mkEl('button'); bb.textContent = 'Włącz je ponownie'; bb.className = 'msgGo'; bb.addEventListener('click', () => { say(''); $('permBtn').click(); }); $('msg').append(bb); } }
+        else { $('permRow').hidden = false; showStore(); blInit(); { say(ps === 'prompt' ? 'Aktualizacja wyłączyła zapisywanie projektów w Twoich Dokumentach.' : 'Projekty nie zapisują się teraz w Twoich Dokumentach, więc Blender z tego komputera też nie działa.', true); const bb = mkEl('button'); bb.textContent = ps === 'prompt' ? 'Włącz je ponownie' : 'Włącz zapisywanie'; bb.className = 'msgGo'; bb.addEventListener('click', () => { say(''); $('permBtn').click(); }); $('msg').append(bb); } }
       } catch (e) {}
     } else if (desktop.install) {
       try {

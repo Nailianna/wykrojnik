@@ -1,7 +1,7 @@
 /* Wykrojnik: interfejs */
 (function () {
   'use strict';
-  const BUILD = { v: '0.110.0', n: 139, date: '2026-11-29' };
+  const BUILD = { v: '0.111.0', n: 140, date: '2026-11-29' };
   let wzFit = ''; /* co dopasowałam w wykroju z bazy przy ostatnim przeliczeniu */ // wersja: główna.funkcje.poprawki; build rośnie przy każdej publikacji
   // katalog ograniczony do sprawdzonych fasonów podstawowych; kolejne wracają pojedynczo, po przejściu audytu
   const BASE = ['sk_prosta', 'sk_olowkowa', 'sk_kolo', 'to_ramiaczka', 'to_tshirt_k', 'to_tshirt'];
@@ -2715,7 +2715,7 @@
     let frac = (kind === 'su' || kind === 'sk') && hemC > (m.ob + 6) * 1.12 ? Math.max(0.08, Math.min(2, (hemC - Tw) / (2 * Math.PI * dl))) : 0; frac = Math.max(lim[0], Math.min(lim[1], frac)); const flare = frac > 0; if (flare) hemC = Tw + 2 * Math.PI * frac * dl;
     const style = kind === 'sk' ? (flare ? 'sk_kolo' : 'sk_prosta') : kind === 'go' ? 'go_nad' : kind === 'to' ? (strap ? 'to_ramiaczka' : 'to_klasyczny') : flare ? 'su_kolo' : 'su_dopasowana';
     const P = Object.assign({}, DEF_P, { dl: Math.round(dl), tren: 0, crop: 0, dol: '', fac: 'brak', layers: null, extras: [] }, kind === 'su' ? { gora: strap || bez ? 'bez' : 'ramiona', ram: strap ? 'cienkie' : 'brak', rek } : kind === 'to' && !strap ? { rek } : {},
-      sy.dekolt && sy.dekolt !== 'prosty' ? { nk: sy.dekolt, bk: sy.dekolt === 'serce' ? 'serce' : sy.dekolt === 'v' ? 'luk' : 'prosta' } : {}, sy.gleboki ? { nd: 7 } : {}, sy.rozciecie && dl > 50 ? { rozp: Math.round(dl * 0.45) } : {}, sy.gora === 'luzna' ? { luzG: 10, luzT: 12 } : {});
+      sy.dekolt && sy.dekolt !== 'prosty' ? { nk: sy.dekolt, bk: sy.dekolt === 'serce' ? 'serce' : sy.dekolt === 'v' ? 'luk' : 'prosta' } : {}, /* te same wartości, które ustawia formularz przy wyborze kształtu dekoltu */ sy.dekolt === 'lodka' ? { nd: -3, nw: 6 } : sy.dekolt === 'v' ? { nd: 8 } : sy.dekolt === 'karo' ? { nd: 5, nw: 2 } : sy.dekolt === 'serce' ? { nd: 7, nw: 3 } : {}, sy.gleboki && sy.dekolt !== 'lodka' ? { nd: sy.dekolt === 'v' ? 12 : 9 } : {}, sy.rozciecie && dl > 50 ? { rozp: Math.round(dl * 0.45) } : {}, sy.gora === 'luzna' ? { luzG: 10, luzT: 12 } : {});
     let d; try { d = W.draft(m, P, style); } catch (e) { d = null; } if (!d || !d.sil) return null;
     const sil = Object.assign({}, d.sil, flare ? { frac, hemC, pleat: false } : {}, { approx: true, approxP: P, approxStyle: style });
     return { sil, dl: Math.round(dl), hemC: Math.round(flare ? hemC : sil.hemC || hemC), how, skirt: skirt.map((q) => q.name), syl: !!an.syl, floor: floorHit };
@@ -3511,7 +3511,7 @@
         let ps = await desktop.permissions.state('full-access');
         for (let i = 0; i < 3 && ps === 'unavailable'; i++) { await new Promise((r) => setTimeout(r, 2000)); ps = await desktop.permissions.state('full-access'); } // tuż po starcie aplikacja może jeszcze nie znać stanu zgody
         if (ps === 'granted') await fileOn(false);
-        else { $('permRow').hidden = false; showStore(); blInit(); if (ps === 'prompt') { say('Aktualizacja wyłączyła zapisywanie projektów w Twoich Dokumentach.', true); const bb = mkEl('button'); bb.textContent = 'Włącz je ponownie'; bb.className = 'msgGo'; bb.addEventListener('click', () => { say(''); $('permBtn').click(); }); $('msg').append(bb); } }
+        else { $('permRow').hidden = false; showStore(); blInit(); { say(ps === 'prompt' ? 'Aktualizacja wyłączyła zapisywanie projektów w Twoich Dokumentach.' : 'Projekty nie zapisują się teraz w Twoich Dokumentach, więc Blender z tego komputera też nie działa.', true); const bb = mkEl('button'); bb.textContent = ps === 'prompt' ? 'Włącz je ponownie' : 'Włącz zapisywanie'; bb.className = 'msgGo'; bb.addEventListener('click', () => { say(''); $('permBtn').click(); }); $('msg').append(bb); } }
       } catch (e) {}
     } else if (desktop.install) {
       try {
