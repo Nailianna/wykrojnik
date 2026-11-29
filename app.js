@@ -1,7 +1,7 @@
 /* Wykrojnik: interfejs */
 (function () {
   'use strict';
-  const BUILD = { v: '0.107.1', n: 134, date: '2026-11-29' };
+  const BUILD = { v: '0.108.0', n: 135, date: '2026-11-29' };
   let wzFit = ''; /* co dopasowałam w wykroju z bazy przy ostatnim przeliczeniu */ // wersja: główna.funkcje.poprawki; build rośnie przy każdej publikacji
   // katalog ograniczony do sprawdzonych fasonów podstawowych; kolejne wracają pojedynczo, po przejściu audytu
   const BASE = ['sk_prosta', 'sk_olowkowa', 'sk_kolo', 'to_ramiaczka', 'to_tshirt_k', 'to_tshirt'];
@@ -299,7 +299,7 @@
     shown.slice().reverse().forEach((pr) => {
       const b = document.createElement('button'), a = document.createElement('b'), sm = document.createElement('small'); b.className = 'pj';
       const st = W.STYLES.find((x) => x.id === pr.snap.style), mo = state.profiles.find((x) => x.id === pr.snap.active);
-      a.textContent = pr.name || 'Bez nazwy'; sm.textContent = (st ? GRP[st.group] + st.name.toLowerCase().replace(/ \(.*\)/, '') : '') + (mo ? ' · ' + (mo.name || 'Bez imienia') : '');
+      a.textContent = pr.name || 'Bez nazwy'; sm.textContent = (st ? GRP[st.group] + st.name.toLowerCase().replace(/ \(.*\)/, '') : '') + (mo ? ' · ' + (mo.name || 'Bez imienia') : '') + (projDone(pr) ? ' · gotowy, PDF zapisany' : '');
       b.append(a, sm); b.setAttribute('aria-pressed', pr.id === state.proj);
       b.addEventListener('click', () => { if (pr.id !== state.proj) openProj(pr.id); });
       box.appendChild(b);
@@ -1851,7 +1851,7 @@
     let out; const bz = busyOn('Składam PDF z wykrojem.'); await paintTick();
     try { out = buildPdf(); } catch (e) { say('Nie udało się zbudować PDF: ' + e.message); return; } finally { busyOff(bz); }
     saveFile(out.name, new Uint8Array(out.buf), 'application/pdf', true, 'Zapisałam wykrój w Dokumenty/Wykrojnik/' + out.name + '. Drukuj w skali 100%.', 'Wykrój pobrany. Drukuj w skali 100%.')
-      .then((ok) => { const pr = projCur(); if (ok && pr) { persist(true); pr.exported = Date.now(); pr.expV = 2; pr.expKey = snapKey(pr.snap); persist(true); } });
+      .then((ok) => { const pr = projCur(); if (ok && pr) { const fresh = !!pr.tmp; pr.tmp = false; persist(true); pr.exported = Date.now(); pr.expV = 2; pr.expKey = snapKey(pr.snap); persist(true); fillProj(); if (fresh) setTimeout(() => say('Zapisałam też projekt „' + (pr.name || 'Bez nazwy') + '”. Znajdziesz go na pulpicie w gotowych wykrojach.'), 2600); } });
   });
   $('bkOut').addEventListener('click', () => {
     persist(true); const name = 'wykrojnik-kopia-' + new Date().toISOString().slice(0, 10) + '.json';

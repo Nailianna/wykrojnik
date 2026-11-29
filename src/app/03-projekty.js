@@ -5,7 +5,7 @@
     shown.slice().reverse().forEach((pr) => {
       const b = document.createElement('button'), a = document.createElement('b'), sm = document.createElement('small'); b.className = 'pj';
       const st = W.STYLES.find((x) => x.id === pr.snap.style), mo = state.profiles.find((x) => x.id === pr.snap.active);
-      a.textContent = pr.name || 'Bez nazwy'; sm.textContent = (st ? GRP[st.group] + st.name.toLowerCase().replace(/ \(.*\)/, '') : '') + (mo ? ' · ' + (mo.name || 'Bez imienia') : '');
+      a.textContent = pr.name || 'Bez nazwy'; sm.textContent = (st ? GRP[st.group] + st.name.toLowerCase().replace(/ \(.*\)/, '') : '') + (mo ? ' · ' + (mo.name || 'Bez imienia') : '') + (projDone(pr) ? ' · gotowy, PDF zapisany' : '');
       b.append(a, sm); b.setAttribute('aria-pressed', pr.id === state.proj);
       b.addEventListener('click', () => { if (pr.id !== state.proj) openProj(pr.id); });
       box.appendChild(b);
