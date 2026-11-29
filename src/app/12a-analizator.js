@@ -205,7 +205,7 @@
         wr.append(anEl('span', 'Szerokość tego arkusza w cm'), inp); if (x.wcm0) wr.appendChild(anEl('small', 'Plik podaje ' + f1(x.wcm0) + ' × ' + f1((x.wcm0 * x.px[1]) / x.px[0]) + ' cm.')); box.appendChild(wr);
       }
     });
-    $('anKeyBox').hidden = !!sampleFn; anDocsStat();
+    $('anKeyBox').hidden = !!sampleFn; $('anSampN').hidden = !sampleFn; anDocsStat();
   }
   function anDocsStat() {
     const st = anSt; if (!st) return; const sh = anSheetDoc(), off = !sh || anNoScale(sh); $('anGo').disabled = off; $('anRaw').disabled = off;
@@ -357,3 +357,5 @@
   $('anKeyOpen').addEventListener('click', anKeyForm); $('anKeyOff').addEventListener('click', anKeyDrop); $('anKeyGo').addEventListener('click', anKeyConnect);
   $('anKeyIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); anKeyConnect(); } });
   $('hPdf').addEventListener('click', anOpen);
+  // z ekranu wczytywania wykroju nawigacja boczna ma działać: zamyka ten ekran i idzie dalej
+  document.addEventListener('click', (e) => { if ($('anBox').hidden) return; const t = e.target instanceof Element ? e.target.closest('nav [data-panel], #navHome') : null; if (t) anClose(); }, true);

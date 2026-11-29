@@ -324,7 +324,7 @@ footer select{border-radius:8px}
 #busy b{flex:none;font:500 12px var(--mono,ui-monospace,monospace);color:var(--mute)}
 @keyframes busySpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#busy i{animation-duration:2.4s}}
-body:has(#anBox:not([hidden])) :is(#stage,#blImg,#chips){visibility:hidden}/* pod ekranem wczytywania wykroju podgląd 3D jest wyłączony z rysowania, żeby nie przebijał */
+body:has(#anBox:not([hidden])) :is(#stage,#blImg,#chips,body>footer,footer:not(.hfoot)){visibility:hidden}/* pod ekranem wczytywania wykroju podgląd 3D jest wyłączony z rysowania, żeby nie przebijał */
 #anBox{position:fixed;left:68px;top:0;right:0;bottom:0;z-index:8;display:flex;flex-direction:column;background:var(--bg)}
 #anBox .anBar{display:flex;align-items:center;gap:14px;padding:9px 16px;border-bottom:1px solid var(--line)}
 #anBox .anBar b{font:650 15px 'Bricolage Grotesque',sans-serif}
@@ -405,7 +405,7 @@ p.anClash{margin:6px 0 8px 72px;max-width:560px}p.anClash[hidden]{display:none}
 <div id="anBox" hidden><div class="anBar"><b>Wykrój z pliku</b><span style="flex:1"></span><button id="anPrz">Otwórz w Przymiarce</button><button id="anX">Wróć do Wykrojnika</button></div><div class="anBody"><div class="anCol">
   <div class="anDropZ" id="anDrop"><div><b>Pliki wykroju</b><span>Dodaj arkusz wykroju i, jeśli masz, instrukcję szycia albo zdjęcie ubrania. Pliki PDF, JPG i PNG możesz też tu przeciągnąć albo wkleić ze schowka.</span></div><button id="anAddB">Dodaj pliki</button><input id="anFiles" type="file" accept="application/pdf,.pdf,image/jpeg,.jpg,.jpeg,image/png,.png" multiple hidden></div>
   <div id="anDocs"></div>
-  <div id="anKeySlot">
+  <p class="note" id="anSampN" hidden>Analizę robi Claude z tej aplikacji. Nie potrzebujesz osobnego klucza.</p><div id="anKeySlot">
   <div id="anKeyBox" hidden style="margin-top:16px;max-width:560px">
     <div class="f2"><span id="anKeySt">Claude nie jest podłączony.</span><span style="display:flex;gap:8px"><button id="anKeyOpen">Podłącz Claude</button><button id="anKeyOff" hidden>Odłącz klucz</button></span></div>
     <div id="anKeyForm" hidden>

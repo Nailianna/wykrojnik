@@ -1,7 +1,7 @@
 /* Wykrojnik: interfejs */
 (function () {
   'use strict';
-  const BUILD = { v: '0.106.0', n: 130, date: '2026-11-29' }; // wersja: główna.funkcje.poprawki; build rośnie przy każdej publikacji
+  const BUILD = { v: '0.106.1', n: 131, date: '2026-11-29' }; // wersja: główna.funkcje.poprawki; build rośnie przy każdej publikacji
   // katalog ograniczony do sprawdzonych fasonów podstawowych; kolejne wracają pojedynczo, po przejściu audytu
   const BASE = ['sk_prosta', 'sk_olowkowa', 'sk_kolo', 'to_ramiaczka', 'to_tshirt_k', 'to_tshirt'];
   window.Wykroj.STYLES.splice(0, window.Wykroj.STYLES.length, ...window.Wykroj.STYLES.filter((x) => BASE.includes(x.id)));
@@ -2077,7 +2077,7 @@
         wr.append(anEl('span', 'Szerokość tego arkusza w cm'), inp); if (x.wcm0) wr.appendChild(anEl('small', 'Plik podaje ' + f1(x.wcm0) + ' × ' + f1((x.wcm0 * x.px[1]) / x.px[0]) + ' cm.')); box.appendChild(wr);
       }
     });
-    $('anKeyBox').hidden = !!sampleFn; anDocsStat();
+    $('anKeyBox').hidden = !!sampleFn; $('anSampN').hidden = !sampleFn; anDocsStat();
   }
   function anDocsStat() {
     const st = anSt; if (!st) return; const sh = anSheetDoc(), off = !sh || anNoScale(sh); $('anGo').disabled = off; $('anRaw').disabled = off;
@@ -2229,6 +2229,8 @@
   $('anKeyOpen').addEventListener('click', anKeyForm); $('anKeyOff').addEventListener('click', anKeyDrop); $('anKeyGo').addEventListener('click', anKeyConnect);
   $('anKeyIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); anKeyConnect(); } });
   $('hPdf').addEventListener('click', anOpen);
+  // z ekranu wczytywania wykroju nawigacja boczna ma działać: zamyka ten ekran i idzie dalej
+  document.addEventListener('click', (e) => { if ($('anBox').hidden) return; const t = e.target instanceof Element ? e.target.closest('nav [data-panel], #navHome') : null; if (t) anClose(); }, true);
   // ---------- wczytany wykrój w 3D: z obrysów na arkuszu do zszytych elementów ----------
   // Na razie układ przód + tył (+ rękaw), każdy narysowany jako połowa od linii środka. Krawędzie rozpoznaje geometria:
   // narożniki obrysu wyznaczają ramię, pachę, bok i dół. Role elementów (przód, tył, rękaw) pochodzą z analizy arkusza albo z nazwy.
