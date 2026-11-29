@@ -1,7 +1,7 @@
 /* Wykrojnik: interfejs */
 (function () {
   'use strict';
-  const BUILD = { v: '0.105.0', n: 127, date: '2026-11-29' }; // wersja: główna.funkcje.poprawki; build rośnie przy każdej publikacji
+  const BUILD = { v: '0.105.1', n: 128, date: '2026-11-29' }; // wersja: główna.funkcje.poprawki; build rośnie przy każdej publikacji
   // katalog ograniczony do sprawdzonych fasonów podstawowych; kolejne wracają pojedynczo, po przejściu audytu
   const BASE = ['sk_prosta', 'sk_olowkowa', 'sk_kolo', 'to_ramiaczka', 'to_tshirt_k', 'to_tshirt'];
   window.Wykroj.STYLES.splice(0, window.Wykroj.STYLES.length, ...window.Wykroj.STYLES.filter((x) => BASE.includes(x.id)));
@@ -2850,7 +2850,9 @@
     const bots = canTop ? WZ.list.filter((k) => k.typ === 'spodnica' && k.miary && k.miary.gora) : [], jb = $('wzJoinBox'), jl = $('wzJoinL'); jb.hidden = !bots.length; jl.textContent = '';
     for (const k of bots) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = 'Połącz z dołem „' + k.nazwa + '”'; b.addEventListener('click', () => wzJoinOpen(cur0.id, k.id)); jl.appendChild(b); }
   }
-  if ($('wzFile')) $('wzFile').addEventListener('change', () => { const f = $('wzFile').files[0]; if (!f) return; f.text().then(wzAdd); $('wzFile').value = ''; });
+  if ($('wzFile')) $('wzFile').addEventListener('change', () => { // plik bazy trafia do Twoich wykrojów, arkusz wykroju (PDF, JPG, PNG) do analizy
+    const all = Array.from($('wzFile').files || []), isJ = (f) => /\.json$/i.test(f.name) || f.type === 'application/json', js = all.filter(isJ), rest = all.filter((f) => !isJ(f)); $('wzFile').value = '';
+    for (const f of js) f.text().then(wzAdd); if (rest.length) { anOpen(); anAdd(rest); } });
   if (TEST) window['__wz'] = { WZ, wzAdd, wzOpen, wzBoot, wzJoinOpen };
   setTimeout(wzBoot, 0);
   // ---------- paleta poleceń (⌘K) ----------
