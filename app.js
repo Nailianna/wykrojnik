@@ -1,7 +1,7 @@
 /* Wykrojnik: interfejs */
 (function () {
   'use strict';
-  const BUILD = { v: '0.108.0', n: 135, date: '2026-11-29' };
+  const BUILD = { v: '0.108.1', n: 136, date: '2026-11-29' };
   let wzFit = ''; /* co dopasowałam w wykroju z bazy przy ostatnim przeliczeniu */ // wersja: główna.funkcje.poprawki; build rośnie przy każdej publikacji
   // katalog ograniczony do sprawdzonych fasonów podstawowych; kolejne wracają pojedynczo, po przejściu audytu
   const BASE = ['sk_prosta', 'sk_olowkowa', 'sk_kolo', 'to_ramiaczka', 'to_tshirt_k', 'to_tshirt'];
@@ -3506,7 +3506,7 @@
         let ps = await desktop.permissions.state('full-access');
         for (let i = 0; i < 3 && ps === 'unavailable'; i++) { await new Promise((r) => setTimeout(r, 2000)); ps = await desktop.permissions.state('full-access'); } // tuż po starcie aplikacja może jeszcze nie znać stanu zgody
         if (ps === 'granted') await fileOn(false);
-        else { $('permRow').hidden = false; showStore(); blInit(); if (ps === 'prompt') say('Po aktualizacji Wykrojnik potrzebuje ponownej zgody na pliki. Włączysz ją w panelu Projekty.'); }
+        else { $('permRow').hidden = false; showStore(); blInit(); if (ps === 'prompt') { say('Po aktualizacji potrzebuję jeszcze raz Twojej zgody na zapis plików na dysku.', true); const bb = mkEl('button'); bb.textContent = 'Włącz zapis'; bb.className = 'msgGo'; bb.addEventListener('click', () => { say(''); $('permBtn').click(); }); $('msg').append(bb); } }
       } catch (e) {}
     } else if (desktop.install) {
       try {
