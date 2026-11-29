@@ -236,6 +236,8 @@
     return Object.assign({}, pc, { prims, box: { x0, y0, x1, y1 }, w: x1 - x0, h: y1 - y0 });
   }
   const swRoleOf = (pc) => { const nm = String(pc.name || ''); return pc.role ? pc.role : SW_NOT.test(nm) ? '' : (SW_ROLE.find((x) => x.re.test(nm)) || { r: '' }).r; };
+  // marszczone szwy boczne: długość gotowa z tabeli wymiarów, przeliczona na wzrost modelki
+  function impSideG() { const an = state.imp && state.imp.an, m = cur(); if (!an || !an.syl || an.syl.boki !== 'marszczone') return null; const bd = an.body || {}, H0 = bd.wz > 120 && bd.wz < 200 ? bd.wz : 168; return { fin: bd.dl ? Math.round(bd.dl * (m.wzrost / H0) * 2) / 2 : 0 }; }
   // elementy po zmianie długości oraz to, co panel ma pokazać: czy korpus i rękaw dają się zmieniać i w jakich granicach
   function impAdj(imp, planAx, m) { // planAx: osie elementów sięgających dołu, gdy ubranie jest szyte według planu z analizy
     const pcs = (imp && imp.pieces) || [], adj = (imp && imp.adj) || {}, out = { pieces: pcs, body: null, sleeve: null, fn: {} };

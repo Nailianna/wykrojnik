@@ -226,9 +226,18 @@
     }
     // marszczenie: dolna krawędź elementu ściągnięta do krótszej długości (dół rękawa wszyty w mankiet)
     if (o.gather) for (const I of inst) { const k = o.gather[I.pk]; if (!(k > 0 && k < 1)) continue; for (const c of I.P.ch) if (c.tag === 'bottom' && c.ids) for (let i = 0; i < c.ids.length - 1; i++) { const s0 = sid[I.map[c.ids[i]]], s1 = sid[I.map[c.ids[i + 1]]]; if (s0 === s1) continue; const e = E.get(s0 < s1 ? s0 * 65536 + s1 : s1 * 65536 + s0); if (e) e[2] *= k; } }
+    // marszczone szwy boczne: pas korpusu między pachą a dołem jest zebrany w pionie tak, żeby ubranie miało długość gotową z tabeli wymiarów.
+    // Zebranie obejmuje całą szerokość przodu i tyłu (na gotowej rzeczy fałdki biegną od boku do boku), rękaw skrojony razem z korpusem zostaje bez zmian.
+    let sgZone = null;
+    if (o.sideGather && !plan && parts.F && parts.F.box && parts.F.sideX) { const Lp = parts.F.box[3] - parts.F.box[1]; let v0 = 1e9, v1 = -1e9;
+      for (const sk in parts.F.seam) if (sk.indexOf('sd:') === 0) for (const id of parts.F.seam[sk]) { const v = parts.F.pts[id][1]; v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+      if (v1 - v0 > 8) { const va = v0 + 0.15 * (v1 - v0), vb = v0 + 0.9 * (v1 - v0), k = o.sideGather.fin > 0 ? Math.max(0.4, Math.min(1, 1 - (Lp - o.sideGather.fin - 3) / (vb - va))) : 0.6;
+        if (k < 0.97) { const ss = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, win = (v) => ss((v - va) / 3 + 0.5) * ss((vb - v) / 3 + 0.5), inB = (mt) => (mt.pk === 'F' || mt.pk === 'B') && parts[mt.pk].sideX && Math.abs(mt.u) <= parts[mt.pk].sideX(Math.max(mt.v, parts[mt.pk].sideTop)) + 0.6;
+          sgZone = (a, b, L) => { const A = meta[a], Bm = meta[b]; if (!A || !Bm || !inB(A) || !inB(Bm)) return L; const kk = 1 - (1 - k) * win((A.v + Bm.v) / 2), dv = Math.min(L, Math.abs(A.v - Bm.v)); return Math.sqrt(Math.max(0, L * L - dv * dv) + kk * kk * dv * dv); };
+          E.forEach((e) => { e[2] = sgZone(e[0], e[1], e[2]); }); } } }
     const edges = Array.from(E.values()).map((e) => [e[0], e[1], Math.max(0.05, e[2])]), bends = [];
     // zgięcie przez krawędź: odległość wierzchołków naprzeciw niej po rozłożeniu na płasko; przez szew liczona z wysokości obu trójkątów, bo elementy leżą w wykroju osobno
-    TE.forEach((l) => { if (l.length !== 2) return; const s0 = sid[l[0][0].map[l[0][1]]], s1 = sid[l[1][0].map[l[1][1]]]; if (s0 === s1) return; const flat = l[0][2] + l[1][2], same = l[0][0] === l[1][0] ? dist(l[0][0].P.pts[l[0][1]], l[1][0].P.pts[l[1][1]]) : 1e9; bends.push([s0, s1, same < flat * 1.25 ? same : flat * 0.97]); });
+    TE.forEach((l) => { if (l.length !== 2) return; const s0 = sid[l[0][0].map[l[0][1]]], s1 = sid[l[1][0].map[l[1][1]]]; if (s0 === s1) return; const flat = l[0][2] + l[1][2], same = l[0][0] === l[1][0] ? dist(l[0][0].P.pts[l[0][1]], l[1][0].P.pts[l[1][1]]) : 1e9; const br = same < flat * 1.25 ? same : flat * 0.97; bends.push([s0, s1, sgZone ? sgZone(s0, s1, br) : br]); });
     // linie szwów do narysowania
     const seams = [], chain = (I, ids) => ids.map((i) => sid[I.map[i]]);
     if (plan) { // plan szycia: linie wszystkich szwów, bez pętli dekoltu; przytrzymane są punkty wskazane w planie
