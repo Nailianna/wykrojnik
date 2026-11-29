@@ -324,6 +324,7 @@ footer select{border-radius:8px}
 #busy b{flex:none;font:500 12px var(--mono,ui-monospace,monospace);color:var(--mute)}
 @keyframes busySpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#busy i{animation-duration:2.4s}}
+body:has(#anBox:not([hidden])) :is(#stage,#blImg,#chips){visibility:hidden}/* pod ekranem wczytywania wykroju podgląd 3D jest wyłączony z rysowania, żeby nie przebijał */
 #anBox{position:fixed;left:68px;top:0;right:0;bottom:0;z-index:8;display:flex;flex-direction:column;background:var(--bg)}
 #anBox .anBar{display:flex;align-items:center;gap:14px;padding:9px 16px;border-bottom:1px solid var(--line)}
 #anBox .anBar b{font:650 15px 'Bricolage Grotesque',sans-serif}
