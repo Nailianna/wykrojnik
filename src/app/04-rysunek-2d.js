@@ -13,6 +13,7 @@
     if (!impSewC || impSewC.k !== sk + (lr ? lr.key : '') || impSewC.imp !== imp) { let sw; if (lr && lr.sew) sw = lr.sew; else if (planAx) sw = { err: 'plan' }; else try { sw = impSew(Object.assign({}, imp, { pieces: pcs }), m); } catch (e) { sw = { err: 'Nie umiem jeszcze zszyć tego fasonu.' }; }
       if ((sw.err || (TEST && window['__forcePlan'])) && an && an.szwy && an.szwy.length) { // kształt nie pasuje do znanych krojów: szyję według szwów wskazanych przez analizę
         let pl = null; try { pl = impPlan(imp, m, impAdjC.r.fn); } catch (e) { pl = null; }
+        if (pl && !pl.err && pl.dl > m.wzrost * 0.62 + 3) pl = { err: 'Zszycie według szwów z analizy dało ubranie dłuższe niż sylwetka (' + f1(pl.dl) + ' cm od talii), więc go nie pokazuję.' }; // bramka jakości: lepsza przybliżona bryła niż pognieciona tkanina na podłodze
         if (pl && !pl.err) sw = { partial: pl.partial, plan: pl.plan, used: pl.used, pieces: [], dl: pl.dl, hemC: pl.hemC, sleeve: null, gather: null, skip: pl.skip, strap: pl.strap ? { F: true, B: true, yMax: pl.plan.yMax } : null, byPlan: true };
         else if (pl && pl.err) sw = { err: (sw.err === 'plan' ? '' : sw.err + ' ') + pl.err }; else if (sw.err === 'plan') sw = { err: 'Po tej zmianie nie umiem zszyć wykroju według szwów z analizy.' };
       } impSewC = { k: sk + (lr ? lr.key : ''), imp, sw }; }
