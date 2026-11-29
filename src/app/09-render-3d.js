@@ -8,7 +8,9 @@
     const FG = figData(), fs = FG ? m.wzrost / FG.H : 0, headLen = FG ? (FG.H - FG.lv.neck) * fs : m.wzrost * 0.165;
     const grp = new T3.Group(), floor = -(m.wzrost - a.Dts - headLen); g3.floorY = floor;
     // manekin
-    const bm = new T3.MeshStandardMaterial({ color: state.figure ? 0xd2c8b6 : 0xcdc3ae, roughness: state.figure ? 0.85 : 0.95, metalness: 0, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 }); bm.userData.body = true;
+    /* jasna tkanina (biel, krem) zlewa się z jasnym ciałem, więc sylwetka i manekin robią się wtedy szare */
+    const paleCloth = (() => { const mm = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(state.color || ''); if (!mm) return false; const r = parseInt(mm[1], 16), g = parseInt(mm[2], 16), b = parseInt(mm[3], 16); return 0.2126 * r + 0.7152 * g + 0.0722 * b > 180 && Math.max(r, g, b) - Math.min(r, g, b) < 70; })();
+    const bm = new T3.MeshStandardMaterial({ color: paleCloth ? 0x7d8088 : state.figure ? 0xd2c8b6 : 0xcdc3ae, roughness: state.figure ? 0.85 : 0.95, metalness: 0, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 }); bm.userData.body = true;
     const NB = 64;
     const useFig = state.figure && !!FG;
     if (!useFig) grp.add(surface(72, NB, (u, v) => {
@@ -317,7 +319,7 @@
             const under = q[1] < body.bottom, s = body(Math.max(body.bottom, Math.min(q[1], a.Dts))), dz = q[2] - s.z, r = Math.hypot(q[0], dz) || 1e-6, cs = q[0] / r, sn = dz / r;
             const R = ((s.a * s.b) / Math.hypot(s.b * cs, s.a * sn)) * (under ? Math.max(0.6, 0.94 - (body.bottom - q[1]) * 0.006) : 1) + 0.35 + (sn < 0 && !under ? body.butt(q[0], q[1], sn, hipS.a) : 0); if (r < R) { q[0] = cs * R; q[2] = s.z + sn * R; } return q;
           };
-          const sim = makeSim(spec, key, sectRaw, figClear || manClear, floor, F); g3.sim = sim;
+          const sim = makeSim(spec, key, sectRaw, figClear || manClear, floor, F); g3.sim = sim; DIAG.sim++; DIAG.key2 = DIAG.key1 || ''; DIAG.key1 = key;
           clearTimeout(g3.simT); g3.simT = setTimeout(() => simRun(sim), 220);
         }
         if (g3.sim.ready) simRef = g3.sim;

@@ -78,7 +78,7 @@
   // jedno miejsce, przez które idzie każde pytanie do Claude; reszta analizatora nie wie, którą drogą
   const anFake = () => (TEST && window.__anFake) || null;
   const ANILL = /line drawing|technical drawing|flat sketch|flats|style lines|front view|back view|rysunek techniczny|rysunek modelu|widok z przodu|widok z ty[lł]u|technische zeichnung|dessin technique/i;
-  async function anLimit() { if (anFake()) return 8; if (!sampleFn) return anKey() ? 12 : 0; const l = await sampleFn.limits().catch(() => null); return l && l.images ? l.images.maxCount : 0; }
+  async function anLimit() { if (anFake()) return window['__anMax'] || 8; if (!sampleFn) return anKey() ? 12 : 0; const l = await sampleFn.limits().catch(() => null); return l && l.images ? l.images.maxCount : 0; }
   async function anAsk(prompt, blobs, signal) {
     if (anFake()) return anFake()(prompt, blobs);
     if (!sampleFn) { if (!anKey()) throw { code: 'no_channel' }; return anApi(prompt, blobs, signal); }
@@ -262,11 +262,16 @@
       for (const x of st.extra) { const il = x.pages.filter((p) => p.ill).sort((a, b) => b.ill - a.ill || a.pn - b.pn).slice(0, 2); il.reverse().forEach((p) => { const k = want.findIndex((w) => w.x === x && w.pn === p.pn); if (k >= 0) want.splice(k, 1); want.unshift({ x, pn: p.pn, score: 99 }); }); }
       const plan = 2 * nW + nO + Math.min(want.length, 3) <= max ? (p) => (withEl.has(p) ? 2 : 1) : nW + nO + Math.min(want.length, 2) <= max ? () => 1 : (p) => (withEl.has(p) ? 1 : 0);
       let shots = (await window.PatImport.shots(shDoc.file, marks.concat(emarks), plan)).map((s) => ({ blob: s.blob, pn: s.pn, part: s.part, id: 'arkusz:' + s.pn })); st.cut = shots.length > max; shots = shots.slice(0, max);
+      // ilustracja gotowego ubrania musi się zmieścić: bez niej analiza nie opisze sylwetki ani koloru. Gdy brakuje miejsca, odpada najmniej potrzebna strona arkusza
+      if (want.length && want[0].score === 99 && max > 1 && shots.length > max - 1) {
+        const first = new Map(), prim = new Map(); for (const mk of marks) if (!first.has(mk.id)) { first.set(mk.id, mk.pn); prim.set(mk.pn, (prim.get(mk.pn) || 0) + 1); } /* najpierw strony, na których zaczyna się najwięcej elementów; strona z samym dalszym ciągiem dużego elementu odpada pierwsza */
+        const ord = shots.map((s, i) => ({ s, i })).sort((a, b) => (prim.get(b.s.pn) || 0) - (prim.get(a.s.pn) || 0) || a.i - b.i).slice(0, max - 1).sort((a, b) => a.i - b.i); shots = ord.map((q) => q.s); st.cut = true; }
       const take = want.slice(0, Math.max(0, max - shots.length)); if (take.length < want.length) st.cut = true;
       for (const x of st.extra) { const set = new Set(take.filter((w) => w.x === x).map((w) => w.pn)); if (!set.size) continue; if (anCtl.signal.aborted) throw { code: 'cancelled' }; const sh = await window.PatImport.shots(x.file, [], (pn) => (set.has(pn) ? 1 : 0)); sh.forEach((s) => shots.push({ blob: s.blob, pn: s.pn, part: '', id: x.key + ':' + s.pn })); }
       if (anCtl.signal.aborted) throw { code: 'cancelled' };
       const ids = pns.map((p) => 'arkusz:' + p); st.extra.forEach((x) => x.pages.forEach((p) => ids.push(x.key + ':' + p.pn))); shots.forEach((s) => { if (!ids.includes(s.id)) ids.push(s.id); });
       busySet(bz, 'Claude ogląda strony i opisuje elementy (krok 3 z 3). To zwykle trwa od pół minuty do dwóch minut.');
+      st.sent = { max, img: shots.map((s) => s.id) };
       const raw = await anAsk(anPrompt(st, shots), shots.map((s) => s.blob), anCtl.signal);
       if (anSt !== st) return;
       st.res = anClean(raw, st.pieces.length, st.data.sizes, ids, (st.edges || []).map((e) => 'k' + (e.pi + 1) + e.id)); stat(''); anShow();
@@ -324,7 +329,7 @@
       skip: r.skip.map((k) => at(k)[0]),
       sa: { inc: $('anSaIn').checked, cm: isFinite(cmv) && cmv >= 0 && cmv < 10 ? cmv : null, ex: r.zapas.wyjatki }, skos: r.ze_skosu, pasm: r.pasmanteria, marka: r.marka, uw: r.uwagi.map((u) => ({ k: u.k, t: u.t, s: anSrc(u.src) })),
       typ: r.typ || '', syl: r.syl && (r.syl.dol || r.syl.dlugosc || r.syl.dekolt || r.syl.rekaw) ? r.syl : null,
-      szwy: (r.szwy || []).map((x) => ({ a: x.a.map(eAt).filter(Boolean), b: x.b.map(eAt).filter(Boolean), g: x.g })).filter((x) => x.a.length && x.b.length), srodek: { p: (r.cf || []).map(eAt).filter(Boolean), t: (r.cb || []).map(eAt).filter(Boolean) }, rozloz: (r.unf || []).map(eAt).filter(Boolean).map((x) => x.at), dol: (r.dol || []).map(eAt).filter(Boolean).map((x) => x.at), trzym: r.trzym || '', mat: r.material && typeof r.material === 'object' ? { id: String(r.material.id || ''), kolor: r.material.kolor || '', nazwa: String(r.material.nazwa || '').slice(0, 80) } : null,
+      szwy: (r.szwy || []).map((x) => ({ a: x.a.map(eAt).filter(Boolean), b: x.b.map(eAt).filter(Boolean), g: x.g })).filter((x) => x.a.length && x.b.length), srodek: { p: (r.cf || []).map(eAt).filter(Boolean), t: (r.cb || []).map(eAt).filter(Boolean) }, diag: anSt.sent || null, rozloz: (r.unf || []).map(eAt).filter(Boolean).map((x) => x.at), dol: (r.dol || []).map(eAt).filter(Boolean).map((x) => x.at), trzym: r.trzym || '', mat: r.material && typeof r.material === 'object' ? { id: String(r.material.id || ''), kolor: r.material.kolor || '', nazwa: String(r.material.nazwa || '').slice(0, 80) } : null,
       rozm: r.rozmiary.map((x) => ({ w: anLayer(x, d.sizes), n: x.nazwa, b: x.biust, t: x.talia, h: x.biodra })).filter((x) => x.w), body: rs ? { n: rs.nazwa, b: rs.biust, t: rs.talia, h: rs.biodra, wz: rs.wzrost || null, dl: rs.dl || null } : null,
     };
     if (TEST && window['__anRaw']) Object.assign(an, window['__anRaw']);

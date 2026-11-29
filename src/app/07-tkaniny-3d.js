@@ -61,8 +61,9 @@
   }
   function simRun(sim) {
     if (!g3 || g3.sim !== sim || state.view !== '3d') return;
-    sim.step(8);
-    if (sim.done || sim.steps % 24 === 0) { sim.ready = true; render3d(); }
+    /* błąd w jednym kroku nie może zatrzymać układania: zapisuję go do danych diagnostycznych i idę dalej, a po zbyt wielu błędach kończę z tym, co jest */
+    try { sim.step(8); if (sim.done || sim.steps % 24 === 0) { sim.ready = true; render3d(); } }
+    catch (e) { DIAG.err = 'sim: ' + String((e && e.message) || e).slice(0, 200); sim.bad = (sim.bad || 0) + 1; if (sim.bad > 20) { sim.done = true; sim.ready = true; } }
     if (!sim.done) requestAnimationFrame(() => simRun(sim));
   }
   function surface(nu, nv, fn, mat) {
