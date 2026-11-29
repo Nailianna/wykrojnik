@@ -39,7 +39,7 @@
       if (!window.PatImport) throw new Error('Nie udało się wczytać modułu importu.');
       const data = await window.PatImport.load(file), size = data.sizes[Math.floor(data.sizes.length / 2)] || '', pieces = window.PatImport.pick(data, size);
       if (!pieces.length) throw new Error('Nie znalazłam w tym pliku elementów wykroju.');
-      const sn = snap(); sn.style = 'import'; sn.imp = Object.assign({ name: data.name, sizes: data.sizes, size, pieces }, data.raster ? { raster: true } : {}); sn.sel = {}; sn.layers = [{ role: 'wierzch' }];
+      const sn = freshLook(snap()); sn.style = 'import'; sn.imp = Object.assign({ name: data.name, sizes: data.sizes, size, pieces }, data.raster ? { raster: true } : {}); sn.sel = {}; sn.layers = [{ role: 'wierzch' }];
       addProj(data.name, sn); impCache[state.proj] = data; impFill(); if (state.view !== '2d') setView('2d'); goPanel('fason');
       say('Wczytałam ' + plN(pieces.length, 'element', 'elementy', 'elementów') + (data.sizes.length ? ' w rozmiarze ' + size + '. Rozmiar zmienisz w panelu Fason.' : '.'));
     } catch (e) { say(e && e.message ? e.message : 'Nie udało się wczytać tego pliku.', true); } finally { busyOff(bz); }

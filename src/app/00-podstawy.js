@@ -1,7 +1,7 @@
 /* Wykrojnik: interfejs */
 (function () {
   'use strict';
-  const BUILD = { v: '0.105.2', n: 129, date: '2026-11-29' }; // wersja: główna.funkcje.poprawki; build rośnie przy każdej publikacji
+  const BUILD = { v: '0.106.0', n: 130, date: '2026-11-29' }; // wersja: główna.funkcje.poprawki; build rośnie przy każdej publikacji
   // katalog ograniczony do sprawdzonych fasonów podstawowych; kolejne wracają pojedynczo, po przejściu audytu
   const BASE = ['sk_prosta', 'sk_olowkowa', 'sk_kolo', 'to_ramiaczka', 'to_tshirt_k', 'to_tshirt'];
   window.Wykroj.STYLES.splice(0, window.Wykroj.STYLES.length, ...window.Wykroj.STYLES.filter((x) => BASE.includes(x.id)));
@@ -32,6 +32,9 @@
   const DEF_P = JSON.parse(JSON.stringify(state.p));
   // projekt = fason, parametry, modelka, tkanina i ustawienia druku; modelki są wspólne dla wszystkich projektów
   const PK = ['ref', 'imp', 'style', 'p', 'active', 'fabric', 'color', 'color2', 'print', 'pscale', 'layers', 'printImg', 'sel', 'paper', 'pack', 'fabW'];
+  // nowy projekt nie dziedziczy tkaniny, koloru ani wzoru po poprzednim; look: materiał i kolor odczytane z plików wykroju
+  const LOOK0 = { fabric: 'bawelna', color: '#d9447d', color2: '#fff4e2', print: 'gladka', pscale: 100 };
+  const freshLook = (sn, look) => { Object.assign(sn, LOOK0); sn.printImg = null; if (look && look.id && FAB[look.id]) sn.fabric = look.id; if (look && typeof look.kolor === 'string' && /^#[0-9a-f]{6}$/i.test(look.kolor)) sn.color = look.kolor.toLowerCase(); return sn; };
   const snap = () => { const o = {}; for (const k of PK) o[k] = state[k]; return JSON.parse(JSON.stringify(o)); };
   const projCur = () => state.projects.find((x) => x.id === state.proj);
   // rozmiary standardowe są wbudowane i stałe: biust, talia i biodra rosną co 4 cm, wzrost 168

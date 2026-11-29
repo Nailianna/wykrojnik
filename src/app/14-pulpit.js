@@ -50,7 +50,7 @@
   function delProj(id) {
     const wasCur = id === state.proj; state.projects = state.projects.filter((x) => x.id !== id); refDrop(id);
     if (!state.projects.length) { // usunięty ostatni projekt: zostaje niewidoczny, pusty szkic, a pulpit pokazuje pusty stan
-      const sn = snap(); sn.style = 'pusty'; sn.imp = null; sn.ref = null; sn.p = JSON.parse(JSON.stringify(DEF_P)); sn.layers = [{ role: 'wierzch' }]; sn.sel = {}; const nid = 'j' + Date.now(); state.projects = [{ id: nid, name: 'Nowy projekt', updated: Date.now(), snap: sn, tmp: true }]; state.proj = nid; loadSnap(sn); histReset(); fillForm(); persist(true); draw(true); homeShow(true); homeFill(); return; }
+      const sn = freshLook(snap()); sn.style = 'pusty'; sn.imp = null; sn.ref = null; sn.p = JSON.parse(JSON.stringify(DEF_P)); sn.layers = [{ role: 'wierzch' }]; sn.sel = {}; const nid = 'j' + Date.now(); state.projects = [{ id: nid, name: 'Nowy projekt', updated: Date.now(), snap: sn, tmp: true }]; state.proj = nid; loadSnap(sn); histReset(); fillForm(); persist(true); draw(true); homeShow(true); homeFill(); return; }
     if (wasCur) { state.proj = state.projects[state.projects.length - 1].id; loadSnap(projCur().snap); histReset(); fillForm(); persist(true); draw(true); } else { persist(true); fillProj(); }
     homeFill();
   }
@@ -72,7 +72,7 @@
   }
   function homeShow(on) { if (on && $('home').hidden) projShot(true); $('home').hidden = !on; if (on) { homeFill(); $('home').scrollTop = 0; } uiMark(); }
   function newFromInsp(e) {
-    const sn = snap(); sn.style = 'pusty'; sn.imp = null; sn.p = JSON.parse(JSON.stringify(DEF_P)); sn.layers = [{ role: 'wierzch' }]; sn.sel = {};
+    const sn = freshLook(snap()); sn.style = 'pusty'; sn.imp = null; sn.p = JSON.parse(JSON.stringify(DEF_P)); sn.layers = [{ role: 'wierzch' }]; sn.sel = {};
     homeShow(false); addProj('Projekt z inspiracji', sn); goPanel('insp'); if (e) inspOpen(e); else { $('inRes').textContent = ''; $('inMoreBox').hidden = true; }
   }
   $('hNew').addEventListener('click', () => { homeShow(false); newProj(); if (state.view !== '3d') setView('3d'); goPanel('fason'); draw(true); });

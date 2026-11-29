@@ -122,11 +122,11 @@
       sil: sil || undefined, title: imp.name || 'Sukienka z bazy', notions: dod, bases: {} };
   }
   function wzJoinOpen(idTop, idBot) {
-    const kt = wzGet(idTop), kb = wzGet(idBot); if (!kt || !kb) return; const name = ('Sukienka: ' + kt.nazwa + ' + ' + kb.nazwa).slice(0, 60), sn = snap(); sn.style = 'import'; sn.imp = { name, sizes: [], size: '', pieces: [], an: null, lib: true, wz: idTop, wz2: idBot }; sn.sel = {}; sn.layers = [{ role: 'wierzch' }];
+    const kt = wzGet(idTop), kb = wzGet(idBot); if (!kt || !kb) return; const name = ('Sukienka: ' + kt.nazwa + ' + ' + kb.nazwa).slice(0, 60), sn = freshLook(snap(), { id: kt.tkaninaId, kolor: kt.kolor || kb.kolor }); sn.style = 'import'; sn.imp = { name, sizes: [], size: '', pieces: [], an: null, lib: true, wz: idTop, wz2: idBot }; sn.sel = {}; sn.layers = [{ role: 'wierzch' }];
     addProj(name, sn); fillForm(); homeShow(false); goPanel('fason'); say('Połączyłam górę „' + kt.nazwa + '” z dołem „' + kb.nazwa + '”.');
   }
   function wzOpen(id) {
-    const k = wzGet(id); if (!k) return; const name = k.nazwa.slice(0, 60), sn = snap(); sn.style = 'import'; sn.imp = { name, sizes: [], size: '', pieces: [], an: null, lib: true, wz: id }; sn.sel = {}; sn.layers = [{ role: 'wierzch' }];
+    const k = wzGet(id); if (!k) return; const name = k.nazwa.slice(0, 60), sn = freshLook(snap(), { id: k.tkaninaId, kolor: k.kolor }); sn.style = 'import'; sn.imp = { name, sizes: [], size: '', pieces: [], an: null, lib: true, wz: id }; sn.sel = {}; sn.layers = [{ role: 'wierzch' }];
     addProj(name, sn); state.fTab = k.typ === 'spodnica' ? 'doly' : 'gory'; fillForm(); homeShow(false); goPanel('fason'); say('Otworzyłam wykrój „' + k.nazwa + '” dla modelki „' + (cur().name || 'bez imienia') + '”.');
   }
   function wzFill() {
