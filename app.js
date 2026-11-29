@@ -1,7 +1,8 @@
 /* Wykrojnik: interfejs */
 (function () {
   'use strict';
-  const BUILD = { v: '0.106.2', n: 132, date: '2026-11-29' }; // wersja: główna.funkcje.poprawki; build rośnie przy każdej publikacji
+  const BUILD = { v: '0.107.0', n: 133, date: '2026-11-29' };
+  let wzFit = ''; /* co dopasowałam w wykroju z bazy przy ostatnim przeliczeniu */ // wersja: główna.funkcje.poprawki; build rośnie przy każdej publikacji
   // katalog ograniczony do sprawdzonych fasonów podstawowych; kolejne wracają pojedynczo, po przejściu audytu
   const BASE = ['sk_prosta', 'sk_olowkowa', 'sk_kolo', 'to_ramiaczka', 'to_tshirt_k', 'to_tshirt'];
   window.Wykroj.STYLES.splice(0, window.Wykroj.STYLES.length, ...window.Wykroj.STYLES.filter((x) => BASE.includes(x.id)));
@@ -651,7 +652,7 @@
     chk.id = 'rtChk'; fit.id = 'rtFit'; while (cb.firstChild) chk.appendChild(cb.firstChild); fitSec.removeAttribute('data-sec'); fitSec.hidden = false; fit.appendChild(fitSec); cb.append(fit, chk);
     tabs.className = 'seg'; tabs.id = 'rtTab'; for (const [k, t] of [['fit', 'Dopasowanie'], ['chk', 'Sprawdzenie']]) { const b = mkEl('button'); b.dataset.rt = k; b.textContent = t; b.addEventListener('click', () => { rt = k; rtUi(); }); tabs.appendChild(b); }
     hd.querySelector('h2').replaceWith(tabs); $('cardX').hidden = true; }
-  function rtUi() { { let n = $('wzFitN'); const on = state.style === 'import' && !!state.imp && !!state.imp.wz; if (on && !n) { n = mkEl('p'); n.id = 'wzFitN'; n.className = 'note'; n.textContent = 'Ten wykrój dobieram do wymiarów modelki. Zmień modelkę albo jej wymiary, a przeliczę elementy.'; $('rtFit').prepend(n); } if (n) n.hidden = !on; }
+  function rtUi() { { let n = $('wzFitN'); const on = state.style === 'import' && !!state.imp && !!state.imp.wz; if (on && !n) { n = mkEl('p'); n.id = 'wzFitN'; n.className = 'note'; $('rtFit').prepend(n); } if (n) { n.hidden = !on; n.textContent = wzFit || 'Ten wykrój dobieram do wymiarów modelki. Zmień modelkę albo jej wymiary, a przeliczę elementy.'; } }
     $('rtFit').hidden = rt !== 'fit'; $('rtChk').hidden = rt !== 'chk'; $('rtTab').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.rt === rt))); }
   const PT = { proj: 'Projekty', wydruk: 'Druk', druk: 'Krojenie', insp: 'Inspiracja', tkanina: 'Tkanina', fason: 'Fason', wymiary: 'Dopasowanie', modelka: 'Modelka' };
   function cardUi() { const none = state.style === 'pusty' || state.panel === 'proj'; state.card = true; $('card').toggleAttribute('hidden', none); $('cardBtn').hidden = true; rtUi(); }
@@ -2734,11 +2735,39 @@
   function wzT(k, m) { const tab = k.tabela[k.klucz], v = k.klucz === 'talia' ? m.ot : k.klucz === 'biodra' ? m.ob : m.og, n = tab.length; if (n < 2) return 0; if (v <= tab[0]) return Math.max(-0.5, (v - tab[0]) / (tab[1] - tab[0])); for (let i = 1; i < n; i++) if (v <= tab[i]) return i - 1 + (v - tab[i - 1]) / (tab[i] - tab[i - 1]); return Math.min(n - 0.5, n - 1 + (v - tab[n - 1]) / (tab[n - 1] - tab[n - 2])); }
   const wzL = (arr, t) => { const n = arr.length, i = Math.max(0, Math.min(n - 2, Math.floor(t))), f = t - i; return arr[i] + (arr[i + 1] - arr[i]) * f; };
   const wzPts = (el, t) => { const n = el.pkt.length, i = Math.max(0, Math.min(n - 2, Math.floor(t))), f = t - i, A = el.pkt[i], B = el.pkt[i + 1]; return A.map((p, j) => [p[0] + (B[j][0] - p[0]) * f, p[1] + (B[j][1] - p[1]) * f]); };
+  // ---------- dopasowanie do modelki ----------
+  // Każdy wymiar dobiera swój rozmiar: biust, talia i biodra mogą wypaść w różnych rozmiarach, a forma przechodzi między nimi płynnie.
+  // Długość idzie za wzrostem: dół jest wydłużany albo skracany wzdłuż szwów, tak żeby kończył się w tym samym miejscu sylwetki.
+  let wzM = null; const wzMod = () => wzM || cur();
+  function wzTk(k, key, m) { const tab = k.tabela[key]; if (!tab || tab.length < 2) return null; const v = key === 'talia' ? m.ot : key === 'biodra' ? m.ob : m.og, n = tab.length; if (v <= tab[0]) return Math.max(-0.5, (v - tab[0]) / (tab[1] - tab[0])); for (let i = 1; i < n; i++) if (v <= tab[i]) return i - 1 + (v - tab[i - 1]) / (tab[i] - tab[i - 1]); return Math.min(n - 0.5, n - 1 + (v - tab[n - 1]) / (tab[n - 1] - tab[n - 2])); }
+  function wzZones(k, m, t) { const z = { biust: wzTk(k, 'biust', m), talia: wzTk(k, 'talia', m), biodra: wzTk(k, 'biodra', m) }; for (const key in z) if (z[key] === null) z[key] = t; return z; }
+  function wzDelta(k, t, m) { const tw = k.tabela.wzrost; if (!k.dlSkala || !tw || !m.wzrost) return 0; const f = Math.max(0.8, Math.min(1.25, m.wzrost / wzL(tw, t))); return Math.abs(f - 1) < 0.01 ? 0 : wzL(k.dlSkala, t) * (f - 1); }
+  function wzRing(k, el, t) {
+    const m = wzMod(); let P = wzPts(el, t);
+    if (el.strefy) { const z = wzZones(k, m, t), yb = wzL(el.strefy.biust, t), yw = wzL(el.strefy.talia, t), yh = wzL(el.strefy.biodra, t), xa = (j, tx) => { const n = el.pkt.length, i = Math.max(0, Math.min(n - 2, Math.floor(tx))), f = tx - i; return el.pkt[i][j][0] + (el.pkt[i + 1][j][0] - el.pkt[i][j][0]) * f; };
+      P = P.map((q, j) => { const y = q[1], tx = y <= yb ? z.biust : y <= yw ? z.biust + (z.talia - z.biust) * (y - yb) / Math.max(0.1, yw - yb) : y <= yh ? z.talia + (z.biodra - z.talia) * (y - yw) / Math.max(0.1, yh - yw) : z.biodra; return [xa(j, tx), y]; }); }
+    const d = el.rola === 'F' || el.rola === 'B' ? wzDelta(k, t, m) : 0;
+    if (d) { let o = 0; const ranges = el.kraw.map((kr) => { const r = [o, o + kr.n]; o += kr.n; return r; }), di = el.kraw.findIndex((kr) => kr.typ === 'dol');
+      if (di >= 0) { const N = P.length, a = ranges[di][0], b = ranges[di][1], at = (i) => P[((i % N) + N) % N], un = (p, q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[0] - p[0]) / l, (q[1] - p[1]) / l]; };
+        const dA = un(at(a - 1), at(a)), dB = un(at(b + 1), at(b)), len = []; let L = 0; for (let i = a; i <= b; i++) { if (i > a) L += Math.hypot(at(i)[0] - at(i - 1)[0], at(i)[1] - at(i - 1)[1]); len.push(L); }
+        const Q = P.map((q) => [q[0], q[1]]); for (let i = a; i <= b; i++) { const sfr = L ? len[i - a] / L : 0, dx = dA[0] + (dB[0] - dA[0]) * sfr, dy = dA[1] + (dB[1] - dA[1]) * sfr, l = Math.hypot(dx, dy) || 1, idx = ((i % N) + N) % N; Q[idx] = [P[idx][0] + dx / l * d, P[idx][1] + dy / l * d]; } P = Q; } }
+    return P;
+  }
+  // miary kontrolne z pliku wzoru, po dopasowaniu: obwody z rozmiaru swojej strefy, długości z poprawką na wzrost, obwód dołu z gotowych form
+  function wzG(k, t, m) { const M = k.miary || {}, z = k.el.some((e) => e.strefy) ? wzZones(k, m, t) : null, d = wzDelta(k, t, m);
+    const hem = () => k.el.filter((e) => e.rola === 'F' || e.rola === 'B').reduce((sm, el) => { const P = wzRing(k, el, t); let o = 0, L = 0; for (const kr of el.kraw) { if (kr.typ === 'dol') for (let j = 0; j < kr.n; j++) { const p = P[(o + j) % P.length], q = P[(o + j + 1) % P.length]; L += Math.hypot(q[0] - p[0], q[1] - p[1]); } o += kr.n; } return sm + L * (el.tryb === 'zlozenie' ? 2 : el.ile); }, 0);
+    return (n) => { if (!M[n]) return 0; if (n === 'dol' && d) return hem(); const tn = z ? (n === 'biust' ? z.biust : n === 'talia' ? z.talia : n === 'dol' ? z.biodra : t) : t; return wzL(M[n], tn) + (d && /^(dl|dlS|dlP|dlT|bokP|bokT)$/.test(n) ? d : 0); }; }
+  function wzFitNote(k, t, m) { const out = [], nm = (tt) => { const n = k.rozmiary.length, i = Math.max(0, Math.min(n - 1, Math.round(tt))); return Math.abs(tt - i) < 0.06 ? k.rozmiary[i] : tt < 0 ? 'poniżej ' + k.rozmiary[0] : tt > n - 1 ? 'powyżej ' + k.rozmiary[n - 1] : k.rozmiary[Math.floor(tt)] + '/' + k.rozmiary[Math.floor(tt) + 1]; };
+    if (k.el.some((e) => e.strefy)) { const z = wzZones(k, m, t); if (Math.abs(z.biust - z.talia) > 0.06 || Math.abs(z.talia - z.biodra) > 0.06) out.push('Dopasowałam formę do modelki: biust jak rozmiar ' + nm(z.biust) + ', talia jak ' + nm(z.talia) + ', biodra jak ' + nm(z.biodra) + '.'); const lim = (v) => v <= -0.5 + 1e-6 || v >= k.rozmiary.length - 0.5 - 1e-6; const bad = ['biust', 'talia', 'biodra'].filter((key) => lim(z[key])); if (bad.length) out.push('Poza zakresem wykroju: ' + bad.join(', ') + '. W tym miejscu forma kończy się na skrajnym rozmiarze i nie będzie pasować.'); }
+    const d = wzDelta(k, t, m); if (d) out.push((d > 0 ? 'Wydłużyłam' : 'Skróciłam') + ' dół o ' + f1(Math.abs(d)) + ' cm, bo wykrój jest na wzrost ' + f1(wzL(k.tabela.wzrost, t)) + ' cm, a modelka ma ' + f1(m.wzrost) + ' cm.');
+    if (out.length) wzFit += (wzFit ? ' ' : '') + out.join(' ');
+    { const nn = $('wzFitN'); if (nn && wzFit) nn.textContent = wzFit; }
+    return out.length ? ' ' + out.join(' ') : ''; }
   function wzSizeName(k, t) { const n = k.rozmiary.length, i = Math.max(0, Math.min(n - 1, Math.round(t))), d = t - i; return Math.abs(d) < 0.06 ? 'rozmiar ' + k.rozmiary[i] : t < 0 ? 'mniejszy niż ' + k.rozmiary[0] : t > n - 1 ? 'większy niż ' + k.rozmiary[n - 1] : 'między ' + k.rozmiary[Math.floor(t)] + ' a ' + k.rozmiary[Math.floor(t) + 1]; }
   // punkt na krawędzi w odległości d od początku (ujemne d: od końca) i kierunek krawędzi w tym miejscu
   function wzAt(pts, d) { let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); let s = d < 0 ? L + d : d; s = Math.max(0, Math.min(L, s)); for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (s <= l || i === pts.length - 1) { const f = l ? s / l : 0; return { p: [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], u: l ? [(b[0] - a[0]) / l, (b[1] - a[1]) / l] : [1, 0] }; } s -= l; } return { p: pts[0], u: [1, 0] }; }
   function wzPiece(k, el, t, ov) { // ov: forma zmieniona przy łączeniu (inny obrys, krawędzie, nazwa)
-    const P = ov && ov.P ? ov.P : wzPts(el, t), sa = k.zapas || { szew: 1, dol: 2 }, edges = []; let o = 0, A2 = 0;
+    const P = ov && ov.P ? ov.P : wzRing(k, el, t), sa = k.zapas || { szew: 1, dol: 2 }, edges = []; let o = 0, A2 = 0;
     for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; A2 += a[0] * b[1] - b[0] * a[1]; } const sg = A2 > 0 ? 1 : -1; // znak obiegu: z niego wynika, która strona krawędzi jest wnętrzem
     (ov && ov.kraw ? ov.kraw : el.kraw).forEach((kr, ei) => { const pts = []; for (let j = 0; j <= kr.n; j++) pts.push(P[(o + j) % P.length]); o += kr.n; const fold = kr.typ === 'zlozenie' || el.zloz === ei; edges.push({ pts, sa: fold ? 0 : kr.typ === 'dol' ? sa.dol : sa.szew, fold, lab: kr.lab || '', typ: kr.typ }); });
     const xs = P.map((p) => p[0]), ys = P.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), extra = [];
@@ -2759,17 +2788,17 @@
     pc.wz = el.id; return pc;
   }
   function wzDraft(imp, m) {
-    const k = wzGet(imp.wz);
+    const k = wzGet(imp.wz); wzM = m; wzFit = '';
     if (k && imp.wz2 && wzGet(imp.wz2)) return wzJoin(imp, m, k, wzGet(imp.wz2));
     if (!k) { const d = emptyDraft(m); d.info.warn = 'Ten projekt korzysta z wykroju z Twojej bazy, a nie ma go na tym komputerze. Dodaj plik wykroju w panelu Fason.'; d.title = imp.name || 'wykrój z bazy'; d.empty = false; d.wz = true; return d; }
     const t = wzT(k, m), sa = k.zapas || { szew: 1, dol: 2 }, sz = wzSizeName(k, t), tab = k.tabela[k.klucz], kv = k.klucz === 'talia' ? m.ot : k.klucz === 'biodra' ? m.ob : m.og, out = kv < tab[0] - 0.5 * (tab[1] - tab[0]) || kv > tab[tab.length - 1] + 0.5 * (tab[1] - tab[0]), kn = k.klucz === 'talia' ? 'talii' : k.klucz === 'biodra' ? 'bioder' : 'biustu';
-    const base = 'Wykrój z Twojej bazy, ' + sz + ' według obwodu ' + kn + '. ' + (out ? 'Obwód ' + kn + ' modelki wypada poza zakres tego wykroju, więc nie będzie pasował. ' : '') + 'Dodałam zapasy: ' + f1(sa.szew) + ' cm na szwy i ' + f1(sa.dol) + ' cm na dole, na złożeniu bez zapasu. ' + (k.cechy || '') + (k.uwagi ? ' ' + k.uwagi : '') + (k.podglad ? ' ' + k.podglad : '');
+    const base = 'Wykrój z Twojej bazy, ' + sz + ' według obwodu ' + kn + '. ' + (out ? 'Obwód ' + kn + ' modelki wypada poza zakres tego wykroju, więc nie będzie pasował. ' : '') + 'Dodałam zapasy: ' + f1(sa.szew) + ' cm na szwy i ' + f1(sa.dol) + ' cm na dole, na złożeniu bez zapasu. ' + (k.cechy || '') + (k.uwagi ? ' ' + k.uwagi : '') + (k.podglad ? ' ' + k.podglad : '') + wzFitNote(k, t, m);
     if (k.typ !== 'spodnica' || !k.el.some((e) => (e.faldy || []).length)) return wzDress(imp, m, k, t, sz, sa, base); // spódnica bez fałd idzie ogólną ścieżką z miarami z pliku
     return wzSkirt(imp, m, k, t, sz, sa);
   }
   // sukienka albo góra: miary kontrolne są w pliku wzoru, bryłę 3D daje najbliższa konstrukcja własna ustawiona na wymiary wykroju
   function wzDress(imp, m, k, t, sz, sa, warn) {
-    const pieces = k.el.map((el) => wzPiece(k, el, t)), M = k.miary || {}, g = (n) => (M[n] ? wzL(M[n], t) : 0), rows = [];
+    const pieces = k.el.map((el) => wzPiece(k, el, t)), M = k.miary || {}, g = wzG(k, t, m), rows = [];
     if (M.biust) rows.push(['Biust w wykroju', g('biust'), null], ['Luz w biuście', g('biust') - m.og, null]); // luz z instrukcji jest orientacyjny, więc pokazujemy rzeczywisty, bez oceniania
     if (M.talia) rows.push(['Talia w wykroju', g('talia'), null]);
     if (M.gora) rows.push(['Góra spódnicy', g('gora'), null]); if (M.pasek) rows.push(['Pasek bez gumy', g('pasek'), null]);
@@ -2793,12 +2822,12 @@
   }
   function wzSkirt(imp, m, k, t, sz, sa) {
     const pieces = k.el.map((el) => wzPiece(k, el, t)), F = k.el.find((e) => e.rola === 'F'), B = k.el.find((e) => e.rola === 'B'), rows = [], waist = wzL(k.talia, t), a = W.full(m);
-    const edge = (el, typ) => { const P = wzPts(el, t); let o = 0; for (const kr of el.kraw) { if (kr.typ === typ) { let L = 0; for (let j = 0; j < kr.n; j++) { const p = P[(o + j) % P.length], q = P[(o + j + 1) % P.length]; L += Math.hypot(q[0] - p[0], q[1] - p[1]); } return L; } o += kr.n; } return 0; };
+    const edge = (el, typ) => { const P = wzRing(k, el, t); let o = 0; for (const kr of el.kraw) { if (kr.typ === typ) { let L = 0; for (let j = 0; j < kr.n; j++) { const p = P[(o + j) % P.length], q = P[(o + j + 1) % P.length]; L += Math.hypot(q[0] - p[0], q[1] - p[1]); } return L; } o += kr.n; } return 0; };
     const fold = (el) => (el.faldy || []).reduce((s, fd) => s + (wzL(fd.b, t) - wzL(fd.a, t)), 0), mul = (el) => (el.tryb === 'zlozenie' ? 2 : el.ile);
-    const top = mul(F) * (edge(F, 'gora') - fold(F)) + mul(B) * (edge(B, 'gora') - fold(B)), hemC = mul(F) * edge(F, 'dol') + mul(B) * edge(B, 'dol'), Pf = wzPts(F, t), H = Math.max(...Pf.map((p) => p[1])) - Math.min(...Pf.map((p) => p[1])), dl = H + (k.pasekH || 0);
+    const top = mul(F) * (edge(F, 'gora') - fold(F)) + mul(B) * (edge(B, 'gora') - fold(B)), hemC = mul(F) * edge(F, 'dol') + mul(B) * edge(B, 'dol'), Pf = wzRing(k, F, t), H = Math.max(...Pf.map((p) => p[1])) - Math.min(...Pf.map((p) => p[1])), dl = H + (k.pasekH || 0);
     rows.push(['Pasek w talii', waist, m.ot], ['Talia po złożeniu fałd', top, null], ['Obwód dołu', hemC, null], ['Długość z paskiem', dl, null], ['Szew boczny: przód i tył', edge(F, 'bok'), edge(B, 'bok')]);
     const tab = k.tabela[k.klucz], out = m.ot < tab[0] - 0.5 * (tab[1] - tab[0]) || m.ot > tab[tab.length - 1] + 0.5 * (tab[1] - tab[0]);
-    const warn = 'Wykrój z Twojej bazy, ' + sz + ' według obwodu talii. ' + (out ? 'Talia modelki wypada poza zakres tego wykroju, więc pasek nie będzie pasował. ' : '') + 'Dodałam zapasy: ' + f1(sa.szew) + ' cm na szwy i ' + f1(sa.dol) + ' cm na dole, na złożeniu bez zapasu. ' + (k.cechy || '') + (k.podglad ? ' ' + k.podglad : '') + (F.faldy.some((fd) => fd.wyliczona) ? ' Środkową kontrafałdę przodu wyliczyłam z długości paska, na arkuszu ma tylko nacinek środka.' : '');
+    const warn = 'Wykrój z Twojej bazy, ' + sz + ' według obwodu talii. ' + (out ? 'Talia modelki wypada poza zakres tego wykroju, więc pasek nie będzie pasował. ' : '') + 'Dodałam zapasy: ' + f1(sa.szew) + ' cm na szwy i ' + f1(sa.dol) + ' cm na dole, na złożeniu bez zapasu. ' + (k.cechy || '') + (k.podglad ? ' ' + k.podglad : '') + wzFitNote(k, t, m) + (F.faldy.some((fd) => fd.wyliczona) ? ' Środkową kontrafałdę przodu wyliczyłam z długości paska, na arkuszu ma tylko nacinek środka.' : '');
     const intake = mul(F) * fold(F) + mul(B) * fold(B), p3 = Object.assign({}, DEF_P, { dl: H, kn: 0, gf: 0, ff: 1, flare: 0, tren: 0, rozp: 0, pasek: k.pasekH || 0, pasT: 0, zakK: 0, luzT: waist - m.ot, luzB: 4, fac: 'brak', extras: [], kol: 'brak' });
     return { pieces, info: { rows, darts: [], cut: pieces.map((q) => [q.name, q.cut.replace(/^wytnij /, '')]), warn }, wz: true, cover: [['Wykrój', k.nazwa + ', ' + sz], ['Zapasy na szwy', 'szwy ' + f1(sa.szew) + ' cm, dół ' + f1(sa.dol) + ' cm, na złożeniu bez zapasu']],
       sil: { top: 'waist', lower: 'circle', pleat: true, pleatOpen: hemC - 0.6 * intake, frac: Math.max(0.08, (hemC - 0.6 * intake - waist) / (2 * Math.PI * H)), hemC, seams: { side: true, cb: true }, approxP: p3, a, neckGap: 99, lowerArm: 0 }, title: (imp.name || k.nazwa) + ' · ' + sz, notions: (k.dodatki || []).map((x) => [x[0], x[1]]), bases: {} };
@@ -2806,7 +2835,7 @@
   // ---------- góra z jednego wykroju i dół z drugiego ----------
   // Góra jest odcinana na nacinku talii, dół zostaje bez zmian, a pasek dołu staje się tunelem na gumę wszytym w szew talii.
   function wzCut(k, el, t) {
-    const P = wzPts(el, t), nc = (el.nac || []).find((n) => n.opis === 'talia'); if (!nc) return null; let o = 0; const E = [];
+    const P = wzRing(k, el, t), nc = (el.nac || []).find((n) => n.opis === 'talia'); if (!nc) return null; let o = 0; const E = [];
     for (const kr of el.kraw) { const pts = []; for (let j = 0; j <= kr.n; j++) pts.push(P[(o + j) % P.length]); o += kr.n; E.push({ kr, pts }); }
     const bi = E.findIndex((e) => e.kr.typ === 'bok'), d = wzL(nc.t, t), C = wzAt(E[bi].pts, d).p, yn = C[1], out = [];
     const cutSide = (pts) => { const res = [], fromStart = d >= 0; let acc = 0; const L = pts.reduce((sm, q, i) => (i ? sm + Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) : 0), 0), lim = fromStart ? d : L + d;
@@ -2818,7 +2847,7 @@
     return { P: ring, kraw, nac: [], w: Math.hypot(out[wi].pts[1][0] - out[wi].pts[0][0], out[wi].pts[1][1] - out[wi].pts[0][1]), yn };
   }
   function wzJoin(imp, m, kt, kb) {
-    const tt = wzT(kt, m), tb = wzT(kb, m), sa = kt.zapas || { szew: 1, dol: 2 }, pieces = [], rows = [], Mb = kb.miary || {}, gb = (nm) => (Mb[nm] ? wzL(Mb[nm], tb) : 0); let topW = 0, okCut = true, dlTop = 0;
+    const tt = wzT(kt, m), tb = wzT(kb, m), sa = kt.zapas || { szew: 1, dol: 2 }, pieces = [], rows = [], gb = wzG(kb, tb, m); let topW = 0, okCut = true, dlTop = 0;
     for (const el of kt.el) { const cut = el.rola === 'F' || el.rola === 'B' ? wzCut(kt, el, tt) : null; if ((el.rola === 'F' || el.rola === 'B') && !cut) okCut = false;
       if (cut) { topW += cut.w * (el.tryb === 'zlozenie' ? 2 : el.ile); if (el.rola === 'F') dlTop = cut.yn - Math.min(...cut.P.filter((q) => Math.abs(q[0]) < 0.05).map((q) => q[1])); }
       pieces.push(wzPiece(kt, el, tt, cut ? { P: cut.P, kraw: cut.kraw, nac: [], pre: 'g-', nazwa: el.nazwa + ' góry' } : { pre: 'g-' })); }
@@ -2829,9 +2858,9 @@
     const szT = wzSizeName(kt, tt), szB = wzSizeName(kb, tb);
     const warn = 'Sukienka z dwóch wykrojów z Twojej bazy: góra „' + kt.nazwa + '” (' + szT + '), dół „' + kb.nazwa + '” (' + szB + '). ' + (okCut ? 'Górę odcięłam na nacinku talii i dodałam tam ' + f1(sa.szew) + ' cm zapasu. ' : 'Ta góra nie ma nacinka talii, więc nie wiem, gdzie ją odciąć. ') +
       'Pasek dołu zostaje jako tunel na gumę: złożony na pół wszywasz go w szew talii razem z górą i dołem, po lewej stronie, a w jego krótkim szwie zostawiasz 2 cm otworu na gumę. ' +
-      (Math.abs(diff) > 0.05 * skW ? 'Uwaga: góra i dół różnią się w talii o ' + f1(Math.abs(diff)) + ' cm, to więcej, niż da się wdać bez marszczenia. ' : '') + (Math.abs(diff) >= 0.5 ? (diff > 0 ? 'Góra jest w talii o ' + f1(diff) + ' cm szersza niż dół, tę różnicę wdajesz przy szyciu.' : 'Dół jest w talii o ' + f1(-diff) + ' cm szerszy niż góra, tę różnicę wdajesz przy szyciu.') : 'Góra i dół mają w talii tę samą szerokość.') + ' Podgląd 3D pokazuje krój i długość, tunelu z gumą na nim nie widać.';
+      (Math.abs(diff) > 0.05 * skW ? 'Uwaga: góra i dół różnią się w talii o ' + f1(Math.abs(diff)) + ' cm, to więcej, niż da się wdać bez marszczenia. ' : '') + (Math.abs(diff) >= 0.5 ? (diff > 0 ? 'Góra jest w talii o ' + f1(diff) + ' cm szersza niż dół, tę różnicę wdajesz przy szyciu.' : 'Dół jest w talii o ' + f1(-diff) + ' cm szerszy niż góra, tę różnicę wdajesz przy szyciu.') : 'Góra i dół mają w talii tę samą szerokość.') + ' Podgląd 3D pokazuje krój i długość, tunelu z gumą na nim nie widać.' + wzFitNote(kt, tt, m) + wzFitNote(kb, tb, m);
     let sil = null;
-    try { const Mt = kt.miary || {}, gt = (nm) => (Mt[nm] ? wzL(Mt[nm], tt) : 0), dl = gb('dlS') || 60, hemC = gb('dol'), p3 = Object.assign({}, DEF_P, { gora: 'bez', bk: 'luk', bh: 8, ram: 'cienkie', ramW: 1, bok: 0, kol: 'brak', rek: 'brak', dl, luzG: gt('biust') - m.og, luzT: 0, luzB: 4, flare: 0, fit: 'slim', extras: [], rozp: 0, pasek: 0, falN: false, fac: 'brak', sciag: false });
+    try { const gt = wzG(kt, tt, m), dl = gb('dlS') || 60, hemC = gb('dol'), p3 = Object.assign({}, DEF_P, { gora: 'bez', bk: 'luk', bh: 8, ram: 'cienkie', ramW: 1, bok: 0, kol: 'brak', rek: 'brak', dl, luzG: gt('biust') - m.og, luzT: 0, luzB: 4, flare: 0, fit: 'slim', extras: [], rozp: 0, pasek: 0, falN: false, fac: 'brak', sciag: false });
       const d0 = W.draft(m, p3, 'su_kolo'); if (d0 && d0.sil) { sil = d0.sil; sil.approxP = p3; sil.frac = Math.max(0.08, (hemC - m.ot) / (2 * Math.PI * dl)); sil.hemC = hemC; sil.seams = Object.assign({}, sil.seams, { side: true, cb: kb.el.some((e) => e.rola === 'B' && e.tryb !== 'zlozenie'), cf: false }); } } catch (e) { sil = null; }
     const dod = (kt.dodatki || []).concat(kb.dodatki || []).map((x) => [x[0], x[1]]);
     return { pieces, info: { rows, darts: [], cut: pieces.map((q) => [q.name, q.cut.replace(/^wytnij /, '')]), warn }, wz: true, cover: [['Wykrój', 'góra: ' + kt.nazwa + ', ' + szT + '; dół: ' + kb.nazwa + ', ' + szB], ['Zapasy na szwy', 'szwy ' + f1(sa.szew) + ' cm, dół ' + f1((kb.zapas || sa).dol) + ' cm, na złożeniu bez zapasu']],
