@@ -1,7 +1,7 @@
 /* Wykrojnik: interfejs */
 (function () {
   'use strict';
-  const BUILD = { v: '0.112.0', n: 141, date: '2026-11-29' };
+  const BUILD = { v: '0.113.0', n: 142, date: '2026-11-29' };
   const DIAG = { err: '', sim: 0 }; window.addEventListener('error', (e) => { DIAG.err = String((e && e.message) || e).slice(0, 200) + (e && e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno : ''); });
   let wzFit = ''; /* co dopasowałam w wykroju z bazy przy ostatnim przeliczeniu */ // wersja: główna.funkcje.poprawki; build rośnie przy każdej publikacji
   // katalog ograniczony do sprawdzonych fasonów podstawowych; kolejne wracają pojedynczo, po przejściu audytu
@@ -2140,10 +2140,18 @@
       for (const x of st.extra) { const il = x.pages.filter((p) => p.ill).sort((a, b) => b.ill - a.ill || a.pn - b.pn).slice(0, 2); il.reverse().forEach((p) => { const k = want.findIndex((w) => w.x === x && w.pn === p.pn); if (k >= 0) want.splice(k, 1); want.unshift({ x, pn: p.pn, score: 99 }); }); }
       const plan = 2 * nW + nO + Math.min(want.length, 3) <= max ? (p) => (withEl.has(p) ? 2 : 1) : nW + nO + Math.min(want.length, 2) <= max ? () => 1 : (p) => (withEl.has(p) ? 1 : 0);
       let shots = (await window.PatImport.shots(shDoc.file, marks.concat(emarks), plan)).map((s) => ({ blob: s.blob, pn: s.pn, part: s.part, id: 'arkusz:' + s.pn })); st.cut = shots.length > max; shots = shots.slice(0, max);
-      // ilustracja gotowego ubrania musi się zmieścić: bez niej analiza nie opisze sylwetki ani koloru. Gdy brakuje miejsca, odpada najmniej potrzebna strona arkusza
-      if (want.length && want[0].score === 99 && max > 1 && shots.length > max - 1) {
-        const first = new Map(), prim = new Map(); for (const mk of marks) if (!first.has(mk.id)) { first.set(mk.id, mk.pn); prim.set(mk.pn, (prim.get(mk.pn) || 0) + 1); } /* najpierw strony, na których zaczyna się najwięcej elementów; strona z samym dalszym ciągiem dużego elementu odpada pierwsza */
-        const ord = shots.map((s, i) => ({ s, i })).sort((a, b) => (prim.get(b.s.pn) || 0) - (prim.get(a.s.pn) || 0) || a.i - b.i).slice(0, max - 1).sort((a, b) => a.i - b.i); shots = ord.map((q) => q.s); st.cut = true; }
+      // ilustracja gotowego ubrania musi się zmieścić: bez niej analiza nie opisze sylwetki ani koloru. Gdy brakuje miejsca, strony arkusza bez elementów odpadają,
+      // a pozostałe łączę po dwie w jeden obraz: najpierw strony, przez które przechodzi ten sam element, potem te, na których zaczyna się najmniej elementów
+      { const room = Math.max(1, max - (want.length && want[0].score === 99 && max > 1 ? 1 : 0));
+        if (shots.length > room) { st.cut = true; const first = new Map(), prim = new Map(), on = new Map(); for (const mk of marks) { if (!first.has(mk.id)) { first.set(mk.id, mk.pn); prim.set(mk.pn, (prim.get(mk.pn) || 0) + 1); } if (!on.has(mk.id)) on.set(mk.id, new Set()); on.get(mk.id).add(mk.pn); }
+          const empty = shots.filter((s) => !withEl.has(s.pn)); while (shots.length > room && empty.length) shots.splice(shots.indexOf(empty.pop()), 1);
+          const shares = (a, b) => { for (const set of on.values()) if (set.has(a.pn) && set.has(b.pn)) return true; return false; };
+          const join = async (a, b) => { const A = await createImageBitmap(a.blob), B = await createImageBitmap(b.blob), gap = 16, c = document.createElement('canvas'); c.width = A.width + gap + B.width; c.height = Math.max(A.height, B.height); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(A, 0, 0); g.drawImage(B, A.width + gap, 0); g.fillStyle = '#888'; g.fillRect(A.width + gap / 2 - 1, 0, 2, c.height);
+            const fs = Math.max(22, Math.round(c.height / 30)); g.font = '700 ' + fs + 'px sans-serif'; g.textBaseline = 'top'; for (const [t, x] of [[a.id, 8], [b.id, A.width + gap + 8]]) { const w = g.measureText(t).width; g.fillStyle = '#fff'; g.fillRect(x - 4, 4, w + 8, fs + 8); g.fillStyle = '#c00'; g.fillText(t, x, 8); }
+            const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.9)); return blob ? { blob, pn: a.pn, pn2: (a.pn2 || []).concat([b.pn], b.pn2 || []), part: [a.part, 'po prawej ' + b.id + (b.part ? ' (' + b.part + ')' : '')].filter(Boolean).join(', '), id: a.id } : null; };
+          let guard = 0; while (shots.length > room && shots.length > 1 && guard++ < 12) { let bi = -1, bj = -1, bs = 1e9; for (let i2 = 0; i2 < shots.length; i2++) for (let j2 = i2 + 1; j2 < shots.length; j2++) { if (shots[i2].pn2 || shots[j2].pn2) continue; const sc = (shares(shots[i2], shots[j2]) ? -100 : 0) + (prim.get(shots[i2].pn) || 0) + (prim.get(shots[j2].pn) || 0); if (sc < bs) { bs = sc; bi = i2; bj = j2; } }
+            if (bi < 0) break; let jd = null; try { jd = await join(shots[bi], shots[bj]); } catch (e) { jd = null; } if (!jd) break; shots.splice(bj, 1); shots.splice(bi, 1, jd); }
+          if (shots.length > room) shots = shots.slice(0, room); } }
       const take = want.slice(0, Math.max(0, max - shots.length)); if (take.length < want.length) st.cut = true;
       for (const x of st.extra) { const set = new Set(take.filter((w) => w.x === x).map((w) => w.pn)); if (!set.size) continue; if (anCtl.signal.aborted) throw { code: 'cancelled' }; const sh = await window.PatImport.shots(x.file, [], (pn) => (set.has(pn) ? 1 : 0)); sh.forEach((s) => shots.push({ blob: s.blob, pn: s.pn, part: '', id: x.key + ':' + s.pn })); }
       if (anCtl.signal.aborted) throw { code: 'cancelled' };
@@ -2572,7 +2580,9 @@
     const a = W.full(m), all = plAll(pcs); if (fn) for (const e of all) if (fn[e.pi]) { e.pts = e.pts.map((p) => fn[e.pi](p[0], p[1])); e.len = swLen(e.pts); }
     const near = (r) => plNear(all, r && r.at), L1 = (v) => (v == null ? [] : Array.isArray(v) && (typeof v[0] === 'number') ? [plRef(v)] : (Array.isArray(v) ? v : [v]).map(plRef).filter(Boolean));
     const cfL = L1(an.srodek.p), cbL = L1(an.srodek.t), cfR = cfL.find((r) => !r.w), cbR = cbL.find((r) => !r.w), cf0 = cfR ? near(cfR) : null, cb0 = cbR ? near(cbR) : null;
-    if (!cf0) return { err: 'Nie znalazłam krawędzi środka przodu wskazanej przez analizę.' };
+    // przód krojony w całości (bez szwu i bez złożenia na środku): środkiem przodu jest oś symetrii elementu, a zaczynam od korpusu, jeśli jest wśród takich elementów
+    let cfW = null; if (!cf0) { const ws = cfL.filter((r) => r.w).map((r) => ({ r, e: near(r) })).filter((x) => x.e); cfW = ws.find((x) => swRoleOf(pcs[x.e.pi]) === 'F') || ws[0] || null; }
+    if (!cf0 && !cfW) return { err: 'Nie znalazłam krawędzi środka przodu wskazanej przez analizę.' };
     const foldE = (an.rozloz || []).map((q) => plNear(all, q)).filter(Boolean), centred = cfL.concat(cbL).filter((r) => r.w).map((r) => { const e = near(r); return e ? e.pi + '#' + r.i : ''; });
     // części: egzemplarz elementu po rozłożeniu, przepołowieniu i połączeniu krawędzi
     const parts = {}, part = (pi, inst) => { const key = pi + '#' + inst; if (parts[key]) return parts[key];
@@ -2590,7 +2600,9 @@
     for (const s of rawSeams) { const sa = s, side = (lst) => { const es = lst.map(idsOf).filter(Boolean); if (!es.length || es.some((e) => e.P !== es[0].P)) return null; const ids = es.reduce((o, x) => o.concat(x.ids), []); if (!ids.length) return null; const e = plChain(es[0].P.ed, ids); return e ? { P: es[0].P, e } : null; };
       const A = side(sa.a), B = side(sa.b); if (!A || !B || A.P === B.P) continue; const q = A.e.len / B.e.len; if (!sa.g && (q < 0.72 || q > 1.4)) continue; seams.push({ a: A, b: B }); }
     if (!seams.length) return { err: 'Analiza nie wskazała szwów, które umiem odnaleźć na elementach.' };
-    const F = part(cf0.pi, cfR.i), cfE = F.ed.find((e) => e.id === cf0.id), cbP = cb0 ? parts[cb0.pi + '#' + cbR.i] : null, cbE = cbP ? cbP.ed.find((e) => e.id === cb0.id) : null; if (!cfE) return { err: 'Krawędź środka przodu zniknęła po połączeniu szwów.' };
+    const F = cf0 ? part(cf0.pi, cfR.i) : part(cfW.e.pi, cfW.r.i), cfE = cf0 ? F.ed.find((e) => e.id === cf0.id) : F.ed.find((e) => e.center), cbP = cb0 ? parts[cb0.pi + '#' + cbR.i] : null, cbE = cbP ? cbP.ed.find((e) => e.id === cb0.id) : null; if (!cfE) return { err: cf0 ? 'Krawędź środka przodu zniknęła po połączeniu szwów.' : 'Przód jest krojony w całości, ale nie znalazłam jego osi symetrii.' };
+    // przód w całości i ubranie trzymane na ramionach: bez szwu ramienia i szwu boku między przodem a tyłem wychodzi zmięta bryła, więc wtedy nie zszywam
+    if (!cf0 && (an.trzym || 'ramiona') === 'ramiona') { const fb = seams.filter((sm) => { const o = sm.a.P === F ? sm.b.P : sm.b.P === F ? sm.a.P : null; return o && swRoleOf(pcs[o.pi]) === 'B'; }).length; if (fb < 2) return { err: 'Analiza nie opisała szwów ramion albo boków między przodem a tyłem, więc nie zszywam elementów.' }; }
     const ring = (P) => { const o = []; for (const e of P.ed) for (const p of e.pts) o.push(p); return o; }, T = {};
     { const A = cfE.pts[0], B = cfE.pts[cfE.pts.length - 1], R0 = ring(F), L = Math.hypot(B[0] - A[0], B[1] - A[1]); let t = plFit(A, B, [0, 0], [0, L], false);
       if (plCen(R0.map((p) => plAp(t, p)))[0] < 0) t = plFit(A, B, [0, 0], [0, L], true);

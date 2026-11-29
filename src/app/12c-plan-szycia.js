@@ -71,7 +71,9 @@
     const a = W.full(m), all = plAll(pcs); if (fn) for (const e of all) if (fn[e.pi]) { e.pts = e.pts.map((p) => fn[e.pi](p[0], p[1])); e.len = swLen(e.pts); }
     const near = (r) => plNear(all, r && r.at), L1 = (v) => (v == null ? [] : Array.isArray(v) && (typeof v[0] === 'number') ? [plRef(v)] : (Array.isArray(v) ? v : [v]).map(plRef).filter(Boolean));
     const cfL = L1(an.srodek.p), cbL = L1(an.srodek.t), cfR = cfL.find((r) => !r.w), cbR = cbL.find((r) => !r.w), cf0 = cfR ? near(cfR) : null, cb0 = cbR ? near(cbR) : null;
-    if (!cf0) return { err: 'Nie znalazłam krawędzi środka przodu wskazanej przez analizę.' };
+    // przód krojony w całości (bez szwu i bez złożenia na środku): środkiem przodu jest oś symetrii elementu, a zaczynam od korpusu, jeśli jest wśród takich elementów
+    let cfW = null; if (!cf0) { const ws = cfL.filter((r) => r.w).map((r) => ({ r, e: near(r) })).filter((x) => x.e); cfW = ws.find((x) => swRoleOf(pcs[x.e.pi]) === 'F') || ws[0] || null; }
+    if (!cf0 && !cfW) return { err: 'Nie znalazłam krawędzi środka przodu wskazanej przez analizę.' };
     const foldE = (an.rozloz || []).map((q) => plNear(all, q)).filter(Boolean), centred = cfL.concat(cbL).filter((r) => r.w).map((r) => { const e = near(r); return e ? e.pi + '#' + r.i : ''; });
     // części: egzemplarz elementu po rozłożeniu, przepołowieniu i połączeniu krawędzi
     const parts = {}, part = (pi, inst) => { const key = pi + '#' + inst; if (parts[key]) return parts[key];
@@ -89,7 +91,9 @@
     for (const s of rawSeams) { const sa = s, side = (lst) => { const es = lst.map(idsOf).filter(Boolean); if (!es.length || es.some((e) => e.P !== es[0].P)) return null; const ids = es.reduce((o, x) => o.concat(x.ids), []); if (!ids.length) return null; const e = plChain(es[0].P.ed, ids); return e ? { P: es[0].P, e } : null; };
       const A = side(sa.a), B = side(sa.b); if (!A || !B || A.P === B.P) continue; const q = A.e.len / B.e.len; if (!sa.g && (q < 0.72 || q > 1.4)) continue; seams.push({ a: A, b: B }); }
     if (!seams.length) return { err: 'Analiza nie wskazała szwów, które umiem odnaleźć na elementach.' };
-    const F = part(cf0.pi, cfR.i), cfE = F.ed.find((e) => e.id === cf0.id), cbP = cb0 ? parts[cb0.pi + '#' + cbR.i] : null, cbE = cbP ? cbP.ed.find((e) => e.id === cb0.id) : null; if (!cfE) return { err: 'Krawędź środka przodu zniknęła po połączeniu szwów.' };
+    const F = cf0 ? part(cf0.pi, cfR.i) : part(cfW.e.pi, cfW.r.i), cfE = cf0 ? F.ed.find((e) => e.id === cf0.id) : F.ed.find((e) => e.center), cbP = cb0 ? parts[cb0.pi + '#' + cbR.i] : null, cbE = cbP ? cbP.ed.find((e) => e.id === cb0.id) : null; if (!cfE) return { err: cf0 ? 'Krawędź środka przodu zniknęła po połączeniu szwów.' : 'Przód jest krojony w całości, ale nie znalazłam jego osi symetrii.' };
+    // przód w całości i ubranie trzymane na ramionach: bez szwu ramienia i szwu boku między przodem a tyłem wychodzi zmięta bryła, więc wtedy nie zszywam
+    if (!cf0 && (an.trzym || 'ramiona') === 'ramiona') { const fb = seams.filter((sm) => { const o = sm.a.P === F ? sm.b.P : sm.b.P === F ? sm.a.P : null; return o && swRoleOf(pcs[o.pi]) === 'B'; }).length; if (fb < 2) return { err: 'Analiza nie opisała szwów ramion albo boków między przodem a tyłem, więc nie zszywam elementów.' }; }
     const ring = (P) => { const o = []; for (const e of P.ed) for (const p of e.pts) o.push(p); return o; }, T = {};
     { const A = cfE.pts[0], B = cfE.pts[cfE.pts.length - 1], R0 = ring(F), L = Math.hypot(B[0] - A[0], B[1] - A[1]); let t = plFit(A, B, [0, 0], [0, L], false);
       if (plCen(R0.map((p) => plAp(t, p)))[0] < 0) t = plFit(A, B, [0, 0], [0, L], true);
