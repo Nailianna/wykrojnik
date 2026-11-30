@@ -2,7 +2,7 @@
 node_modules/
 *.bak*
 # prywatne materiały i wyniki testów: nie trafiają do publicznego repozytorium
-Wykrojnik-materialy/ZRODLA/
+Wykrojnik-materialy/
 Wykrojnik-Agent-QA/
 wyniki-qa/
 *.wzor.json
