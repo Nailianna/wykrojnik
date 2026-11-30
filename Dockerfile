@@ -8,6 +8,7 @@ WORKDIR /app
 COPY server/serwer.py server/wykrojnik_render.py ./
 COPY index.html app.js catalog.js cutting.js tiles-import.js przymiarka.html cloth.js engine.js figure.js font.js importer.js prints.js splash.mp4 splash.jpg ./strona/
 COPY vendor ./strona/vendor
+COPY fonts ./strona/fonts
 RUN useradd -m render && mkdir -p /dane && chown render /dane
 USER render
 # Na serwerze bez karty graficznej Cycles jest wielokrotnie szybszy od EEVEE.

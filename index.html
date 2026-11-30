@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wykrojnik</title>
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,650;12..96,750&family=Instrument+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 :root{--bg:#f3f2ef;--grid:#e7e5df;--surface:#fff;--field:#f0efec;--ink:#16161a;--mute:#70707c;--line:#e6e4de;--accent:#6c3df4;--accent-h:#5a2ee0;--accent-ink:#fff;--hot:#e2357a;--sheet:#fff;--sheet-line:#d6d3ca;--tile:#a97f00;--sew:#4b5278;--shadow:0 10px 34px rgba(24,22,40,.13);--tintmix:100%;color-scheme:light}
 [data-theme="dark"]{--bg:#0d0f14;--grid:#171a23;--surface:#171a22;--field:#222632;--ink:#ecebe6;--mute:#9095a6;--line:#2a2f3c;--accent:#a182ff;--accent-h:#b59bff;--accent-ink:#140d2b;--hot:#ff6f9f;--sheet:#12151d;--sheet-line:#2a3040;--tile:#e6b450;--sew:#9aa6c8;--shadow:0 10px 34px rgba(0,0,0,.5);--tintmix:16%;color-scheme:dark}
@@ -485,9 +484,21 @@ button.primary,#pdf,.hlast .hb button,#hPdf{background:var(--bordo);color:var(--
 button.primary:hover,#pdf:hover,.hlast .hb button:hover,#hPdf:hover{background:var(--bordo-h)}
 .hact button:first-child{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .hact button#hPdf b,.hact button#hPdf span{color:var(--onbordo)}
+.hact button:first-child b{color:var(--ink)}.hact button:first-child span{color:var(--mute)}
 #ptabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
 #appbar button[aria-pressed="true"]{background:transparent;color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent);border-radius:0}
 .spLogo{filter:none}
+/* typografia: szeryf w logotypie, nagłówkach stron, nazwach projektów i tytułach sekcji; bezszeryfowy krój w kontrolkach, liczbach i podpisach */
+:root{--serif:"Cormorant Garamond",Georgia,"Times New Roman",serif;--sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+body,#cv text{font-family:var(--sans)}
+input,select,textarea,button,dd,dt,kbd,code,small,#zoomV,#hFoot,.num,.num input{font-family:var(--sans)!important;font-variant-numeric:tabular-nums}
+#appbar .brand,.spName,h1,h2,h3,.hwrap h1,#panel .head h2,#card .rsec>h2,#crumbName,.hcard .hb b,.hlast .hb b,#anBox .anBar b{font-family:var(--serif)!important;letter-spacing:0}
+#appbar .brand{font-size:24px;font-weight:600;font-style:normal}
+.hwrap h1,body[data-page] #panel .head h2{font-size:44px;font-weight:600;line-height:1.05}
+h3,#card .rsec>h2{font-size:19px;font-weight:600;line-height:1.2}
+#crumbName{font-size:19px;font-weight:600}
+.hcard .hb b{font-size:20px;font-weight:600}
+.hlast .hb b{font-size:40px;font-weight:600}
 </style>
 </head>
 <body>
