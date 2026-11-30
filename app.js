@@ -1,7 +1,7 @@
 /* Wykrojnik: interfejs */
 (function () {
   'use strict';
-  const BUILD = { v: '0.118.0', n: 148, date: '2026-11-30' };
+  const BUILD = { v: '0.119.0', n: 149, date: '2026-11-30' };
   const DIAG = { err: '', sim: 0 }; window.addEventListener('error', (e) => { DIAG.err = String((e && e.message) || e).slice(0, 200) + (e && e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno : ''); });
   /* warstwa samych opisów i oznaczeń bywa w pliku obok warstw rozmiarów: nie jest rozmiarem i nie można jej wybrać */
   const realSizes = (zs) => (zs || []).filter((z) => !/indicat|instruc|annot|notes?\b|guide|oznacz|wskaz/i.test(z));
@@ -413,7 +413,7 @@
       boxes[st.group].appendChild(b);
     });
   }
-  function pickStyle(st) { if (state.ref) { say('Ten projekt pokazuje gotowy model 3D. Fason wybierzesz w nowym projekcie.'); return; } if (state.style === 'import' && state.imp && state.imp.lib) state.imp = null; if (st.id !== state.style) state.sel = {}; state.fTab = tabOf(st.id); if (st.preset) { Object.assign(state.p, st.preset); if (st.preset.rek) state.p.rekL = ['krotki', '34', 'dlugi'].includes(st.preset.rek) ? rekDef(st.preset.rek) : 0; if (st.id.indexOf('to_tshirt') === 0) state.fabric = 'dzersej'; } else state.p.bok = 0; if (st.id.indexOf('to_tshirt') !== 0 && state.style.indexOf('to_tshirt') === 0 && state.fabric === 'dzersej') state.fabric = 'bawelna'; const was = W.STYLES.find((s) => s.id === state.style); state.style = st.id; state.p.flare = st.flare || 0; state.p.dol = ''; if (st.dl) state.p.dl = st.dl; else if (was && was.dl && state.p.dl === was.dl) state.p.dl = 58; fillForm(); persist(); draw(true); }
+  function pickStyle(st) { if (state.ref) { say('Ten projekt pokazuje gotowy model 3D. Fason wybierzesz w nowym projekcie.'); return; } if (state.style === 'import') { newProj(); say('Założyłam nowy projekt z tym fasonem. Wgrany wykrój został w swoim projekcie.'); } if (st.id !== state.style) state.sel = {}; state.fTab = tabOf(st.id); if (st.preset) { Object.assign(state.p, st.preset); if (st.preset.rek) state.p.rekL = ['krotki', '34', 'dlugi'].includes(st.preset.rek) ? rekDef(st.preset.rek) : 0; if (st.id.indexOf('to_tshirt') === 0) state.fabric = 'dzersej'; } else state.p.bok = 0; if (st.id.indexOf('to_tshirt') !== 0 && state.style.indexOf('to_tshirt') === 0 && state.fabric === 'dzersej') state.fabric = 'bawelna'; const was = W.STYLES.find((s) => s.id === state.style); state.style = st.id; state.p.flare = st.flare || 0; state.p.dol = ''; if (st.dl) state.p.dl = st.dl; else if (was && was.dl && state.p.dl === was.dl) state.p.dl = 58; fillForm(); persist(); draw(true); }
   $('addP').addEventListener('click', () => {
     const c = cur(), id = 'p' + Date.now();
     state.profiles.push({ id, name: 'Nowa modelka', og: c.og, ot: c.ot, ob: c.ob, wb: c.wb, wzrost: c.wzrost, adv: {} }); say('Dodałam własną modelkę z wymiarami „' + (c.name || 'bez imienia') + '”. Wpisz jej imię i popraw wymiary.');
@@ -519,13 +519,13 @@
       const data = await window.PatImport.load(file), size = midSize(data.sizes), pieces = window.PatImport.pick(data, size);
       if (!pieces.length) throw new Error('Nie znalazłam w tym pliku elementów wykroju.');
       const sn = freshLook(snap(), { id: '', kolor: nameColor(data.name) || CALICO }); sn.style = 'import'; sn.imp = Object.assign({ name: data.name, sizes: data.sizes, size, pieces }, data.raster ? { raster: true } : {}); sn.sel = {}; sn.layers = [{ role: 'wierzch' }];
-      addProj(data.name, sn); impCache[state.proj] = data; impFill(); if (state.view !== '2d') setView('2d'); goPanel('fason');
+      addProj(data.name, sn); impCache[state.proj] = data; impFill(); if (state.view !== '2d') setView('2d'); goPanel('wgrane');
       say('Wczytałam ' + plN(pieces.length, 'element', 'elementy', 'elementów') + (data.sizes.length ? ' w rozmiarze ' + size + '. Rozmiar zmienisz w panelu Fason.' : '.'));
     } catch (e) { say(e && e.message ? e.message : 'Nie udało się wczytać tego pliku.', true); } finally { busyOff(bz); }
   }
   function impFill() {
     const on = state.style === 'import' && !!state.imp, box = $('impBox'), gal = on && !!state.imp.wz; // projekt z biblioteki zostawia galerię fasonów, żeby dało się przejść do innego
-    box.hidden = !on || gal; if (!on) $('dopImp').hidden = true; $('fTab').hidden = on && !gal; document.querySelectorAll('[data-ft]').forEach((el) => { if (on && !gal) el.hidden = true; }); if (on) $('fOpts').hidden = true; if (!on) return;
+    box.hidden = !on || gal; if (!on) $('dopImp').hidden = true; if (on) $('fOpts').hidden = true; if (!on) return;
     const sel = $('impSize'); sel.textContent = ''; for (const z of realSizes(state.imp.sizes)) { const o = document.createElement('option'); o.value = z; const row = state.imp.an && (state.imp.an.rozm || []).find(x=>x.w===z); o.textContent = row ? row.n : z; sel.appendChild(o); } sel.value = state.imp.size || ''; sel.disabled = !(state.imp.sizes || []).length; $('impSizeRow').hidden = sel.disabled;
     { const uw = (state.imp.an && state.imp.an.uw) || [], nb = $('impNotesB'); $('impNotes').hidden = !uw.length; nb.textContent = ''; for (const [k, title] of [['spr', 'Do sprawdzenia'], ['zapas', 'Zapasy na szwy'], ['druk', 'Druk'], ['material', 'Materiał']]) { const it = uw.filter((u) => u.k === k); if (!it.length) continue; const b = document.createElement('b'); b.textContent = title; nb.appendChild(b); it.forEach((u) => { const p = document.createElement('p'); p.textContent = u.t + (u.s ? ' (' + u.s + ')' : ''); nb.appendChild(p); }); } }
     $('impTitle').textContent = state.imp.lib ? 'Wykrój z bazy' : 'Wykrój z pliku';
@@ -702,16 +702,16 @@
     hd.querySelector('h2').replaceWith(tabs); $('cardX').hidden = true; }
   function rtUi() { { let n = $('wzFitN'); const on = state.style === 'import' && !!state.imp && !!state.imp.wz; if (on && !n) { n = mkEl('p'); n.id = 'wzFitN'; n.className = 'note'; $('rtFit').prepend(n); } if (n) { n.hidden = !on; n.textContent = wzFit || 'Ten wykrój dobieram do wymiarów modelki. Zmień modelkę albo jej wymiary, a przeliczę elementy.'; } }
     $('rtFit').hidden = rt !== 'fit'; $('rtChk').hidden = rt !== 'chk'; $('rtTab').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.rt === rt))); }
-  const PT = { proj: 'Projekty', wydruk: 'Druk', druk: 'Krojenie', insp: 'Inspiracja', tkanina: 'Tkanina', fason: 'Fason', wymiary: 'Dopasowanie', modelka: 'Modelka' };
+  const PT = { proj: 'Projekty', wydruk: 'Druk', druk: 'Krojenie', insp: 'Inspiracja', tkanina: 'Tkanina', fason: 'Fason', wgrane: 'Wgrane wykroje', wymiary: 'Dopasowanie', modelka: 'Modelka' };
   function cardUi() { const none = state.style === 'pusty' || state.panel === 'proj'; state.card = true; $('card').toggleAttribute('hidden', none); $('cardBtn').hidden = true; rtUi(); }
   function layoutUi() {
-    const refOff = state.ref ? ['fason', 'wymiary', 'druk'] : []; if (refOff.includes(state.panel)) state.panel = '';
+    const refOff = state.ref ? ['fason', 'wgrane', 'wymiary', 'druk'] : []; if (refOff.includes(state.panel)) state.panel = '';
     document.querySelectorAll('nav [data-panel]').forEach((b) => (/** @type {HTMLElement} */ (b).hidden = refOff.includes(/** @type {HTMLElement} */ (b).dataset.panel)));
     $('panel').toggleAttribute('hidden', !state.panel); document.body.dataset.panel = state.panel || ''; // w Projektach widać samą listę, bez wykroju i podglądu
     if (state.panel === 'wymiary') state.panel = ''; if (state.panel && !PT[state.panel]) state.panel = 'druk'; // starsze zapisy: Warstwy i Zapasy na szwy są teraz w jednym panelu
     if (state.panel) { $('panelT').textContent = PT[state.panel]; document.querySelectorAll('[data-sec]').forEach((el) => (el.hidden = el.dataset.sec !== state.panel)); }
     document.querySelectorAll('nav [data-panel]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.panel === state.panel));
-    { const fl = FLOW.filter((x) => !refOff.includes(x)), k = fl.indexOf(state.panel), nx = k >= 0 && k < fl.length - 1 ? fl[k + 1] : null; $('panelF').hidden = !nx; $('next').textContent = nx ? 'Dalej: ' + PT[nx].toLowerCase() : ''; $('next').dataset.to = nx || ''; }
+    { const fl = FLOW.filter((x) => !refOff.includes(x)), k = fl.indexOf(state.panel), nx = state.panel === 'wgrane' ? 'tkanina' : k >= 0 && k < fl.length - 1 ? fl[k + 1] : null; $('panelF').hidden = !nx; $('next').textContent = nx ? 'Dalej: ' + PT[nx].toLowerCase() : ''; $('next').dataset.to = nx || ''; }
     cardUi();
     const ins = insets(), gl0 = ins.l > 12 ? ins.l - 12 : 0, gr0 = ins.r > 12 ? ins.r - 12 : 0; $('gl').style.left = gl0 + 'px'; $('gl').style.width = 'calc(100% - ' + (gl0 + gr0) + 'px)';
     $('mini').style.left = ins.l + 'px';
@@ -2296,7 +2296,7 @@
     const name = ($('anName').value.trim() || d.name).slice(0, 60), pieces = anApply(window.PatImport.pick(d, size), an);
     { const okC = an.mat && /^#[0-9a-f]{6}$/i.test(an.mat.kolor || ''), nc = okC ? '' : nameColor([name, r.nazwa, anSt.sheet && anSt.sheet.name].concat((anSt.extra || []).map((x) => x.name)).join(' ')); /** @type {any} */ (an).mat = Object.assign({ id: '', nazwa: '', kolor: '' }, an.mat || {}, okC ? {} : { kolor: nc || CALICO, zNazwy: !!nc, brak: !nc }); }
     const sn = freshLook(snap(), an.mat); sn.style = 'import'; sn.imp = Object.assign({ name, sizes: d.sizes, size, pieces, an }, d.raster ? { raster: true } : {}); sn.sel = {}; sn.layers = [{ role: 'wierzch' }];
-    addProj(name, sn); impCache[state.proj] = d; impFill(); $('anBox').hidden = true; anSt = null; homeShow(false); if (state.view !== '2d') setView('2d'); goPanel('fason');
+    addProj(name, sn); impCache[state.proj] = d; impFill(); $('anBox').hidden = true; anSt = null; homeShow(false); if (state.view !== '2d') setView('2d'); goPanel('wgrane');
     say('Zapisałam wykrój jako projekt: ' + plN(pieces.length, 'element', 'elementy', 'elementów') + (size ? ', rozmiar ' + size : '') + '.' + (an.mat && (FAB[an.mat.id] || /^#[0-9a-f]{6}$/i.test(an.mat.kolor || '')) ? ' Tkaninę' + (/^#[0-9a-f]{6}$/i.test(an.mat.kolor || '') && !an.mat.brak ? ' i kolor' : '') + ' ustawiłam według ' + (an.mat.zNazwy ? 'plików i nazwy wykroju.' : 'plików wykroju.') + (an.mat.brak ? ' Koloru w plikach nie ma, więc pokazuję surówkę.' : '') : ''));
   }
   function anRaw() { const sh = anSheetDoc(); if (!sh) return; $('anBox').hidden = true; anSt = null; homeShow(false); impLoad(sh.file); }
@@ -3267,7 +3267,7 @@
   function wzFitNote(k, t, m) { const out = [], nm = (tt) => { const n = k.rozmiary.length, i = Math.max(0, Math.min(n - 1, Math.round(tt))); return Math.abs(tt - i) < 0.06 ? k.rozmiary[i] : tt < 0 ? 'poniżej ' + k.rozmiary[0] : tt > n - 1 ? 'powyżej ' + k.rozmiary[n - 1] : k.rozmiary[Math.floor(tt)] + '/' + k.rozmiary[Math.floor(tt) + 1]; };
     if (k.el.some((e) => e.strefy)) { const z = wzZones(k, m, t); if (Math.abs(z.biust - z.talia) > 0.06 || Math.abs(z.talia - z.biodra) > 0.06) out.push('Dopasowałam formę do modelki: biust jak rozmiar ' + nm(z.biust) + ', talia jak ' + nm(z.talia) + ', biodra jak ' + nm(z.biodra) + '.'); const lim = (v) => v <= -0.5 + 1e-6 || v >= k.rozmiary.length - 0.5 - 1e-6; const bad = ['biust', 'talia', 'biodra'].filter((key) => lim(z[key])); if (bad.length) out.push('Poza zakresem wykroju: ' + bad.join(', ') + '. W tym miejscu forma kończy się na skrajnym rozmiarze i nie będzie pasować.'); }
     const d = wzDelta(k, t, m); if (d) out.push((d > 0 ? 'Wydłużyłam' : 'Skróciłam') + ' dół o ' + f1(Math.abs(d)) + ' cm, bo wykrój jest na wzrost ' + f1(wzL(k.tabela.wzrost, t)) + ' cm, a modelka ma ' + f1(m.wzrost) + ' cm.');
-    if (out.length) wzFit += (wzFit ? ' ' : '') + out.join(' ');
+    for (const o of out) if (!wzFit.includes(o)) wzFit += (wzFit ? ' ' : '') + o;
     { const nn = $('wzFitN'); if (nn && wzFit) nn.textContent = wzFit; }
     return out.length ? ' ' + out.join(' ') : ''; }
   function wzSizeName(k, t) { const n = k.rozmiary.length, i = Math.max(0, Math.min(n - 1, Math.round(t))), d = t - i; return Math.abs(d) < 0.06 ? 'rozmiar ' + k.rozmiary[i] : t < 0 ? 'mniejszy niż ' + k.rozmiary[0] : t > n - 1 ? 'większy niż ' + k.rozmiary[n - 1] : 'między ' + k.rozmiary[Math.floor(t)] + ' a ' + k.rozmiary[Math.floor(t) + 1]; }
@@ -3375,11 +3375,11 @@
   }
   function wzJoinOpen(idTop, idBot) {
     const kt = wzGet(idTop), kb = wzGet(idBot); if (!kt || !kb) return; const name = ('Sukienka: ' + kt.nazwa + ' + ' + kb.nazwa).slice(0, 60), sn = freshLook(snap(), { id: kt.tkaninaId, kolor: kt.kolor || kb.kolor }); sn.style = 'import'; sn.imp = { name, sizes: [], size: '', pieces: [], an: null, lib: true, wz: idTop, wz2: idBot }; sn.sel = {}; sn.layers = [{ role: 'wierzch' }];
-    addProj(name, sn); fillForm(); homeShow(false); goPanel('fason'); say('Połączyłam górę „' + kt.nazwa + '” z dołem „' + kb.nazwa + '”.');
+    addProj(name, sn); fillForm(); homeShow(false); goPanel('wgrane'); say('Połączyłam górę „' + kt.nazwa + '” z dołem „' + kb.nazwa + '”.');
   }
   function wzOpen(id) {
     const k = wzGet(id); if (!k) return; const name = k.nazwa.slice(0, 60), sn = freshLook(snap(), { id: k.tkaninaId, kolor: k.kolor }); sn.style = 'import'; sn.imp = { name, sizes: [], size: '', pieces: [], an: null, lib: true, wz: id }; sn.sel = {}; sn.layers = [{ role: 'wierzch' }];
-    addProj(name, sn); state.fTab = k.typ === 'spodnica' ? 'doly' : 'gory'; fillForm(); homeShow(false); goPanel('fason'); say('Otworzyłam wykrój „' + k.nazwa + '” dla modelki „' + (cur().name || 'bez imienia') + '”.');
+    addProj(name, sn); fillForm(); homeShow(false); goPanel('wgrane'); say('Otworzyłam wykrój „' + k.nazwa + '” dla modelki „' + (cur().name || 'bez imienia') + '”.');
   }
   function wzFill() {
     const box = $('wzBox'); if (!box) return; box.hidden = !wzOn(); if (!wzOn()) return; const gal = $('wzGal'); gal.textContent = '';
@@ -3402,7 +3402,7 @@
   let cmdSel = 0, cmdItems = [];
   function cmdAll() {
     const L = [], add = (t, g, run) => L.push({ t, g, run });
-    for (const k of ['proj', 'modelka', 'fason', 'wymiary', 'tkanina', 'druk']) add(PT[k], 'Panel', () => goPanel(k));
+    for (const k of ['proj', 'modelka', 'fason', 'wgrane', 'wymiary', 'tkanina', 'druk']) add(PT[k], 'Panel', () => goPanel(k));
     add('Pulpit', 'Widok', () => homeShow(true));
     add('Zapisz PDF', 'Akcja', () => $('pdf').click()); add('Cofnij', 'Akcja', () => histGo(-1)); add('Ponów', 'Akcja', () => histGo(1));
     add('Nowy projekt', 'Akcja', () => homeShow(true)); add('Warstwy', 'Panel', () => goPanel('druk')); add('Zapasy na szwy', 'Panel', () => { goPanel('druk'); $('szwyBox').scrollIntoView({ block: 'start' }); }); add('Duplikuj projekt', 'Akcja', () => { goPanel('proj'); $('prDup').click(); });

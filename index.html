@@ -222,7 +222,7 @@ button.primary{background:var(--accent);color:var(--onacc);border-radius:10px;pa
 button.primary:hover{background:var(--accent-h)}
 nav{background:var(--chrome);backdrop-filter:blur(20px);border-right:1px solid var(--line);padding:10px 0}
 .logo{width:38px;height:38px}.logo svg{width:38px;height:38px}
-nav button{position:relative;width:66px;margin:0 3px;border-radius:12px;font-size:10.5px;padding:7px 0 5px;letter-spacing:0}
+nav button{position:relative;width:66px;margin:0 3px;border-radius:12px;font-size:10.5px;padding:7px 0 5px;letter-spacing:0;line-height:1.15;text-align:center}
 nav button svg{width:20px;height:20px;stroke-width:1.7}
 nav button[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--ink)}
 nav button[aria-pressed="true"] svg{stroke:var(--accent)}
@@ -286,7 +286,6 @@ footer select{border-radius:8px}
 #cmdList button[aria-selected="true"]{background:color-mix(in srgb,var(--accent) 17%,transparent)}
 #cmdList p{margin:14px 12px;color:var(--mute)}
 @media (prefers-reduced-motion:reduce){button{transition:none}}
-#galSu{grid-template-columns:repeat(3,1fr);gap:6px}#galSu .th{padding:9px;border-radius:12px}#galSu .nm{font-size:11.5px;padding:4px 2px 2px}
 #simS{position:static;padding:6px 12px;border-radius:11px;font-size:12px;color:var(--mute)}#simS:empty{display:none}
 #inHist{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.hcell{position:relative}.hbtn{padding:0;width:100%;aspect-ratio:3/4;border-radius:10px;overflow:hidden;border:2px solid transparent;display:block}.hbtn[aria-pressed="true"]{border-color:var(--accent)}.hbtn img{width:100%;height:100%;object-fit:cover;display:block}
 .hx{position:absolute;top:3px;right:3px;width:20px;height:20px;padding:0;border-radius:50%;font-size:10px;line-height:1;background:rgba(0,0,0,.6);color:#fff;opacity:0}.hcell:hover .hx,.hx:focus-visible{opacity:1}
@@ -446,6 +445,7 @@ p.anClash{margin:6px 0 8px 72px;max-width:560px}p.anClash[hidden]{display:none}
   <button data-panel="proj"><svg viewBox="0 0 24 24"><path d="M3.5 7.500a2 2 0 0 1 2-2h4l2 2.500h7a2 2 0 0 1 2 2v7.500a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/></svg>Projekty</button>
   <button data-panel="modelka"><svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="3"/><path d="M8 21l1-7-2-3q5-3 10 0l-2 3 1 7"/></svg>Modelka</button>
   <button data-panel="fason"><svg viewBox="0 0 24 24"><path d="M12 7a2 2 0 1 0-2-2M12 7v2l8.5 6a1.5 1.5 0 0 1-.9 2.700H4.400a1.5 1.5 0 0 1-.9-2.700L12 9"/></svg>Fason</button>
+  <button data-panel="wgrane"><svg viewBox="0 0 24 24"><path d="M12 15V4.500M8 8.500l4-4 4 4M4.500 14v4a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/></svg>Wgrane wykroje</button>
   <button data-panel="tkanina"><svg viewBox="0 0 24 24"><path d="M4 5q4-2 8 0t8 0v14q-4 2-8 0t-8 0ZM4 10q4-2 8 0t8 0M4 14.5q4-2 8 0t8 0"/></svg>Tkanina</button>
   <button data-panel="druk"><svg viewBox="0 0 24 24"><path d="M7 8.500v-4.500h10v4.500M7 17.500h-1.500a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1.500M7 14h10v6h-10Z"/></svg>Krojenie</button>
   <button data-panel="wydruk"><svg viewBox="0 0 24 24"><path d="M7 8V4h10v4M6 17H4.500a1.5 1.5 0 0 1-1.500-1.500v-6A1.5 1.5 0 0 1 4.500 8h15a1.500 1.500 0 0 1 1.500 1.500v6a1.500 1.500 0 0 1-1.500 1.500H18M7 14h10v6H7Z"/></svg>Druk</button>
@@ -531,10 +531,12 @@ p.anClash{margin:6px 0 8px 72px;max-width:560px}p.anClash[hidden]{display:none}
         <div class="seg" id="fTab"><button data-t="gory">Góry</button><button data-t="doly">Doły</button><button data-t="suk">Sukienki</button></div>
         <div data-ft="gory"><div class="gal" id="galGo"></div></div>
         <div data-ft="doly"><div class="gal" id="galSk"></div></div>
-        <div id="wzBox" hidden style="margin-top:18px"><h3>Twoje wykroje</h3><div class="gal" id="wzGal"></div><p class="note" id="wzNone">Tu pojawią się wykroje, które dodasz do swojej bazy.</p><div id="wzJoinBox" hidden style="margin-top:14px"><h3>Zrób z tej góry sukienkę</h3><p class="note">Wybierz dół z Twojej bazy. Odetnę górę w talii i połączę ją z dołem.</p><div id="wzJoinL" style="display:flex;flex-direction:column;gap:8px"></div></div>
-        <label class="up" style="margin-top:12px"><input id="wzFile" type="file" accept=".json,application/json,.pdf,application/pdf,image/jpeg,image/png" multiple hidden>Dodaj wykrój z pliku</label><p class="note" style="margin-top:8px">Plik wykroju z bazy dodam do Twoich wykrojów. Arkusz w PDF, JPG albo PNG otworzę w analizie wykroju.</p></div>
         <div data-ft="suk"><div class="gal" id="galSu"></div></div>
+        </div>
+      <div data-sec="wgrane" hidden>
         <div id="impBox" hidden><h3 id="impTitle">Wykrój z pliku</h3><div class="f2" id="impSizeRow"><span>Rozmiar</span><select id="impSize" style="width:150px" aria-label="Rozmiar wykroju"></select></div><p class="note" id="impNote"></p><details id="impNotes" hidden><summary>Uwagi z analizy</summary><div id="impNotesB"></div></details></div>
+        <div id="wzBox"><div class="gal" id="wzGal"></div><p class="note" id="wzNone">Nie masz jeszcze wgranych wykrojów. Dodaj pierwszy z pliku.</p><div id="wzJoinBox" hidden style="margin-top:14px"><h3>Zrób z tej góry sukienkę</h3><p class="note">Wybierz dół z Twojej bazy. Odetnę górę w talii i połączę ją z dołem.</p><div id="wzJoinL" style="display:flex;flex-direction:column;gap:8px"></div></div>
+        <label class="up" style="margin-top:12px"><input id="wzFile" type="file" accept=".json,application/json,.pdf,application/pdf,image/jpeg,image/png" multiple hidden>Dodaj wykrój z pliku</label><p class="note" style="margin-top:8px">Plik wykroju z bazy dodam do Twoich wykrojów. Arkusz w PDF, JPG albo PNG otworzę w analizie wykroju.</p></div>
       </div>
       <div data-sec="wymiary">
         <p class="note" id="dopEmpty" hidden>Najpierw wybierz fason, a pokażę tu wszystko, co da się w nim dopasować.</p>

@@ -3,7 +3,7 @@
   let cmdSel = 0, cmdItems = [];
   function cmdAll() {
     const L = [], add = (t, g, run) => L.push({ t, g, run });
-    for (const k of ['proj', 'modelka', 'fason', 'wymiary', 'tkanina', 'druk']) add(PT[k], 'Panel', () => goPanel(k));
+    for (const k of ['proj', 'modelka', 'fason', 'wgrane', 'wymiary', 'tkanina', 'druk']) add(PT[k], 'Panel', () => goPanel(k));
     add('Pulpit', 'Widok', () => homeShow(true));
     add('Zapisz PDF', 'Akcja', () => $('pdf').click()); add('Cofnij', 'Akcja', () => histGo(-1)); add('Ponów', 'Akcja', () => histGo(1));
     add('Nowy projekt', 'Akcja', () => homeShow(true)); add('Warstwy', 'Panel', () => goPanel('druk')); add('Zapasy na szwy', 'Panel', () => { goPanel('druk'); $('szwyBox').scrollIntoView({ block: 'start' }); }); add('Duplikuj projekt', 'Akcja', () => { goPanel('proj'); $('prDup').click(); });

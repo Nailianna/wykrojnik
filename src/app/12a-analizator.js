@@ -345,7 +345,7 @@
     const name = ($('anName').value.trim() || d.name).slice(0, 60), pieces = anApply(window.PatImport.pick(d, size), an);
     { const okC = an.mat && /^#[0-9a-f]{6}$/i.test(an.mat.kolor || ''), nc = okC ? '' : nameColor([name, r.nazwa, anSt.sheet && anSt.sheet.name].concat((anSt.extra || []).map((x) => x.name)).join(' ')); /** @type {any} */ (an).mat = Object.assign({ id: '', nazwa: '', kolor: '' }, an.mat || {}, okC ? {} : { kolor: nc || CALICO, zNazwy: !!nc, brak: !nc }); }
     const sn = freshLook(snap(), an.mat); sn.style = 'import'; sn.imp = Object.assign({ name, sizes: d.sizes, size, pieces, an }, d.raster ? { raster: true } : {}); sn.sel = {}; sn.layers = [{ role: 'wierzch' }];
-    addProj(name, sn); impCache[state.proj] = d; impFill(); $('anBox').hidden = true; anSt = null; homeShow(false); if (state.view !== '2d') setView('2d'); goPanel('fason');
+    addProj(name, sn); impCache[state.proj] = d; impFill(); $('anBox').hidden = true; anSt = null; homeShow(false); if (state.view !== '2d') setView('2d'); goPanel('wgrane');
     say('Zapisałam wykrój jako projekt: ' + plN(pieces.length, 'element', 'elementy', 'elementów') + (size ? ', rozmiar ' + size : '') + '.' + (an.mat && (FAB[an.mat.id] || /^#[0-9a-f]{6}$/i.test(an.mat.kolor || '')) ? ' Tkaninę' + (/^#[0-9a-f]{6}$/i.test(an.mat.kolor || '') && !an.mat.brak ? ' i kolor' : '') + ' ustawiłam według ' + (an.mat.zNazwy ? 'plików i nazwy wykroju.' : 'plików wykroju.') + (an.mat.brak ? ' Koloru w plikach nie ma, więc pokazuję surówkę.' : '') : ''));
   }
   function anRaw() { const sh = anSheetDoc(); if (!sh) return; $('anBox').hidden = true; anSt = null; homeShow(false); impLoad(sh.file); }

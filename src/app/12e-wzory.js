@@ -43,7 +43,7 @@
   function wzFitNote(k, t, m) { const out = [], nm = (tt) => { const n = k.rozmiary.length, i = Math.max(0, Math.min(n - 1, Math.round(tt))); return Math.abs(tt - i) < 0.06 ? k.rozmiary[i] : tt < 0 ? 'poniżej ' + k.rozmiary[0] : tt > n - 1 ? 'powyżej ' + k.rozmiary[n - 1] : k.rozmiary[Math.floor(tt)] + '/' + k.rozmiary[Math.floor(tt) + 1]; };
     if (k.el.some((e) => e.strefy)) { const z = wzZones(k, m, t); if (Math.abs(z.biust - z.talia) > 0.06 || Math.abs(z.talia - z.biodra) > 0.06) out.push('Dopasowałam formę do modelki: biust jak rozmiar ' + nm(z.biust) + ', talia jak ' + nm(z.talia) + ', biodra jak ' + nm(z.biodra) + '.'); const lim = (v) => v <= -0.5 + 1e-6 || v >= k.rozmiary.length - 0.5 - 1e-6; const bad = ['biust', 'talia', 'biodra'].filter((key) => lim(z[key])); if (bad.length) out.push('Poza zakresem wykroju: ' + bad.join(', ') + '. W tym miejscu forma kończy się na skrajnym rozmiarze i nie będzie pasować.'); }
     const d = wzDelta(k, t, m); if (d) out.push((d > 0 ? 'Wydłużyłam' : 'Skróciłam') + ' dół o ' + f1(Math.abs(d)) + ' cm, bo wykrój jest na wzrost ' + f1(wzL(k.tabela.wzrost, t)) + ' cm, a modelka ma ' + f1(m.wzrost) + ' cm.');
-    if (out.length) wzFit += (wzFit ? ' ' : '') + out.join(' ');
+    for (const o of out) if (!wzFit.includes(o)) wzFit += (wzFit ? ' ' : '') + o;
     { const nn = $('wzFitN'); if (nn && wzFit) nn.textContent = wzFit; }
     return out.length ? ' ' + out.join(' ') : ''; }
   function wzSizeName(k, t) { const n = k.rozmiary.length, i = Math.max(0, Math.min(n - 1, Math.round(t))), d = t - i; return Math.abs(d) < 0.06 ? 'rozmiar ' + k.rozmiary[i] : t < 0 ? 'mniejszy niż ' + k.rozmiary[0] : t > n - 1 ? 'większy niż ' + k.rozmiary[n - 1] : 'między ' + k.rozmiary[Math.floor(t)] + ' a ' + k.rozmiary[Math.floor(t) + 1]; }
@@ -151,11 +151,11 @@
   }
   function wzJoinOpen(idTop, idBot) {
     const kt = wzGet(idTop), kb = wzGet(idBot); if (!kt || !kb) return; const name = ('Sukienka: ' + kt.nazwa + ' + ' + kb.nazwa).slice(0, 60), sn = freshLook(snap(), { id: kt.tkaninaId, kolor: kt.kolor || kb.kolor }); sn.style = 'import'; sn.imp = { name, sizes: [], size: '', pieces: [], an: null, lib: true, wz: idTop, wz2: idBot }; sn.sel = {}; sn.layers = [{ role: 'wierzch' }];
-    addProj(name, sn); fillForm(); homeShow(false); goPanel('fason'); say('Połączyłam górę „' + kt.nazwa + '” z dołem „' + kb.nazwa + '”.');
+    addProj(name, sn); fillForm(); homeShow(false); goPanel('wgrane'); say('Połączyłam górę „' + kt.nazwa + '” z dołem „' + kb.nazwa + '”.');
   }
   function wzOpen(id) {
     const k = wzGet(id); if (!k) return; const name = k.nazwa.slice(0, 60), sn = freshLook(snap(), { id: k.tkaninaId, kolor: k.kolor }); sn.style = 'import'; sn.imp = { name, sizes: [], size: '', pieces: [], an: null, lib: true, wz: id }; sn.sel = {}; sn.layers = [{ role: 'wierzch' }];
-    addProj(name, sn); state.fTab = k.typ === 'spodnica' ? 'doly' : 'gory'; fillForm(); homeShow(false); goPanel('fason'); say('Otworzyłam wykrój „' + k.nazwa + '” dla modelki „' + (cur().name || 'bez imienia') + '”.');
+    addProj(name, sn); fillForm(); homeShow(false); goPanel('wgrane'); say('Otworzyłam wykrój „' + k.nazwa + '” dla modelki „' + (cur().name || 'bez imienia') + '”.');
   }
   function wzFill() {
     const box = $('wzBox'); if (!box) return; box.hidden = !wzOn(); if (!wzOn()) return; const gal = $('wzGal'); gal.textContent = '';
