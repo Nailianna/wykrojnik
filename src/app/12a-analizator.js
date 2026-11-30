@@ -380,4 +380,4 @@
   $('anKeyIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); anKeyConnect(); } });
   $('hPdf').addEventListener('click', anOpen);
   // z ekranu wczytywania wykroju nawigacja boczna ma działać: zamyka ten ekran i idzie dalej
-  document.addEventListener('click', (e) => { if ($('anBox').hidden) return; const t = e.target instanceof Element ? e.target.closest('nav [data-panel], #navHome') : null; if (t) anClose(); }, true);
+  document.addEventListener('click', (e) => { if ($('anBox').hidden) return; const t = e.target instanceof Element ? e.target.closest('#appbar [data-go]') : null; if (t) anClose(); }, true);

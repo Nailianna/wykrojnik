@@ -406,6 +406,38 @@ nav,header,footer{backdrop-filter:blur(28px) saturate(1.7);-webkit-backdrop-filt
 .gal button .th{box-shadow:var(--rim)}
 @media (prefers-reduced-transparency:reduce){.float,.hcard,#cardBtn,#mini{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}}
 </style>
+<style id="uklad">
+/* układ z górnym paskiem: Projekty, Katalog fasonów, Modelki; boczny pasek nie istnieje */
+body{grid-template:52px auto 1fr 44px / 1fr}
+#appbar{grid-row:1;grid-column:1;flex-direction:row;align-items:center;gap:6px;padding:0 18px;border-right:0;border-bottom:1px solid var(--line);overflow:visible;z-index:9}
+#appbar .brand{font:650 17px "Bricolage Grotesque","Instrument Sans",system-ui,sans-serif;letter-spacing:-.01em;min-width:150px}
+#appbar .apptabs{display:flex;gap:4px;margin:0 auto}
+#appbar button{flex-direction:row;width:auto;padding:7px 14px;font-size:14px;border-radius:12px}
+#appbar button svg{width:18px;height:18px}
+#appbar button::before{display:none}
+#appbar .grow{flex:0 0 auto;min-width:0}
+header{grid-row:2;grid-column:1;min-height:52px}
+#ptabs{grid-row:3;grid-column:1;display:flex;gap:4px;padding:0 18px;border-bottom:1px solid var(--line)}
+#ptabs button{background:none;border-radius:0;padding:10px 14px;font-size:14px;color:var(--mute);border-bottom:2px solid transparent}
+#ptabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+#stage{grid-row:4;grid-column:1}
+body>footer{grid-row:5;grid-column:1}
+body{grid-template:52px auto auto 1fr 44px / 1fr}
+header .crumb{display:flex;align-items:center;gap:8px;font-size:15px}
+header .crumb button{background:none;padding:4px 6px;color:var(--mute);font-size:15px}
+header .crumb b{font-weight:600}
+header .savest{font-size:13px;color:var(--mute);margin-right:6px}
+header .savest.bad{color:var(--hot)}
+#home,#anBox,#przBox{left:0;top:52px}
+/* strony: Katalog fasonów, Modelki, Ze zdjęcia; panel zajmuje cały ekran pod paskiem */
+body[data-page=fason] #panel,body[data-page=modelka] #panel,body[data-page=insp] #panel{position:fixed;left:0;right:0;top:52px;bottom:0;width:auto;border-radius:0;box-shadow:none;z-index:6;background:var(--bg)}
+body[data-page] #panel .head{max-width:1120px;width:100%;margin:0 auto;padding:30px 36px 8px;box-sizing:border-box}
+body[data-page] #panel .head h2{font:650 30px/1.1 "Bricolage Grotesque","Instrument Sans",system-ui,sans-serif;letter-spacing:-.02em}
+body[data-page] #panel .body{max-width:1120px;width:100%;margin:0 auto;padding:6px 36px 60px;box-sizing:border-box}
+body[data-page] #panelX,body[data-page] #panelF{display:none}
+body[data-page=fason] .gal{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+body[data-page=modelka] [data-sec=modelka]{max-width:560px}
+</style>
 </head>
 <body>
 <div id="splash" aria-hidden="true"><video id="spV" muted playsinline autoplay preload="auto" poster="splash.jpg" src="splash.mp4"></video><div class="spShade"></div>
@@ -449,30 +481,23 @@ nav,header,footer{backdrop-filter:blur(28px) saturate(1.7);-webkit-backdrop-filt
   <div class="hcols" hidden><section><h3>Modelki</h3><div id="hMod"></div></section><section><h3>Ostatnie inspiracje</h3><div id="hIn"></div></section></div>
   <footer class="hfoot"><span id="hFoot"></span><button id="hBk">Wczytaj kopię zapasową</button><span id="hInstNote" hidden></span><button id="hInst" hidden>Zainstaluj jako aplikację</button></footer>
 </div></div>
-<nav aria-label="Narzędzia">
-  <div class="logo" id="logoB" aria-hidden="true"><svg viewBox="0 0 64 64"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffa48c"/><stop offset="1" stop-color="#ffa48c"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#lg)"/><path d="M14 22l8.500 22L32 26l9.500 18L50 22" fill="none" stroke="#12302a" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 52h36" stroke="#12302a" stroke-width="2.600" stroke-linecap="round" stroke-dasharray="4.500 5" opacity=".85"/><circle cx="50" cy="14" r="3.200" fill="#fff"/></svg></div>
-  <button id="navHome"><svg viewBox="0 0 24 24"><path d="M4 11.500 12 5l8 6.500V19a1 1 0 0 1-1 1h-4.500v-5h-5v5H5a1 1 0 0 1-1-1Z"/></svg>Pulpit</button>
-  <button data-panel="proj"><svg viewBox="0 0 24 24"><path d="M3.5 7.500a2 2 0 0 1 2-2h4l2 2.500h7a2 2 0 0 1 2 2v7.500a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/></svg>Projekty</button>
-  <button data-panel="modelka"><svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="3"/><path d="M8 21l1-7-2-3q5-3 10 0l-2 3 1 7"/></svg>Modelka</button>
-  <button data-panel="fason"><svg viewBox="0 0 24 24"><path d="M12 7a2 2 0 1 0-2-2M12 7v2l8.5 6a1.5 1.5 0 0 1-.9 2.700H4.400a1.5 1.5 0 0 1-.9-2.700L12 9"/></svg>Fason</button>
-  <button data-panel="wgrane"><svg viewBox="0 0 24 24"><path d="M12 15V4.500M8 8.500l4-4 4 4M4.500 14v4a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/></svg>Wgrane wykroje</button>
-  <button data-panel="tkanina"><svg viewBox="0 0 24 24"><path d="M4 5q4-2 8 0t8 0v14q-4 2-8 0t-8 0ZM4 10q4-2 8 0t8 0M4 14.5q4-2 8 0t8 0"/></svg>Tkanina</button>
-  <button data-panel="druk"><svg viewBox="0 0 24 24"><path d="M7 8.500v-4.500h10v4.500M7 17.500h-1.500a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1.500M7 14h10v6h-10Z"/></svg>Krojenie</button>
-  <button data-panel="wydruk"><svg viewBox="0 0 24 24"><path d="M7 8V4h10v4M6 17H4.500a1.5 1.5 0 0 1-1.500-1.500v-6A1.5 1.5 0 0 1 4.500 8h15a1.500 1.500 0 0 1 1.500 1.500v6a1.500 1.500 0 0 1-1.500 1.500H18M7 14h10v6H7Z"/></svg>Druk</button>
+<nav id="appbar" aria-label="Wykrojnik">
+  <div class="brand">Wykrojnik</div>
+  <div class="apptabs"><button data-go="proj">Projekty</button><button data-go="fason">Katalog fasonów</button><button data-go="modelka">Modelki</button></div>
   <span class="grow"></span>
   <button id="theme" aria-label="Przełącz motyw jasny i ciemny"><svg viewBox="0 0 24 24"><path d="M20 14.500A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.500Z"/></svg>Motyw</button>
 </nav>
 <header>
-  <div class="brand">Wykrojnik</div>
-  <div class="crumb" id="sub"></div>
+  <div class="crumb" role="navigation" aria-label="Ścieżka"><button id="crumbHome">Projekty</button><span aria-hidden="true">/</span><b id="crumbName"></b><span id="sub" hidden></span></div>
   <button class="ic" id="undo" aria-label="Cofnij" title="Cofnij (⌘Z)" disabled><svg viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
   <button class="ic" id="redo" aria-label="Ponów" title="Ponów (⇧⌘Z)" disabled><svg viewBox="0 0 24 24"><path d="M16 5l4 4-4 4M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
   <div class="sp"></div>
-  <div class="seg"><button id="v2d" aria-pressed="true">Wykrój</button><button id="v3d" aria-pressed="false">Podgląd 3D</button></div>
-  <div class="sp"></div>
+  <span id="saveSt" class="savest" role="status"></span>
+  <span hidden><button id="v2d" aria-pressed="true">Wykrój</button><button id="v3d" aria-pressed="false">Podgląd 3D</button></span>
   <button id="cmdBtn" hidden aria-label="Otwórz paletę poleceń">Szukaj poleceń <kbd>⌘K</kbd></button>
-  <button id="pdf" class="primary">Zapisz PDF</button>
+  <button id="pdf" class="primary">Eksport PDF</button>
 </header>
+<div id="ptabs" class="ptabs" role="tablist" aria-label="Widok projektu"><button role="tab" data-tab="wykroj">Wykrój</button><button role="tab" data-tab="prz">Przymiarka</button><button role="tab" data-tab="kroj">Krojenie</button></div>
 <section class="stage" id="stage">
   <svg id="cv" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Podgląd wykroju"></svg>
   <canvas id="gl" hidden aria-label="Podgląd 3D na manekinie"></canvas>

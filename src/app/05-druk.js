@@ -88,12 +88,19 @@
     $('rtFit').hidden = rt !== 'fit'; $('rtChk').hidden = rt !== 'chk'; $('rtTab').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.rt === rt))); }
   const PT = { proj: 'Projekty', wydruk: 'Druk', druk: 'Krojenie', insp: 'Inspiracja', tkanina: 'Tkanina', fason: 'Fason', wgrane: 'Wgrane wykroje', wymiary: 'Dopasowanie', modelka: 'Modelka' };
   function cardUi() { const none = state.style === 'pusty' || state.panel === 'proj'; state.card = true; $('card').toggleAttribute('hidden', none); $('cardBtn').hidden = true; rtUi(); }
+  // poziom aplikacji: Projekty (pulpit), Katalog fasonów i Modelki z górnego paska oraz Ze zdjęcia to strony na cały ekran, nie panele obok wykroju
+  const PAGES = ['fason', 'modelka', 'insp'];
+  function appbarUi() {
+    const pg = PAGES.includes(state.panel) ? state.panel : '', home = !$('home').hidden;
+    if (pg) document.body.dataset.page = pg; else delete document.body.dataset.page;
+    document.querySelectorAll('#appbar [data-go]').forEach((b) => b.setAttribute('aria-pressed', String(home ? b.dataset.go === 'proj' : b.dataset.go === pg)));
+  }
   function layoutUi() {
     const refOff = state.ref ? ['fason', 'wgrane', 'wymiary', 'druk'] : []; if (refOff.includes(state.panel)) state.panel = '';
     document.querySelectorAll('nav [data-panel]').forEach((b) => (/** @type {HTMLElement} */ (b).hidden = refOff.includes(/** @type {HTMLElement} */ (b).dataset.panel)));
     $('panel').toggleAttribute('hidden', !state.panel); document.body.dataset.panel = state.panel || ''; // w Projektach widać samą listę, bez wykroju i podglądu
     if (state.panel === 'wymiary') state.panel = ''; if (state.panel && !PT[state.panel]) state.panel = 'druk'; // starsze zapisy: Warstwy i Zapasy na szwy są teraz w jednym panelu
-    if (state.panel) { $('panelT').textContent = PT[state.panel]; document.querySelectorAll('[data-sec]').forEach((el) => (el.hidden = el.dataset.sec !== state.panel)); }
+    if (state.panel) { $('panelT').textContent = ({ fason: 'Katalog fasonów', modelka: 'Modelki', insp: 'Ze zdjęcia' })[state.panel] || PT[state.panel]; document.querySelectorAll('[data-sec]').forEach((el) => (el.hidden = el.dataset.sec !== state.panel)); }
     document.querySelectorAll('nav [data-panel]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.panel === state.panel));
     { const fl = FLOW.filter((x) => !refOff.includes(x)), k = fl.indexOf(state.panel), nx = state.panel === 'wgrane' ? 'tkanina' : k >= 0 && k < fl.length - 1 ? fl[k + 1] : null; $('panelF').hidden = !nx; $('next').textContent = nx ? 'Dalej: ' + PT[nx].toLowerCase() : ''; $('next').dataset.to = nx || ''; }
     cardUi();
@@ -101,8 +108,10 @@
     $('mini').style.left = ins.l + 'px';
 
     document.documentElement.dataset.theme = state.theme === 'dark' ? 'dark' : 'light';
+    appbarUi(); tabsUi();
   }
-  function goPanel(id) { if (id && !$('home').hidden) $('home').hidden = true; state.panel = id; if (id === 'tkanina' && state.view !== '3d') { layoutUi(); setView('3d'); return; } if (id === 'druk' && state.view !== '2d') { layoutUi(); setView('2d'); return; } layoutUi(); persist(true); draw(true); }
+  function goPanel(id) { if (id === 'proj') { homeShow(true); return; } if (id && !$('home').hidden) $('home').hidden = true; state.panel = id; if (id === 'tkanina' && state.view !== '3d') { layoutUi(); setView('3d'); return; } if (id === 'druk' && state.view !== '2d') { layoutUi(); setView('2d'); return; } layoutUi(); persist(true); draw(true); }
+  document.querySelectorAll('#appbar [data-go]').forEach((b) => b.addEventListener('click', () => goPanel(b.dataset.go)));
   document.querySelectorAll('nav [data-panel]').forEach((b) => b.addEventListener('click', () => goPanel(state.panel === b.dataset.panel && $('home').hidden ? null : b.dataset.panel)));
   $('next').addEventListener('click', () => { if ($('next').dataset.to) { goPanel($('next').dataset.to); document.querySelector('#panel .body').scrollTop = 0; } });
   $('views').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { cam.yaw = +b.dataset.yaw; cam.pitch = 0.06; paint3d(); }));

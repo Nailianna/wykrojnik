@@ -102,7 +102,7 @@
       boxes[st.group].appendChild(b);
     });
   }
-  function pickStyle(st) { if (state.ref) { say('Ten projekt pokazuje gotowy model 3D. Fason wybierzesz w nowym projekcie.'); return; } if (state.style === 'import') { newProj(); say('Założyłam nowy projekt z tym fasonem. Wgrany wykrój został w swoim projekcie.'); } if (st.id !== state.style) {state.sel = {}; const old=state.p;state.p={...DEF_P,saSzew:old.saSzew,saTalia:old.saTalia,saDol:old.saDol,baza:old.baza};} state.fTab = tabOf(st.id); if (st.preset) { Object.assign(state.p, st.preset); if (st.preset.rek) state.p.rekL = ['krotki', '34', 'dlugi'].includes(st.preset.rek) ? rekDef(st.preset.rek) : 0; if (['to_raglan','to_sweat','to_hood','sp_knit','to_tshirt','to_tshirt_k'].includes(st.id)) state.fabric='dzersej'; } else state.p.bok = 0; if (!['to_raglan','to_sweat','to_hood','sp_knit','to_tshirt','to_tshirt_k'].includes(st.id) && state.style.indexOf('to_tshirt') === 0 && state.fabric === 'dzersej') state.fabric = 'bawelna'; const was = W.STYLES.find((s) => s.id === state.style); state.style = st.id; state.p.flare = st.flare || 0; state.p.dol = ''; if (st.dl) state.p.dl = st.dl; else if (was && was.dl && state.p.dl === was.dl) state.p.dl = 58; fillForm(); persist(); draw(true); }
+  function pickStyle(st) { const fromCat = state.panel === 'fason'; if (fromCat && state.style !== 'pusty' && state.style !== 'import') { newProj(); say('Założyłam nowy projekt z tym fasonem.'); } else if (state.ref) { say('Ten projekt pokazuje gotowy model 3D. Fason wybierzesz w nowym projekcie.'); return; } if (state.style === 'import') { newProj(); say('Założyłam nowy projekt z tym fasonem. Wgrany wykrój został w swoim projekcie.'); } if (st.id !== state.style) {state.sel = {}; const old=state.p;state.p={...DEF_P,saSzew:old.saSzew,saTalia:old.saTalia,saDol:old.saDol,baza:old.baza};} state.fTab = tabOf(st.id); if (st.preset) { Object.assign(state.p, st.preset); if (st.preset.rek) state.p.rekL = ['krotki', '34', 'dlugi'].includes(st.preset.rek) ? rekDef(st.preset.rek) : 0; if (['to_raglan','to_sweat','to_hood','sp_knit','to_tshirt','to_tshirt_k'].includes(st.id)) state.fabric='dzersej'; } else state.p.bok = 0; if (!['to_raglan','to_sweat','to_hood','sp_knit','to_tshirt','to_tshirt_k'].includes(st.id) && state.style.indexOf('to_tshirt') === 0 && state.fabric === 'dzersej') state.fabric = 'bawelna'; const was = W.STYLES.find((s) => s.id === state.style); state.style = st.id; state.p.flare = st.flare || 0; state.p.dol = ''; if (st.dl) state.p.dl = st.dl; else if (was && was.dl && state.p.dl === was.dl) state.p.dl = 58; fillForm(); persist(); draw(true); if (fromCat) { state.panel = ''; layoutUi(); if (state.view !== '3d') setView('3d'); } }
   $('addP').addEventListener('click', () => {
     const c = cur(), id = 'p' + Date.now();
     state.profiles.push({ id, name: 'Nowa modelka', og: c.og, ot: c.ot, ob: c.ob, wb: c.wb, wzrost: c.wzrost, adv: {} }); say('Dodałam własną modelkę z wymiarami „' + (c.name || 'bez imienia') + '”. Wpisz jej imię i popraw wymiary.');
@@ -126,12 +126,24 @@
       if (!d || (!d.sewn && !d.approx)) { say((d && d.sewErr) || 'Tego wykroju nie umiem jeszcze pokazać w 3D.', true); v = '2d'; }
       else if (!state.figure) { state.figure = true; say('Włączyłam sylwetkę, bo wczytany wykrój układa się tylko na niej.'); }
     }
-    state.view = v;
+    state.view = v; if (v === '3d') state.tab = 'prz'; else if (!state.tab || state.tab === 'prz') state.tab = 'wykroj';
     $('v2d').setAttribute('aria-pressed', v === '2d'); $('v3d').setAttribute('aria-pressed', v === '3d');
     $('cv').toggleAttribute('hidden', v !== '2d'); $('gl').toggleAttribute('hidden', v !== '3d');
     document.querySelectorAll('[data-v]').forEach((el) => (el.hidden = el.dataset.v !== v));
     layoutUi(); persist(); draw(true); blTouch();
   }
+  // poziom projektu: zakładki Wykrój (sam rysunek ze Sprawdzeniem), Przymiarka (wykrój, 3D i panel) i Krojenie (warstwy, metraż, druk)
+  const TABS = ['wykroj', 'prz', 'kroj'];
+  function setTab(t) {
+    if (!TABS.includes(t)) t = 'prz';
+    state.tab = t; document.body.dataset.tab = t;
+    if (PAGES.includes(state.panel)) state.panel = '';
+    state.panel = t === 'kroj' ? 'druk' : state.panel === 'druk' || state.panel === 'wydruk' ? '' : state.panel;
+    setView(t === 'prz' ? '3d' : '2d'); // setView pilnuje zgodności zakładki z widokiem: wczytany wykrój bez bryły 3D zostaje na rysunku
+  }
+  function tabsUi() { const t = state.tab || 'prz'; document.body.dataset.tab = t; $('ptabs').querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t))); const pr = projCur(); $('crumbName').textContent = (pr && pr.name) || 'Bez nazwy'; saveStUi(); }
+  $('ptabs').querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
+  $('crumbHome').addEventListener('click', () => homeShow(true));
   $('v2d').addEventListener('click', () => setView('2d'));
   $('mini').addEventListener('click', () => setView('2d'));
   $('v3d').addEventListener('click', () => setView('3d'));

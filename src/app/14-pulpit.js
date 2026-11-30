@@ -71,7 +71,7 @@
       pr.thumb = c.toDataURL('image/webp', 0.82); pr.thumbKey = pr.key; persist(true);
     } catch (e) {}
   }
-  function homeShow(on) { if (on && $('home').hidden) projShot(true); $('home').hidden = !on; if (on) { homeFill(); $('home').scrollTop = 0; } uiMark(); }
+  function homeShow(on) { if (on && $('home').hidden) projShot(true); if (on && PAGES.includes(state.panel)) { state.panel = ''; layoutUi(); } $('home').hidden = !on; if (on) { homeFill(); $('home').scrollTop = 0; } appbarUi(); uiMark(); }
   function newFromInsp(e) {
     const sn = freshLook(snap()); sn.style = 'pusty'; sn.imp = null; sn.p = JSON.parse(JSON.stringify(DEF_P)); sn.layers = [{ role: 'wierzch' }]; sn.sel = {};
     homeShow(false); addProj('Projekt z inspiracji', sn); goPanel('insp'); if (e) inspOpen(e); else { $('inRes').textContent = ''; $('inMoreBox').hidden = true; }
@@ -79,7 +79,6 @@
   $('hNew').addEventListener('click', () => { homeShow(false); newProj(); if (state.view !== '3d') setView('3d'); goPanel('fason'); draw(true); });
   $('hInsp').addEventListener('click', () => newFromInsp(null));
   $('prHome').addEventListener('click', () => homeShow(true));
-  $('navHome').addEventListener('click', () => homeShow(true));
   $('hBk').addEventListener('click', () => $('bkIn').click());
   $('prSave').addEventListener('click', () => { const pr = projCur(); if (pr) pr.tmp = false; persist(true); fillProj(); say(saveBad ? 'Nie udało się zapisać projektu.' : 'Zapisałam projekt „' + (projCur().name || 'Bez nazwy') + '”.'); });
   // ekran startowy: znika po niecałych trzech sekundach albo po kliknięciu
