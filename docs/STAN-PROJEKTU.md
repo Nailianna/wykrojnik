@@ -4,7 +4,7 @@ Ten plik jest pomostem między rozmową w aplikacji Claude a pracą w Claude Cod
 
 ## Wersja
 
-0.123.0 (build 154). Numer i data są w `src/app/00-podstawy.js`, stała `BUILD`.
+0.126.0 (build 159). Numer i data są w `src/app/00-podstawy.js`, stała `BUILD`.
 
 ## Jak to jest zbudowane
 
@@ -63,3 +63,7 @@ Ten plik jest pomostem między rozmową w aplikacji Claude a pracą w Claude Cod
 ## Jak zgłaszać błąd
 
 Projekt i profil, czynność, oczekiwany wymiar albo położenie, rzeczywisty wynik, miejsce obserwacji. W wykroju z pliku dołącz „Skopiuj dane analizy”: zawiera diagnostykę (które strony poszły jako obrazy, stan układania, ostatni błąd).
+
+## Prywatna paczka wykrojów (od 0.126.0)
+
+Aplikacja wczytuje opcjonalny plik `wzory-prywatne.js` (tablica `window.WZORY_PRYWATNE` z plikami wzorów). Pliku nie ma w repozytorium (`.gitignore`) i nie wolno go tu dodać: zawiera kupione wykroje do własnego użytku. Trafia tylko do prywatnego artefaktu przy wydaniu. Dopóki paczka jest dołączona, artefaktu nie wolno nikomu udostępniać ani publikować.

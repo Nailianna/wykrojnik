@@ -1,7 +1,7 @@
 /* Wykrojnik: interfejs */
 (function () {
   'use strict';
-  const BUILD = { v: '0.125.1', n: 158, date: '2026-11-30' };
+  const BUILD = { v: '0.126.0', n: 159, date: '2026-11-30' };
   const DIAG = { err: '', sim: 0 }; window.addEventListener('error', (e) => { DIAG.err = String((e && e.message) || e).slice(0, 200) + (e && e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno : ''); });
   /* warstwa samych opisów i oznaczeń bywa w pliku obok warstw rozmiarów: nie jest rozmiarem i nie można jej wybrać */
   const realSizes = (zs) => (zs || []).filter((z) => !/indicat|instruc|annot|notes?\b|guide|oznacz|wskaz/i.test(z));
@@ -3744,7 +3744,9 @@
   const wzDb = () => new Promise((res, rej) => { const q = indexedDB.open('wykrojnik-wzory', 1); q.onupgradeneeded = () => q.result.createObjectStore('wzory', { keyPath: 'id' }); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
   function wzValid(o) { return !!o && o.format === 'wykrojnik-wzor' && typeof o.id === 'string' && typeof o.nazwa === 'string' && Array.isArray(o.el) && o.el.length > 0 && o.tabela && Array.isArray(o.tabela[o.klucz]) && o.el.every((e) => Array.isArray(e.pkt) && e.pkt.length === o.rozmiary.length && Array.isArray(e.kraw)); }
   function wzAdopt(o) { const i = WZ.list.findIndex((k) => k.id === o.id); if (i >= 0) WZ.list[i] = o; else WZ.list.push(o); }
-  function wzBoot() { if (!wzOn()) return; wzDb().then((db) => { const q = db.transaction('wzory').objectStore('wzory').getAll(); q.onsuccess = () => { for (const o of q.result || []) if (wzValid(o)) wzAdopt(o); wzFill(); if (state.style === 'import' && state.imp && state.imp.wz) draw(true); }; }).catch(() => {}); }
+  // Wykroje dołączone do prywatnej kopii aplikacji (plik wzory-prywatne.js, którego nie ma w repozytorium). Wygrywają z zapisanymi na komputerze, żeby poprawki docierały z wydaniem.
+  const wzOwn = () => { const a = window['WZORY_PRYWATNE']; let n = 0; if (Array.isArray(a)) for (const o of a) if (wzValid(o)) { wzAdopt(o); n++; } return n; };
+  function wzBoot() { if (!wzOn()) return; wzDb().then((db) => { const q = db.transaction('wzory').objectStore('wzory').getAll(); q.onsuccess = () => { for (const o of q.result || []) if (wzValid(o)) wzAdopt(o); wzOwn(); wzFill(); if (state.style === 'import' && state.imp && state.imp.wz) draw(true); }; }).catch(() => { if (wzOwn()) wzFill(); }); }
   function wzAdd(text) {
     let o = null; try { o = JSON.parse(text); } catch (e) { o = null; }
     if (!wzValid(o)) { say('To nie jest plik wykroju z bazy Wykrojnika.', true); return; }
