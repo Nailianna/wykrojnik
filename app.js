@@ -454,8 +454,21 @@
   $('mini').addEventListener('click', () => setView('2d'));
   $('v3d').addEventListener('click', () => setView('3d'));
   const P = window.WykrojPrints; let customImg = null, swT = 0;
+  // skąd jest tkanina wczytanego wykroju: z instrukcji, z nazwy wykroju albo surówka, gdy plików nic nie mówi; ręczna zmiana zdejmuje podpis
+  function fabricSrcUi() {
+    let el = $('tkSrc'); if (!el) { el = mkEl('div'); el.id = 'tkSrc'; el.className = 'tksrc'; el.innerHTML = '<i aria-hidden="true"></i><span><b></b><small></small></span>'; $('rtTk').querySelector('h2').after(el); }
+    const mat = state.style === 'import' && state.imp && state.imp.an && state.imp.an.mat;
+    el.hidden = !mat; if (!mat) return;
+    const okC = /^#[0-9a-f]{6}$/i.test(mat.kolor || ''), sameC = okC && String(state.color).toLowerCase() === String(mat.kolor).toLowerCase(), okF = !!FAB[mat.id] && state.fabric === mat.id;
+    /** @type {HTMLElement} */ (el.querySelector('i')).style.background = state.color;
+    el.querySelector('b').textContent = FAB[state.fabric] ? FAB[state.fabric].name : '';
+    el.querySelector('small').textContent = !sameC ? (okF ? 'Rodzaj z instrukcji. Kolor wybrałaś sama.' : 'Tkaninę i kolor wybrałaś sama.')
+      : mat.brak ? 'Instrukcja nie podaje koloru, więc pokazuję surówkę.'
+      : mat.zNazwy ? 'Kolor z nazwy wykroju' + (okF ? ', rodzaj z instrukcji.' : '. Instrukcja nie podaje rodzaju tkaniny.')
+      : 'Kolor z instrukcji' + (okF ? ', rodzaj także.' : '. Instrukcja nie podaje rodzaju tkaniny.');
+  }
   function fillFabricPanel() {
-    skirtLookUi();
+    skirtLookUi(); fabricSrcUi();
     { const q = $('fabQ'); if (!q.options.length) for (const k in FAB) { const o = document.createElement('option'); o.value = k; o.textContent = FAB[k].name; q.appendChild(o); } q.value = state.fabric; $('colQ').value = state.color; $('tFig').textContent = state.figure ? 'Pokaż manekin' : 'Pokaż sylwetkę'; }
     $('fabC').textContent = '';
     for (const k in FAB) { const b = document.createElement('button'); b.textContent = FAB[k].name; b.setAttribute('aria-pressed', k === state.fabric); b.addEventListener('click', () => { state.fabric = k; persist(); fillFabricPanel(); draw(); }); $('fabC').appendChild(b); }
@@ -869,7 +882,7 @@
   function rtUi() { { let n = $('wzFitN'); const on = state.style === 'import' && !!state.imp && !!state.imp.wz; if (on && !n) { n = mkEl('p'); n.id = 'wzFitN'; n.className = 'note'; $('rtFit').prepend(n); $('rtFit').prepend($('rtFit').querySelector('h2')); } if (n) { n.hidden = !on; n.textContent = wzFit || 'Ten wykrój dobieram do wymiarów modelki. Zmień modelkę albo jej wymiary, a przeliczę elementy.'; } }
     { const s = $('prof'), d = $('profD'); if (d.innerHTML !== s.innerHTML) d.innerHTML = s.innerHTML; d.value = s.value; const m = cur(); $('profDN').textContent = 'Wzrost ' + f1(m.wzrost) + ' cm, biust ' + f1(m.og) + ', talia ' + f1(m.ot) + ', biodra ' + f1(m.ob) + ' cm. Wymiary zmienisz na stronie Modelki.'; } }
   const PT = { proj: 'Projekty', wydruk: 'Druk', druk: 'Krojenie', insp: 'Inspiracja', tkanina: 'Tkanina', fason: 'Fason', wgrane: 'Wgrane wykroje', wymiary: 'Dopasowanie', modelka: 'Modelka' };
-  function cardUi() { const none = state.style === 'pusty' || state.panel === 'proj'; state.card = true; $('card').toggleAttribute('hidden', none); $('cardBtn').hidden = true; rtUi(); refUi(); }
+  function cardUi() { const none = state.style === 'pusty' || state.panel === 'proj'; state.card = true; $('card').toggleAttribute('hidden', none); $('cardBtn').hidden = true; rtUi(); refUi(); fabricSrcUi(); }
   // poziom aplikacji: Projekty (pulpit), Katalog fasonów i Modelki z górnego paska oraz Ze zdjęcia to strony na cały ekran, nie panele obok wykroju
   const PAGES = ['fason', 'modelka', 'insp'];
   function appbarUi() {
