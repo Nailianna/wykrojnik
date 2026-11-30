@@ -27,8 +27,10 @@
     const list = state.projects.filter((x) => !x.tmp).sort((a, b) => (b.updated || 0) - (a.updated || 0)), done = list.filter(pr=>pr.exported).sort((a,b)=>b.exported-a.exported), open = list.filter(pr=>!pr.exported);
     const card = (pr) => {
       const w = el('div', null, 'hcard'), b = el('button', null, 'hgo'), th = el('div', null, 'hth'), body = el('div', null, 'hb'), t = projThumb(pr.snap);
-      if (t && pr.thumb && pr.thumbKey === pr.key && String(pr.thumb).indexOf('data:image/') === 0) { const im = document.createElement('img'); im.src = pr.thumb; im.alt = ''; th.append(im); }
-      if (t) th.append(t.svg);
+      const ill = pr.snap && pr.snap.style === 'import' ? illGet(pr.id) : null; // wgrany wykrój: ilustracja z instrukcji, jeśli jest
+      if (ill) { const im = document.createElement('img'); im.src = ill.url; im.alt = ''; im.className = 'hill'; th.append(im); }
+      else { if (t && pr.thumb && pr.thumbKey === pr.key && String(pr.thumb).indexOf('data:image/') === 0) { const im = document.createElement('img'); im.src = pr.thumb; im.alt = ''; th.append(im); }
+      if (t) th.append(t.svg); }
       body.append(el('b', pr.name || 'Bez nazwy'), el('small', t ? t.title + ' · ' + t.model : ''), el('small', projDone(pr) ? 'PDF zapisany ' + ago(pr.exported) : 'Zmieniany ' + ago(pr.updated)));
       body.append(projDone(pr) ? el('span', 'PDF zapisany', 'hchip ok') : pr.exported ? el('span', 'Zmieniony po zapisie PDF', 'hchip ch') : el('span', 'W toku', 'hchip'));
       b.append(th, body); b.addEventListener('click', () => { if (pr.id !== state.proj) openProj(pr.id); homeShow(false); }); w.append(b);
@@ -49,7 +51,7 @@
     for (const e of hi) { const b = el('button'), im = document.createElement('img'); im.src = e.img; im.alt = ''; b.setAttribute('aria-label', 'Nowy projekt z tej inspiracji'); b.title = 'Nowy projekt z tej inspiracji'; b.append(im); b.addEventListener('click', () => newFromInsp(e)); $('hIn').append(b); }
   }
   function delProj(id) {
-    const wasCur = id === state.proj; state.projects = state.projects.filter((x) => x.id !== id); refDrop(id);
+    const wasCur = id === state.proj; state.projects = state.projects.filter((x) => x.id !== id); refDrop(id); illDrop(id);
     if (!state.projects.length) { // usunięty ostatni projekt: zostaje niewidoczny, pusty szkic, a pulpit pokazuje pusty stan
       const sn = freshLook(snap()); sn.style = 'pusty'; sn.imp = null; sn.ref = null; sn.p = JSON.parse(JSON.stringify(DEF_P)); sn.layers = [{ role: 'wierzch' }]; sn.sel = {}; const nid = 'j' + Date.now(); state.projects = [{ id: nid, name: 'Nowy projekt', updated: Date.now(), snap: sn, tmp: true }]; state.proj = nid; loadSnap(sn); histReset(); fillForm(); persist(true); draw(true); homeShow(true); homeFill(); return; }
     if (wasCur) { state.proj = state.projects[state.projects.length - 1].id; loadSnap(projCur().snap); histReset(); fillForm(); persist(true); draw(true); } else { persist(true); fillProj(); }

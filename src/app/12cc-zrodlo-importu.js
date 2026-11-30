@@ -2,8 +2,8 @@
   let sourceDB;
   function openSources(){
     if(!sourceDB)sourceDB=new Promise((ok,fail)=>{
-      const r=indexedDB.open('wykrojnik-zrodla',2);
-      r.onupgradeneeded=()=>{for(const name of ['arkusze','wydruki'])if(!r.result.objectStoreNames.contains(name))r.result.createObjectStore(name);};
+      const r=indexedDB.open('wykrojnik-zrodla',3);
+      r.onupgradeneeded=()=>{for(const name of ['arkusze','wydruki','ilustracje'])if(!r.result.objectStoreNames.contains(name))r.result.createObjectStore(name);};
       r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);
     });
     return sourceDB;
@@ -122,4 +122,34 @@
     try{const doc=await lastPdf(pr.id);if(!doc){say('W tej przeglądarce brakuje kopii ostatniego PDF.');return;}
       await saveFile(doc.name,new Uint8Array(doc.buf),'application/pdf',true,'Zapisano kopię wydruku.','Pobrano kopię wydruku.');
     }catch(e){say('Nie udało się odczytać ostatniego pliku PDF.');}
+  }
+
+  // ilustracja gotowego ubrania z instrukcji: ta strona, którą analiza już obejrzała; zostaje tylko w tej przeglądarce, przy projekcie, jak arkusz
+  const illCache={};
+  async function illStore(id,ill){
+    if(!id||!ill||!ill.blob)return;
+    try{
+      const db=await openSources();
+      await new Promise((ok,fail)=>{const tx=db.transaction('ilustracje','readwrite');tx.objectStore('ilustracje').put({blob:ill.blob,src:ill.src||''},id);tx.oncomplete=()=>ok(undefined);tx.onerror=()=>fail(tx.error);tx.onabort=()=>fail(tx.error);});
+      illCache[id]={url:URL.createObjectURL(ill.blob),src:ill.src||''};
+    }catch(e){illCache[id]=null;}
+  }
+  /** adres obrazu albo null; undefined znaczy, że jeszcze go szukam, a po odczycie odświeżam panel i pulpit */
+  function illGet(id){
+    if(!id)return null;if(id in illCache)return illCache[id];
+    illCache[id]=undefined;
+    openSources().then((db)=>new Promise((ok,fail)=>{const r=db.transaction('ilustracje').objectStore('ilustracje').get(id);r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);}))
+      .then((v)=>{illCache[id]=v&&v.blob?{url:URL.createObjectURL(v.blob),src:v.src||''}:null;},()=>{illCache[id]=null;})
+      .then(()=>{if(illCache[id]){refUi();if(!$('home').hidden)homeFill();}});
+    return undefined;
+  }
+  function illDrop(id){const c=illCache[id];if(c&&c.url)URL.revokeObjectURL(c.url);delete illCache[id];openSources().then((db)=>{db.transaction('ilustracje','readwrite').objectStore('ilustracje').delete(id);}).catch(()=>{});}
+  // sekcja Referencja w Przymiarce: tylko dla wczytanego wykroju, który ma taki obraz
+  function refUi(){
+    const box=$('rtRef');if(!box)return;
+    const c=state.style==='import'?illGet(state.proj):null;
+    box.hidden=!c;if(!c)return;
+    if($('refImg').getAttribute('src')!==c.url)$('refImg').src=c.url;
+    const m=/^([a-z]+)(?:-\d+)?:(\d+)$/.exec(c.src||'');
+    $('refN').textContent=m&&m[1]==='instrukcja'?'Ilustracja ze strony '+m[2]+' instrukcji.':m&&m[1]==='ilustracja'?'Zdjęcie albo rysunek ubrania, które dodałaś do wykroju.':'Ilustracja z plików wykroju.';
   }

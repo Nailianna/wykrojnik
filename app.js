@@ -869,7 +869,7 @@
   function rtUi() { { let n = $('wzFitN'); const on = state.style === 'import' && !!state.imp && !!state.imp.wz; if (on && !n) { n = mkEl('p'); n.id = 'wzFitN'; n.className = 'note'; $('rtFit').prepend(n); $('rtFit').prepend($('rtFit').querySelector('h2')); } if (n) { n.hidden = !on; n.textContent = wzFit || 'Ten wykrój dobieram do wymiarów modelki. Zmień modelkę albo jej wymiary, a przeliczę elementy.'; } }
     { const s = $('prof'), d = $('profD'); if (d.innerHTML !== s.innerHTML) d.innerHTML = s.innerHTML; d.value = s.value; const m = cur(); $('profDN').textContent = 'Wzrost ' + f1(m.wzrost) + ' cm, biust ' + f1(m.og) + ', talia ' + f1(m.ot) + ', biodra ' + f1(m.ob) + ' cm. Wymiary zmienisz na stronie Modelki.'; } }
   const PT = { proj: 'Projekty', wydruk: 'Druk', druk: 'Krojenie', insp: 'Inspiracja', tkanina: 'Tkanina', fason: 'Fason', wgrane: 'Wgrane wykroje', wymiary: 'Dopasowanie', modelka: 'Modelka' };
-  function cardUi() { const none = state.style === 'pusty' || state.panel === 'proj'; state.card = true; $('card').toggleAttribute('hidden', none); $('cardBtn').hidden = true; rtUi(); }
+  function cardUi() { const none = state.style === 'pusty' || state.panel === 'proj'; state.card = true; $('card').toggleAttribute('hidden', none); $('cardBtn').hidden = true; rtUi(); refUi(); }
   // poziom aplikacji: Projekty (pulpit), Katalog fasonów i Modelki z górnego paska oraz Ze zdjęcia to strony na cały ekran, nie panele obok wykroju
   const PAGES = ['fason', 'modelka', 'insp'];
   function appbarUi() {
@@ -2477,6 +2477,7 @@
       const ids = pns.map((p) => 'arkusz:' + p); st.extra.forEach((x) => x.pages.forEach((p) => ids.push(x.key + ':' + p.pn))); shots.forEach((s) => { if (!ids.includes(s.id)) ids.push(s.id); });
       busySet(bz, 'Claude ogląda strony i opisuje elementy (krok 3 z 3). To zwykle trwa od pół minuty do dwóch minut.');
       st.sent = { max, img: shots.map((s) => s.id) };
+      { const ill = new Set(take.filter((w) => w.score === 99).map((w) => w.x.key + ':' + w.pn)); st.ill = shots.filter((s) => !String(s.id).startsWith('arkusz:')).map((s) => ({ id: s.id, blob: s.blob, ill: ill.has(s.id) })); } // ilustracja ubrania zostaje przy projekcie jako referencja
       const raw = await anAsk(anPrompt(st, shots), shots.map((s) => s.blob), anCtl.signal);
       if (anSt !== st) return;
       st.res = anClean(raw, st.pieces.length, st.data.sizes, ids, (st.edges || []).map((e) => 'k' + (e.pi + 1) + e.id)); stat(''); anShow();
@@ -2541,7 +2542,7 @@
     const name = ($('anName').value.trim() || d.name).slice(0, 60), pieces = anApply(window.PatImport.pick(d, size), an);
     { const okC = an.mat && /^#[0-9a-f]{6}$/i.test(an.mat.kolor || ''), nc = okC ? '' : nameColor([name, r.nazwa, anSt.sheet && anSt.sheet.name].concat((anSt.extra || []).map((x) => x.name)).join(' ')); /** @type {any} */ (an).mat = Object.assign({ id: '', nazwa: '', kolor: '' }, an.mat || {}, okC ? {} : { kolor: nc || CALICO, zNazwy: !!nc, brak: !nc }); }
     const sn = freshLook(snap(), an.mat); sn.style = 'import'; sn.imp = Object.assign({ name, sizes: d.sizes, size, pieces, an }, d.raster ? { raster: true } : {}); sn.sel = {}; sn.layers = [{ role: 'wierzch' }];
-    addProj(name, sn); storeSource(state.proj,d); impFill(); $('anBox').hidden = true; anSt = null; homeShow(false); if (state.view !== '2d') setView('2d'); goPanel('wgrane');
+    addProj(name, sn); storeSource(state.proj,d); { const ills = anSt.ill || [], pick = ills.find((x) => an.mat && x.id === an.mat.zrodlo) || ills.find((x) => x.ill); if (pick) illStore(state.proj, { blob: pick.blob, src: pick.id }); } impFill(); $('anBox').hidden = true; anSt = null; homeShow(false); if (state.view !== '2d') setView('2d'); goPanel('wgrane');
     say('Zapisałam wykrój jako projekt: ' + plN(pieces.length, 'element', 'elementy', 'elementów') + (size ? ', rozmiar ' + size : '') + '.' + (an.mat && (FAB[an.mat.id] || /^#[0-9a-f]{6}$/i.test(an.mat.kolor || '')) ? ' Tkaninę' + (/^#[0-9a-f]{6}$/i.test(an.mat.kolor || '') && !an.mat.brak ? ' i kolor' : '') + ' ustawiłam według ' + (an.mat.zNazwy ? 'plików i nazwy wykroju.' : 'plików wykroju.') + (an.mat.brak ? ' Koloru w plikach nie ma, więc pokazuję surówkę.' : '') : ''));
   }
   function anRaw() { const sh = anSheetDoc(); if (!sh) return; $('anBox').hidden = true; anSt = null; homeShow(false); impLoad(sh.file); }
@@ -3414,8 +3415,8 @@
   let sourceDB;
   function openSources(){
     if(!sourceDB)sourceDB=new Promise((ok,fail)=>{
-      const r=indexedDB.open('wykrojnik-zrodla',2);
-      r.onupgradeneeded=()=>{for(const name of ['arkusze','wydruki'])if(!r.result.objectStoreNames.contains(name))r.result.createObjectStore(name);};
+      const r=indexedDB.open('wykrojnik-zrodla',3);
+      r.onupgradeneeded=()=>{for(const name of ['arkusze','wydruki','ilustracje'])if(!r.result.objectStoreNames.contains(name))r.result.createObjectStore(name);};
       r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);
     });
     return sourceDB;
@@ -3534,6 +3535,36 @@
     try{const doc=await lastPdf(pr.id);if(!doc){say('W tej przeglądarce brakuje kopii ostatniego PDF.');return;}
       await saveFile(doc.name,new Uint8Array(doc.buf),'application/pdf',true,'Zapisano kopię wydruku.','Pobrano kopię wydruku.');
     }catch(e){say('Nie udało się odczytać ostatniego pliku PDF.');}
+  }
+
+  // ilustracja gotowego ubrania z instrukcji: ta strona, którą analiza już obejrzała; zostaje tylko w tej przeglądarce, przy projekcie, jak arkusz
+  const illCache={};
+  async function illStore(id,ill){
+    if(!id||!ill||!ill.blob)return;
+    try{
+      const db=await openSources();
+      await new Promise((ok,fail)=>{const tx=db.transaction('ilustracje','readwrite');tx.objectStore('ilustracje').put({blob:ill.blob,src:ill.src||''},id);tx.oncomplete=()=>ok(undefined);tx.onerror=()=>fail(tx.error);tx.onabort=()=>fail(tx.error);});
+      illCache[id]={url:URL.createObjectURL(ill.blob),src:ill.src||''};
+    }catch(e){illCache[id]=null;}
+  }
+  /** adres obrazu albo null; undefined znaczy, że jeszcze go szukam, a po odczycie odświeżam panel i pulpit */
+  function illGet(id){
+    if(!id)return null;if(id in illCache)return illCache[id];
+    illCache[id]=undefined;
+    openSources().then((db)=>new Promise((ok,fail)=>{const r=db.transaction('ilustracje').objectStore('ilustracje').get(id);r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);}))
+      .then((v)=>{illCache[id]=v&&v.blob?{url:URL.createObjectURL(v.blob),src:v.src||''}:null;},()=>{illCache[id]=null;})
+      .then(()=>{if(illCache[id]){refUi();if(!$('home').hidden)homeFill();}});
+    return undefined;
+  }
+  function illDrop(id){const c=illCache[id];if(c&&c.url)URL.revokeObjectURL(c.url);delete illCache[id];openSources().then((db)=>{db.transaction('ilustracje','readwrite').objectStore('ilustracje').delete(id);}).catch(()=>{});}
+  // sekcja Referencja w Przymiarce: tylko dla wczytanego wykroju, który ma taki obraz
+  function refUi(){
+    const box=$('rtRef');if(!box)return;
+    const c=state.style==='import'?illGet(state.proj):null;
+    box.hidden=!c;if(!c)return;
+    if($('refImg').getAttribute('src')!==c.url)$('refImg').src=c.url;
+    const m=/^([a-z]+)(?:-\d+)?:(\d+)$/.exec(c.src||'');
+    $('refN').textContent=m&&m[1]==='instrukcja'?'Ilustracja ze strony '+m[2]+' instrukcji.':m&&m[1]==='ilustracja'?'Zdjęcie albo rysunek ubrania, które dodałaś do wykroju.':'Ilustracja z plików wykroju.';
   }
   let tileData=null,tileSheet=null;
   function tileOptions(){
@@ -3921,8 +3952,10 @@
     const list = state.projects.filter((x) => !x.tmp).sort((a, b) => (b.updated || 0) - (a.updated || 0)), done = list.filter(pr=>pr.exported).sort((a,b)=>b.exported-a.exported), open = list.filter(pr=>!pr.exported);
     const card = (pr) => {
       const w = el('div', null, 'hcard'), b = el('button', null, 'hgo'), th = el('div', null, 'hth'), body = el('div', null, 'hb'), t = projThumb(pr.snap);
-      if (t && pr.thumb && pr.thumbKey === pr.key && String(pr.thumb).indexOf('data:image/') === 0) { const im = document.createElement('img'); im.src = pr.thumb; im.alt = ''; th.append(im); }
-      if (t) th.append(t.svg);
+      const ill = pr.snap && pr.snap.style === 'import' ? illGet(pr.id) : null; // wgrany wykrój: ilustracja z instrukcji, jeśli jest
+      if (ill) { const im = document.createElement('img'); im.src = ill.url; im.alt = ''; im.className = 'hill'; th.append(im); }
+      else { if (t && pr.thumb && pr.thumbKey === pr.key && String(pr.thumb).indexOf('data:image/') === 0) { const im = document.createElement('img'); im.src = pr.thumb; im.alt = ''; th.append(im); }
+      if (t) th.append(t.svg); }
       body.append(el('b', pr.name || 'Bez nazwy'), el('small', t ? t.title + ' · ' + t.model : ''), el('small', projDone(pr) ? 'PDF zapisany ' + ago(pr.exported) : 'Zmieniany ' + ago(pr.updated)));
       body.append(projDone(pr) ? el('span', 'PDF zapisany', 'hchip ok') : pr.exported ? el('span', 'Zmieniony po zapisie PDF', 'hchip ch') : el('span', 'W toku', 'hchip'));
       b.append(th, body); b.addEventListener('click', () => { if (pr.id !== state.proj) openProj(pr.id); homeShow(false); }); w.append(b);
@@ -3943,7 +3976,7 @@
     for (const e of hi) { const b = el('button'), im = document.createElement('img'); im.src = e.img; im.alt = ''; b.setAttribute('aria-label', 'Nowy projekt z tej inspiracji'); b.title = 'Nowy projekt z tej inspiracji'; b.append(im); b.addEventListener('click', () => newFromInsp(e)); $('hIn').append(b); }
   }
   function delProj(id) {
-    const wasCur = id === state.proj; state.projects = state.projects.filter((x) => x.id !== id); refDrop(id);
+    const wasCur = id === state.proj; state.projects = state.projects.filter((x) => x.id !== id); refDrop(id); illDrop(id);
     if (!state.projects.length) { // usunięty ostatni projekt: zostaje niewidoczny, pusty szkic, a pulpit pokazuje pusty stan
       const sn = freshLook(snap()); sn.style = 'pusty'; sn.imp = null; sn.ref = null; sn.p = JSON.parse(JSON.stringify(DEF_P)); sn.layers = [{ role: 'wierzch' }]; sn.sel = {}; const nid = 'j' + Date.now(); state.projects = [{ id: nid, name: 'Nowy projekt', updated: Date.now(), snap: sn, tmp: true }]; state.proj = nid; loadSnap(sn); histReset(); fillForm(); persist(true); draw(true); homeShow(true); homeFill(); return; }
     if (wasCur) { state.proj = state.projects[state.projects.length - 1].id; loadSnap(projCur().snap); histReset(); fillForm(); persist(true); draw(true); } else { persist(true); fillProj(); }
