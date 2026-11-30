@@ -4,7 +4,7 @@ Ten plik jest pomostem między rozmową w aplikacji Claude a pracą w Claude Cod
 
 ## Wersja
 
-0.118.0 (build 148). Numer i data są w `src/app/00-podstawy.js`, stała `BUILD`.
+0.121.0 (build 151). Numer i data są w `src/app/00-podstawy.js`, stała `BUILD`.
 
 ## Jak to jest zbudowane
 
@@ -14,6 +14,8 @@ Ten plik jest pomostem między rozmową w aplikacji Claude a pracą w Claude Cod
 - Build kończy się napisem „zbudowano” i sprawdza 5100 kombinacji fasonów. Bez tego napisu nie wydawaj.
 
 ## Co widać w aplikacji
+
+> Od 0.121.0 punkty niżej o siedmiu fasonach i blokadzie `LOCK` są nieaktualne: `main` zawiera pełny katalog (`catalog.js`, 30 fasonów i 2 gorsety w sześciu zakładkach), sukienkę składaną z części (`03a-pracownia.js`), układ na beli (`cutting.js`), kartki A4 (`tiles-import.js`), źródło importu w pamięci przeglądarki (`12cc-zrodlo-importu.js`) i rozmiary po rodzaju linii (`12ce`). `LOCK` jest pusty. Wgrane wykroje mają własny panel `wgrane`, a ich opis budowy trafia do promptu analizatora (`wzHint` w `12e-wzory.js`). Żaden z nowych fasonów nie był szyty. Docelowy układ interfejsu opisuje `docs/INTERFEJS.md`.
 
 - **Katalog własnych fasonów:** 7 z 25 istniejących w silniku. Widoczne: spódnica prosta, ołówkowa, z koła, top na ramiączkach, t-shirt z krótkim i długim rękawem (lista `BASE` w `00-podstawy.js`) oraz sukienka odcinana w talii z dołem z dwóch kół i górą jak top na ramiączkach (`su_2kola`, zakładka Sukienki, odebrana przez Martę 30.11.2026). Pozostałe (trapez, półkole, spódnica z dwóch kół osobno, inne sukienki, bokserka, gorsety) są w silniku, ale ukryte, bo nie przeszły odbioru Marty.
 - **Warianty ukryte w odebranej sukience** (`LOCK` w `00-podstawy.js`, czekają na odbiór): góra „Z ramionami” razem z dekoltem, rękawami, stójką, kopertowym przodem i odszyciem; dół prosty, trapezowy, z półkola, z koła i z zakładkami (przycisk w „Krój dołu” pokazuje się sam, gdy jego fason trafi do `BASE`); pasek w talii. Zostały opcje, które ma już odebrany top na ramiączkach: krawędź prosta, łuk albo serce, wysokość krawędzi, ramiączka proste, na szyję albo bez, szerokość ramiączka, falbanka przy dekolcie. Marta powinna potwierdzić, czy wariant bez ramiączek i na szyję też należy do odebranej sukienki.
