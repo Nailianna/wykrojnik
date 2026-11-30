@@ -475,10 +475,24 @@ body[data-tab=prz] #chips{left:calc(34% + (66% - 372px) / 2)}
 #hMore #prList,#hMore #prNone,#hMore #prHome{display:none}
 #hWzS .gal{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
 </style>
+<style id="wyglad">
+/* wygląd z paczki drugiej: ciepła czerń, cienkie linie, bordo dla głównej akcji, jasny róż dla aktywnej zakładki */
+[data-theme="dark"]{--bg:#141110;--grid:#221d1b;--surface:#1c1817;--field:#262120;--glass:#1c1817;--chrome:#141110;--line:rgba(242,232,222,.11);--ink:#f1e9e1;--mute:#a59a93;
+  --accent:#f2adc0;--accent-h:#f7c3d1;--accent-ink:#2b1119;--onacc:#2b1119;--bordo:#7e1f37;--bordo-h:#962a45;--onbordo:#fbeef1;
+  --hot:#e8707f;--sheet:#181413;--sheet-line:#3a3230;--tile:#c9a27a;--sew:#bcaea6;--piece:#2a2423;--piece-ink:#e9dfd6;
+  --shadow:none;--grad:linear-gradient(#f2adc0,#f2adc0);--glow:transparent;--sheen:none;--rim:none;color-scheme:dark}
+button.primary,#pdf,.hlast .hb button,#hPdf{background:var(--bordo);color:var(--onbordo);border:1px solid transparent}
+button.primary:hover,#pdf:hover,.hlast .hb button:hover,#hPdf:hover{background:var(--bordo-h)}
+.hact button:first-child{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.hact button#hPdf b,.hact button#hPdf span{color:var(--onbordo)}
+#ptabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+#appbar button[aria-pressed="true"]{background:transparent;color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent);border-radius:0}
+.spLogo{filter:none}
+</style>
 </head>
 <body>
 <div id="splash" aria-hidden="true"><video id="spV" muted playsinline autoplay preload="auto" poster="splash.jpg" src="splash.mp4"></video><div class="spShade"></div>
-  <div class="spC"><svg class="spLogo" viewBox="0 0 64 64"><defs><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffa48c"/><stop offset="1" stop-color="#ffa48c"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#lg2)"/><path class="w" d="M14 22l8.500 22L32 26l9.500 18L50 22" fill="none" stroke="#12302a" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round"/><path class="st" d="M14 52h36" stroke="#12302a" stroke-width="2.600" stroke-linecap="round" stroke-dasharray="4.500 5"/><circle class="dot" cx="50" cy="14" r="3.200" fill="#fff"/></svg>
+  <div class="spC"><svg class="spLogo" viewBox="0 0 64 64"><defs><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7e1f37"/><stop offset="1" stop-color="#7e1f37"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#lg2)"/><path class="w" d="M14 22l8.500 22L32 26l9.500 18L50 22" fill="none" stroke="#fbeef1" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round"/><path class="st" d="M14 52h36" stroke="#fbeef1" stroke-width="2.600" stroke-linecap="round" stroke-dasharray="4.500 5"/><circle class="dot" cx="50" cy="14" r="3.200" fill="#fff"/></svg>
   <div class="spName">Wykrojnik</div><div class="spTag">Wykroje szyte na miarę</div><div class="spBar"><i></i></div></div></div>
 <div id="przBox" hidden style="position:fixed;left:68px;top:0;right:0;bottom:0;z-index:8;display:flex;flex-direction:column;background:var(--bg)"><div style="display:flex;align-items:center;gap:14px;padding:9px 16px;border-bottom:1px solid var(--line)"><b style="font:650 15px 'Bricolage Grotesque',sans-serif">Import wykroju z PDF</b><span style="color:var(--mute);font-size:13px">Wymiary modelki są już wpisane w tabeli dopasowania.</span><span style="flex:1"></span><button id="przX">Wróć do Wykrojnika</button></div><iframe id="przF" title="Przymiarka: import wykroju" style="flex:1;border:0;width:100%;background:#f7f5f0"></iframe></div>
 <div id="anBox" hidden><div class="anBar"><b>Wykrój z pliku</b><span style="flex:1"></span><button id="anX">Wróć do Wykrojnika</button></div><div class="anBody"><div class="anCol">

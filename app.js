@@ -4503,9 +4503,9 @@
   // ---------- aplikacja desktopowa ----------
   function drawIcon() {
     const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.scale(8, 8);
-    const gr = g.createLinearGradient(0, 0, 64, 64); gr.addColorStop(0, '#ffa48c'); gr.addColorStop(0.55, '#ffa48c'); gr.addColorStop(1, '#ffa48c');
+    const gr = g.createLinearGradient(0, 0, 64, 64); gr.addColorStop(0, '#7e1f37'); gr.addColorStop(0.55, '#7e1f37'); gr.addColorStop(1, '#7e1f37');
     g.fillStyle = gr; g.beginPath(); g.roundRect(0, 0, 64, 64, 15); g.fill();
-    g.strokeStyle = '#12302a'; g.lineCap = g.lineJoin = 'round'; g.lineWidth = 5.5; g.beginPath(); g.moveTo(14, 22); g.lineTo(22.5, 44); g.lineTo(32, 26); g.lineTo(41.5, 44); g.lineTo(50, 22); g.stroke();
+    g.strokeStyle = '#fbeef1'; g.lineCap = g.lineJoin = 'round'; g.lineWidth = 5.5; g.beginPath(); g.moveTo(14, 22); g.lineTo(22.5, 44); g.lineTo(32, 26); g.lineTo(41.5, 44); g.lineTo(50, 22); g.stroke();
     g.globalAlpha = 0.85; g.lineWidth = 2.6; g.setLineDash([4.5, 5]); g.beginPath(); g.moveTo(14, 52); g.lineTo(50, 52); g.stroke();
     g.globalAlpha = 1; g.fillStyle = '#fff'; g.beginPath(); g.arc(50, 14, 3.2, 0, 7); g.fill();
     return c.toDataURL('image/png');
