@@ -1,7 +1,7 @@
 /* Wykrojnik: interfejs */
 (function () {
   'use strict';
-  const BUILD = { v: '0.123.1', n: 155, date: '2026-11-30' };
+  const BUILD = { v: '0.124.0', n: 156, date: '2026-11-30' };
   const DIAG = { err: '', sim: 0 }; window.addEventListener('error', (e) => { DIAG.err = String((e && e.message) || e).slice(0, 200) + (e && e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno : ''); });
   /* warstwa samych opisów i oznaczeń bywa w pliku obok warstw rozmiarów: nie jest rozmiarem i nie można jej wybrać */
   const realSizes = (zs) => (zs || []).filter((z) => !/indicat|instruc|annot|notes?\b|guide|oznacz|wskaz/i.test(z));
@@ -37,14 +37,14 @@
     ],
     active: 'p1', style: 'sk_prosta',
     p: /** @type {WParams} */ ({ dl: 58, kn: 55, gf: 9, fac: 'laczone', facW: 5, flare: 0, gora: 'ramiona', bk: 'prosta', bh: 6, gr: 5, gh: 9, gd: 11, gg: 5, gp: 6, ram: 'brak', ramW: 1, rekL: 0, dol: '', fit: 'regular', baza: 'wlasna', extras: [], falN: false, falR: false, marsz: false, sciag: false, tren: 0, kop: false, pasT: 0, zakK: 2.5, rek: 'brak', mank: false, bok: 0, ff: 1, zp: 'bok', kol: 'brak', kolW: 3, rozp: 0, nk: 'okragly', nkb: 'okragly', nd: 0, nw: 0, nb: 0, luzG: 4, luzB: 2, luzT: 1, saSzew: 1.5, saTalia: 1, saDol: 4, pasek: 3 }),
-    grid: false, tiles: true, view: '2d', color: '#d9447d', fabric: 'bawelna', bust: true, seams: true, figure: false, labels: true, layers: [{ role: 'wierzch' }], print: 'gladka', color2: '#fff4e2', pscale: 100, panel: 'fason', card: true, theme: 'dark',
+    grid: false, tiles: true, view: '2d', color: '#8b8d91', fabric: 'bawelna', bust: true, seams: true, figure: false, labels: true, layers: [{ role: 'wierzch' }], print: 'gladka', color2: '#fff4e2', pscale: 100, panel: 'fason', card: true, theme: 'dark',
     fabricSample:null, inspH: [], wish: [], sim: true, sel: {}, paper: 'a4', pack: true, fabW: 140, tab: 'prz', printImg: null, projects: [], proj: null,
   };
   const DEF_P = JSON.parse(JSON.stringify(state.p));
   // projekt = fason, parametry, modelka, tkanina i ustawienia druku; modelki są wspólne dla wszystkich projektów
   const PK = ['fabricSample','ref', 'imp', 'style', 'p', 'active', 'fabric', 'color', 'color2', 'print', 'pscale', 'layers', 'printImg', 'sel', 'paper', 'pack', 'fabW'];
   // nowy projekt nie dziedziczy tkaniny, koloru ani wzoru po poprzednim; look: materiał i kolor odczytane z plików wykroju
-  const LOOK0 = { fabricSample:null, fabric: 'bawelna', color: '#d9447d', color2: '#fff4e2', print: 'gladka', pscale: 100 };
+  const LOOK0 = { fabricSample:null, fabric: 'bawelna', color: '#8b8d91', color2: '#fff4e2', print: 'gladka', pscale: 100 };
   const freshLook = (sn, look) => { Object.assign(sn, LOOK0); sn.p={...sn.p,seamEdits:{}}; sn.printImg = null; if (look && look.id && FAB[look.id]) sn.fabric = look.id; if (look && typeof look.kolor === 'string' && /^#[0-9a-f]{6}$/i.test(look.kolor)) {sn.color = look.kolor.toLowerCase();sn.fabricSample={color:sn.color,source:look.zrodlo?'Analiza · '+look.zrodlo+(look.obszar?' · '+look.obszar:''):'Kolor z plików wykroju'};} return sn; };
   const snap = () => { const o = {}; for (const k of PK) o[k] = state[k]; return JSON.parse(JSON.stringify(o)); };
   const projCur = () => state.projects.find((x) => x.id === state.proj);
@@ -60,6 +60,7 @@
     if (!state.projects.length) { const id = 'j' + Date.now(); state.projects = [{ id, name: 'Pierwszy projekt', updated: Date.now(), snap: snap() }]; state.proj = id; }
     if (!projCur()) state.proj = state.projects[0].id;
     if (!state.sel || typeof state.sel !== 'object') state.sel = {};
+    { const OLD = '#d9447d', fix = (o) => { if (o && String(o.color).toLowerCase() === OLD && !o.fabricSample) o.color = LOOK0.color; }; fix(state); state.projects.forEach((pr) => fix(pr.snap)); } // dawny domyślny róż, którego nikt nie wybierał, staje się domyślną szarością
     if (state.uiV !== 2) { state.uiV = 2; state.theme = 'dark'; } // nowy wygląd startuje w ciemnym motywie, potem decyduje przełącznik
   }
   function adopt(raw) {
