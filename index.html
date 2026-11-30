@@ -471,8 +471,13 @@ body[data-tab=prz] #chips{left:calc(34% + (66% - 372px) / 2)}
 [data-theme="dark"]{--bg:#141110;--grid:#221d1b;--surface:#1c1817;--field:#262120;--glass:#1c1817;--chrome:#141110;--line:rgba(242,232,222,.11);--ink:#f1e9e1;--mute:#a59a93;
   --accent:#f2adc0;--accent-h:#f7c3d1;--accent-ink:#2b1119;--onacc:#2b1119;--bordo:#7e1f37;--bordo-h:#962a45;--onbordo:#fbeef1;
   --hot:#e8707f;--sheet:#181413;--sheet-line:#3a3230;--tile:#c9a27a;--sew:#bcaea6;--piece:#2a2423;--piece-ink:#e9dfd6;
-  --shadow:none;--grad:linear-gradient(#f2adc0,#f2adc0);--glow:transparent;--sheen:none;--rim:none;color-scheme:dark}
-button.primary,#pdf,.hlast .hb button,#hPdf{background:var(--bordo);color:var(--onbordo);border:1px solid transparent}
+  --bordo-edge:#b5506a;--shadow:none;--grad:linear-gradient(#f2adc0,#f2adc0);--glow:transparent;--sheen:none;--rim:none;color-scheme:dark}
+/* motyw jasny: ciepła biel, te same akcenty; róż w ciemniejszym odcieniu, bo jasny róż ginie na białym */
+[data-theme="light"]{--bg:#f6f1ea;--grid:#e9e1d6;--surface:#fdfaf6;--field:#efe8df;--glass:#fdfaf6;--chrome:#f6f1ea;--line:rgba(60,40,30,.14);--ink:#221a17;--mute:#74675f;
+  --accent:#a8385d;--accent-h:#922d4f;--accent-ink:#fff;--onacc:#fff;--bordo:#7e1f37;--bordo-h:#962a45;--onbordo:#fbeef1;--bordo-edge:#7e1f37;
+  --hot:#b8323f;--sheet:#fffdfa;--sheet-line:#d9cfc3;--tile:#a07a52;--sew:#6e5f57;--piece:#efe6dc;--piece-ink:#2a201c;
+  --shadow:none;--grad:linear-gradient(#a8385d,#a8385d);--glow:transparent;--sheen:none;--rim:none;color-scheme:light}
+button.primary,#pdf,.hlast .hb button,#hPdf{background:var(--bordo);color:var(--onbordo);border:1px solid var(--bordo-edge)}
 button.primary:hover,#pdf:hover,.hlast .hb button:hover,#hPdf:hover{background:var(--bordo-h)}
 .hact button:first-child{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .hact button#hPdf b,.hact button#hPdf span{color:var(--onbordo)}
