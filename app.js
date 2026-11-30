@@ -1,7 +1,7 @@
 /* Wykrojnik: interfejs */
 (function () {
   'use strict';
-  const BUILD = { v: '0.119.0', n: 149, date: '2026-11-30' };
+  const BUILD = { v: '0.120.0', n: 150, date: '2026-11-30' };
   const DIAG = { err: '', sim: 0 }; window.addEventListener('error', (e) => { DIAG.err = String((e && e.message) || e).slice(0, 200) + (e && e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno : ''); });
   /* warstwa samych opisów i oznaczeń bywa w pliku obok warstw rozmiarów: nie jest rozmiarem i nie można jej wybrać */
   const realSizes = (zs) => (zs || []).filter((z) => !/indicat|instruc|annot|notes?\b|guide|oznacz|wskaz/i.test(z));
@@ -2058,6 +2058,7 @@
       'Każda strona ma identyfikator w postaci dokument:strona, na przykład arkusz:2 albo instrukcja:6 (numer to fizyczna strona PDF, nie numer ze stopki). Na obrazach arkusza każdy kontur ma czerwoną etykietę (k1, k2, ...), postawioną tuż pod najwyższym widocznym punktem jego linii. ' + (d.raster ? 'Arkusz jest obrazem, więc program zna tylko zewnętrzny obrys każdego elementu: gdy kilka rozmiarów jest narysowanych jeden w drugim, jest to rozmiar największy.' + (d.all.length ? '' : ' Napisów z arkusza program nie odczytał, czytaj je z obrazu.') : 'Na arkuszu widać naraz linie wszystkich rozmiarów; kontury z listy dotyczą rozmiaru „' + (st.size || 'jedyny') + '”.'),
       'Opisz znaczenie, nie geometrię. Niczego nie mierz na obrazie; liczby bierz tylko z napisów, tabel i pomiarów podanych niżej. Napisy pisane po łuku bywają w wyciągu pocięte, wtedy czytaj je z obrazu. Odróżniaj wymiary ciała od wymiarów gotowego ubrania.',
       'Dokumenty: arkusz („' + st.sheet.name + '”, ' + d.pages.length + ' str.)' + (docs.length ? '; ' + docs.join('; ') : '') + '.' + (st.extra.some((x) => x.role === 'ilustracja') ? ' Dokument „ilustracja” to zdjęcie albo rysunek gotowego ubrania: według niego opisz pole "sylwetka".' : ''),
+      ...wzHint(),
       'Obrazy po kolei: ' + shots.map((s, i) => (i + 1) + ') ' + s.id + (s.part ? ', ' + s.part : '')).join('; ') + '.' + (st.cut ? ' Nie wszystkie strony zmieściły się jako obrazy; pozostałe znasz tylko z napisów.' : ''),
       'Kontury:\n' + cons.join('\n'),
       'Napisy z arkusza, wierszami od góry strony:\n' + (sheetTx.join('\n') || 'brak'),
@@ -3395,7 +3396,20 @@
   if ($('wzFile')) $('wzFile').addEventListener('change', () => { // plik bazy trafia do Twoich wykrojów, arkusz wykroju (PDF, JPG, PNG) do analizy
     const all = Array.from($('wzFile').files || []), isJ = (f) => /\.json$/i.test(f.name) || f.type === 'application/json', js = all.filter(isJ), rest = all.filter((f) => !isJ(f)); $('wzFile').value = '';
     for (const f of js) f.text().then(wzAdd); if (rest.length) { anOpen(); anAdd(rest); } });
-  if (TEST) window['__wz'] = { WZ, wzAdd, wzOpen, wzBoot, wzJoinOpen };
+  // Wgrane wykroje jako przykłady dla analizatora: sama budowa (elementy, krawędzie, nacinki, fałdy, zaszewki), bez nazw i bez geometrii.
+  function wzHint() {
+    if (!wzOn() || !WZ.list.length) return [];
+    const TYP = { spodnica: 'spódnica', sukienka: 'sukienka', gora: 'góra' }, TRYB = { zlozenie: 'ze złożenia', para: 'w lustrzanej parze' }, uq = (a) => a.filter((x, i) => x && a.indexOf(x) === i), out = [];
+    for (const k of WZ.list.slice(0, 8)) {
+      const els = (k.el || []).map((e) => { const kr = uq((e.kraw || []).map((c) => c.lab || (c.typ === 'zlozenie' ? 'złożenie' : ''))), nac = uq((e.nac || []).map((n) => n.opis)), dart = (e.linie || []).filter((l) => l.s === 'dart').length, fl = (e.faldy || []).length;
+        return e.id + ' ×' + (e.ile || 1) + (TRYB[e.tryb] ? ' ' + TRYB[e.tryb] : '') + (kr.length ? ', krawędzie: ' + kr.join(', ') : '') + (nac.length ? ', nacinki: ' + nac.join(', ') : '') + (dart ? ', zaszewki: ' + dart : '') + (fl ? ', fałdy: ' + fl : ''); });
+      const z = k.zapas || {};
+      out.push((out.length + 1) + ') ' + (TYP[k.typ] || 'ubranie') + (k.tkanina ? ', ' + k.tkanina : '') + (k.cechy ? '. ' + String(k.cechy).slice(0, 260) : '.') + ' Rozmiar dobiera się po: ' + (k.klucz || 'brak danych') + (isFinite(k.luz) ? ', luz ' + k.luz + ' cm' : '') + '. Zapasy ' + (z.wliczony ? 'wliczone' : 'niewliczone') + (isFinite(z.szew) ? ': szwy ' + z.szew + ' cm, dół ' + z.dol + ' cm' : '') + '. Elementy: ' + els.join('; ') + '.');
+    }
+    let tx = out.join('\n'); if (tx.length > 3600) tx = tx.slice(0, 3600);
+    return ['Wykroje, które użytkowniczka ma już sprawdzone w swojej bazie. To przykłady budowy, nie opis tego arkusza: korzystaj z nich, gdy rozpoznajesz role elementów, krawędzie do zszycia, znaczenie nacinków, fałdy i zaszewki, bo te same rozwiązania powtarzają się w wielu ubraniach. Niczego z nich nie przepisuj, jeśli arkusz i instrukcja tego nie potwierdzają.\n' + tx];
+  }
+  if (TEST) window['__wz'] = { WZ, wzAdd, wzOpen, wzBoot, wzJoinOpen, wzHint };
   setTimeout(wzBoot, 0);
   // ---------- paleta poleceń (⌘K) ----------
   const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l');

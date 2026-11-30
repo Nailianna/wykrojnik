@@ -171,5 +171,18 @@
   if ($('wzFile')) $('wzFile').addEventListener('change', () => { // plik bazy trafia do Twoich wykrojów, arkusz wykroju (PDF, JPG, PNG) do analizy
     const all = Array.from($('wzFile').files || []), isJ = (f) => /\.json$/i.test(f.name) || f.type === 'application/json', js = all.filter(isJ), rest = all.filter((f) => !isJ(f)); $('wzFile').value = '';
     for (const f of js) f.text().then(wzAdd); if (rest.length) { anOpen(); anAdd(rest); } });
-  if (TEST) window['__wz'] = { WZ, wzAdd, wzOpen, wzBoot, wzJoinOpen };
+  // Wgrane wykroje jako przykłady dla analizatora: sama budowa (elementy, krawędzie, nacinki, fałdy, zaszewki), bez nazw i bez geometrii.
+  function wzHint() {
+    if (!wzOn() || !WZ.list.length) return [];
+    const TYP = { spodnica: 'spódnica', sukienka: 'sukienka', gora: 'góra' }, TRYB = { zlozenie: 'ze złożenia', para: 'w lustrzanej parze' }, uq = (a) => a.filter((x, i) => x && a.indexOf(x) === i), out = [];
+    for (const k of WZ.list.slice(0, 8)) {
+      const els = (k.el || []).map((e) => { const kr = uq((e.kraw || []).map((c) => c.lab || (c.typ === 'zlozenie' ? 'złożenie' : ''))), nac = uq((e.nac || []).map((n) => n.opis)), dart = (e.linie || []).filter((l) => l.s === 'dart').length, fl = (e.faldy || []).length;
+        return e.id + ' ×' + (e.ile || 1) + (TRYB[e.tryb] ? ' ' + TRYB[e.tryb] : '') + (kr.length ? ', krawędzie: ' + kr.join(', ') : '') + (nac.length ? ', nacinki: ' + nac.join(', ') : '') + (dart ? ', zaszewki: ' + dart : '') + (fl ? ', fałdy: ' + fl : ''); });
+      const z = k.zapas || {};
+      out.push((out.length + 1) + ') ' + (TYP[k.typ] || 'ubranie') + (k.tkanina ? ', ' + k.tkanina : '') + (k.cechy ? '. ' + String(k.cechy).slice(0, 260) : '.') + ' Rozmiar dobiera się po: ' + (k.klucz || 'brak danych') + (isFinite(k.luz) ? ', luz ' + k.luz + ' cm' : '') + '. Zapasy ' + (z.wliczony ? 'wliczone' : 'niewliczone') + (isFinite(z.szew) ? ': szwy ' + z.szew + ' cm, dół ' + z.dol + ' cm' : '') + '. Elementy: ' + els.join('; ') + '.');
+    }
+    let tx = out.join('\n'); if (tx.length > 3600) tx = tx.slice(0, 3600);
+    return ['Wykroje, które użytkowniczka ma już sprawdzone w swojej bazie. To przykłady budowy, nie opis tego arkusza: korzystaj z nich, gdy rozpoznajesz role elementów, krawędzie do zszycia, znaczenie nacinków, fałdy i zaszewki, bo te same rozwiązania powtarzają się w wielu ubraniach. Niczego z nich nie przepisuj, jeśli arkusz i instrukcja tego nie potwierdzają.\n' + tx];
+  }
+  if (TEST) window['__wz'] = { WZ, wzAdd, wzOpen, wzBoot, wzJoinOpen, wzHint };
   setTimeout(wzBoot, 0);
