@@ -84,8 +84,10 @@
     PF.forEach((k) => { $('p_' + k).value = state.p[k]; syncSl(k); });
     fillAdv();
     $('delP').hidden = !!cur().std; $('delP').textContent = 'Usuń';
+    const lk = LOCK[state.style]; if (lk) Object.assign(state.p, lk.set); // wariant odebrany przez Martę: inne ustawienia nie wchodzą nawet z inspiracji
     const fl = state.style === 'pusty' ? {} : flags();
     document.querySelectorAll('[data-if]').forEach((el) => (el.hidden = !fl[el.dataset.if]));
+    for (const k in LOCK) for (const q of LOCK[k].hide) document.querySelectorAll(q).forEach((e) => { const box = e.closest('label.f') || e; if (lk && lk.hide.includes(q)) box.hidden = true; else if (!box.dataset.if) box.hidden = false; });
     $('dolSec').textContent = state.style.indexOf('to_') === 0 ? 'Długość' : 'Dół'; $('dopEmpty').hidden = state.style !== 'pusty'; $('szwyBox').hidden = state.style === 'pusty' || state.style === 'import';
     if (state.print === 'wlasny' && !customImg && !state.printImg) state.print = 'gladka';
     fillFabricPanel(); fillProj(); wishFill(); inspHist(); impFill();
@@ -104,6 +106,7 @@
       const cur = ryb ? String(state.p.ff === 0.5 || state.p.ff === 2 ? state.p.ff : 1) : emp || pri ? (dk === 'kolo2' ? '2' : dk === 'kolo' ? '1' : dk === 'polkole' ? '0.5' : emp ? 't' : 'p') : s === 'su_zakl' ? 'z' : s === 'su_2kola' ? '2' : s === 'su_kolo' ? '1' : s === 'su_polkole' ? '0.5' : s === 'su_trapez' ? 't' : 'p';
       $('dolK').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.f === cur));
       $('dolZ').hidden = ryb || emp || pri; $('dolP').hidden = ryb || emp; $('dolT').hidden = ryb || pri; $('dolP').textContent = pri ? 'Z paneli' : 'Prosty'; $('dolH').textContent = ryb ? 'Krój falbany' : 'Krój dołu';
+      { const DOL = { p: 'su_dopasowana', t: 'su_trapez', '0.5': 'su_polkole', '1': 'su_kolo', '2': 'su_2kola', z: 'su_zakl' }; $('dolK').querySelectorAll('button').forEach((b) => { const off = ODC.includes(s) && !BASE.includes(DOL[b.dataset.f]); if (off) b.hidden = true; else if (!b.id) b.hidden = false; }); } // dół, którego Marta nie odebrała, nie jest do wyboru
     }
     impFill(); // na końcu: wykrój z pliku chowa galerie fasonów, które blok wyżej właśnie pokazał
     document.querySelectorAll('[data-pb]').forEach((c) => (c.checked = !!state.p[c.dataset.pb]));

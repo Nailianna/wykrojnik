@@ -1,7 +1,7 @@
 /* Wykrojnik: interfejs */
 (function () {
   'use strict';
-  const BUILD = { v: '0.117.0', n: 147, date: '2026-11-30' };
+  const BUILD = { v: '0.118.0', n: 148, date: '2026-11-30' };
   const DIAG = { err: '', sim: 0 }; window.addEventListener('error', (e) => { DIAG.err = String((e && e.message) || e).slice(0, 200) + (e && e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno : ''); });
   /* warstwa samych opisów i oznaczeń bywa w pliku obok warstw rozmiarów: nie jest rozmiarem i nie można jej wybrać */
   const realSizes = (zs) => (zs || []).filter((z) => !/indicat|instruc|annot|notes?\b|guide|oznacz|wskaz/i.test(z));
@@ -13,8 +13,12 @@
   const CALICO = '#e4dccb'; /* wykrój z pliku bez wskazanego koloru pokazuję w kolorze surówki, a nie w kolorze ostatniego projektu */
   let wzFit = ''; /* co dopasowałam w wykroju z bazy przy ostatnim przeliczeniu */ // wersja: główna.funkcje.poprawki; build rośnie przy każdej publikacji
   // katalog ograniczony do sprawdzonych fasonów podstawowych; kolejne wracają pojedynczo, po przejściu audytu
-  const BASE = ['sk_prosta', 'sk_olowkowa', 'sk_kolo', 'to_ramiaczka', 'to_tshirt_k', 'to_tshirt'];
+  const BASE = ['sk_prosta', 'sk_olowkowa', 'sk_kolo', 'su_2kola', 'to_ramiaczka', 'to_tshirt_k', 'to_tshirt'];
   window.Wykroj.STYLES.splice(0, window.Wykroj.STYLES.length, ...window.Wykroj.STYLES.filter((x) => BASE.includes(x.id)));
+  // fason odebrany tylko w jednym wariancie: silnik umie więcej, ale pozostałe opcje czekają na odbiór Marty
+  // su_2kola: sukienka odcinana w talii, dół z dwóch kół, góra jak top na cienkich ramiączkach (bez ramion, bez paska w talii)
+  const LOCK = { su_2kola: { set: { gora: 'bez', pasT: 0 }, hide: ['#fOpts [data-g=ramiona]', '#p_pasT'] } };
+  { const st = window.Wykroj.STYLES.find((x) => x.id === 'su_2kola'); if (st) st.preset = { gora: 'bez', bk: 'prosta', bh: 8, ram: 'cienkie', ramW: 1, pasT: 0, luzG: 0 }; } // luz w biuście 0 jak po kliknięciu „Bez ramiączek”
   const W = window.Wykroj, $ = /** @type {(id: string) => any} */ ((id) => document.getElementById(id));
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const mkEl = /** @type {(tag: string) => any} */ ((tag) => document.createElement(tag));

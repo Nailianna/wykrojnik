@@ -1,7 +1,7 @@
 /* Wykrojnik: interfejs */
 (function () {
   'use strict';
-  const BUILD = { v: '0.117.0', n: 147, date: '2026-11-30' };
+  const BUILD = { v: '0.118.0', n: 148, date: '2026-11-30' };
   const DIAG = { err: '', sim: 0 }; window.addEventListener('error', (e) => { DIAG.err = String((e && e.message) || e).slice(0, 200) + (e && e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno : ''); });
   /* warstwa samych opisów i oznaczeń bywa w pliku obok warstw rozmiarów: nie jest rozmiarem i nie można jej wybrać */
   const realSizes = (zs) => (zs || []).filter((z) => !/indicat|instruc|annot|notes?\b|guide|oznacz|wskaz/i.test(z));
@@ -13,8 +13,12 @@
   const CALICO = '#e4dccb'; /* wykrój z pliku bez wskazanego koloru pokazuję w kolorze surówki, a nie w kolorze ostatniego projektu */
   let wzFit = ''; /* co dopasowałam w wykroju z bazy przy ostatnim przeliczeniu */ // wersja: główna.funkcje.poprawki; build rośnie przy każdej publikacji
   // katalog ograniczony do sprawdzonych fasonów podstawowych; kolejne wracają pojedynczo, po przejściu audytu
-  const BASE = ['sk_prosta', 'sk_olowkowa', 'sk_kolo', 'to_ramiaczka', 'to_tshirt_k', 'to_tshirt'];
+  const BASE = ['sk_prosta', 'sk_olowkowa', 'sk_kolo', 'su_2kola', 'to_ramiaczka', 'to_tshirt_k', 'to_tshirt'];
   window.Wykroj.STYLES.splice(0, window.Wykroj.STYLES.length, ...window.Wykroj.STYLES.filter((x) => BASE.includes(x.id)));
+  // fason odebrany tylko w jednym wariancie: silnik umie więcej, ale pozostałe opcje czekają na odbiór Marty
+  // su_2kola: sukienka odcinana w talii, dół z dwóch kół, góra jak top na cienkich ramiączkach (bez ramion, bez paska w talii)
+  const LOCK = { su_2kola: { set: { gora: 'bez', pasT: 0 }, hide: ['#fOpts [data-g=ramiona]', '#p_pasT'] } };
+  { const st = window.Wykroj.STYLES.find((x) => x.id === 'su_2kola'); if (st) st.preset = { gora: 'bez', bk: 'prosta', bh: 8, ram: 'cienkie', ramW: 1, pasT: 0, luzG: 0 }; } // luz w biuście 0 jak po kliknięciu „Bez ramiączek”
   const W = window.Wykroj, $ = /** @type {(id: string) => any} */ ((id) => document.getElementById(id));
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const mkEl = /** @type {(tag: string) => any} */ ((tag) => document.createElement(tag));
@@ -211,8 +215,10 @@
     PF.forEach((k) => { $('p_' + k).value = state.p[k]; syncSl(k); });
     fillAdv();
     $('delP').hidden = !!cur().std; $('delP').textContent = 'Usuń';
+    const lk = LOCK[state.style]; if (lk) Object.assign(state.p, lk.set); // wariant odebrany przez Martę: inne ustawienia nie wchodzą nawet z inspiracji
     const fl = state.style === 'pusty' ? {} : flags();
     document.querySelectorAll('[data-if]').forEach((el) => (el.hidden = !fl[el.dataset.if]));
+    for (const k in LOCK) for (const q of LOCK[k].hide) document.querySelectorAll(q).forEach((e) => { const box = e.closest('label.f') || e; if (lk && lk.hide.includes(q)) box.hidden = true; else if (!box.dataset.if) box.hidden = false; });
     $('dolSec').textContent = state.style.indexOf('to_') === 0 ? 'Długość' : 'Dół'; $('dopEmpty').hidden = state.style !== 'pusty'; $('szwyBox').hidden = state.style === 'pusty' || state.style === 'import';
     if (state.print === 'wlasny' && !customImg && !state.printImg) state.print = 'gladka';
     fillFabricPanel(); fillProj(); wishFill(); inspHist(); impFill();
@@ -231,6 +237,7 @@
       const cur = ryb ? String(state.p.ff === 0.5 || state.p.ff === 2 ? state.p.ff : 1) : emp || pri ? (dk === 'kolo2' ? '2' : dk === 'kolo' ? '1' : dk === 'polkole' ? '0.5' : emp ? 't' : 'p') : s === 'su_zakl' ? 'z' : s === 'su_2kola' ? '2' : s === 'su_kolo' ? '1' : s === 'su_polkole' ? '0.5' : s === 'su_trapez' ? 't' : 'p';
       $('dolK').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.f === cur));
       $('dolZ').hidden = ryb || emp || pri; $('dolP').hidden = ryb || emp; $('dolT').hidden = ryb || pri; $('dolP').textContent = pri ? 'Z paneli' : 'Prosty'; $('dolH').textContent = ryb ? 'Krój falbany' : 'Krój dołu';
+      { const DOL = { p: 'su_dopasowana', t: 'su_trapez', '0.5': 'su_polkole', '1': 'su_kolo', '2': 'su_2kola', z: 'su_zakl' }; $('dolK').querySelectorAll('button').forEach((b) => { const off = ODC.includes(s) && !BASE.includes(DOL[b.dataset.f]); if (off) b.hidden = true; else if (!b.id) b.hidden = false; }); } // dół, którego Marta nie odebrała, nie jest do wyboru
     }
     impFill(); // na końcu: wykrój z pliku chowa galerie fasonów, które blok wyżej właśnie pokazał
     document.querySelectorAll('[data-pb]').forEach((c) => (c.checked = !!state.p[c.dataset.pb]));
@@ -390,8 +397,10 @@
     const boxes = { 'Spódnice': $('galSk'), 'Sukienki': $('galSu'), 'Gorsety': $('galGo'), 'Topy': $('galGo') };
     for (const k in boxes) boxes[k].textContent = '';
     W.STYLES.forEach((st, i) => {
-      if (st.id === 'su_kolo' || st.id === 'su_2kola' || st.id === 'su_zakl') return; // jedna kafelka „Odcinana w talii”, rodzaj koła wybiera się niżej
-      const odc = st.id === 'su_polkole', b = document.createElement('button'); b.setAttribute('aria-pressed', odc ? ODC.includes(state.style) : st.id === state.style);
+      // jedna kafelka „Odcinana w talii” dla pierwszego odebranego dołu z tej rodziny, rodzaj dołu wybiera się niżej
+      const odcId = (W.STYLES.find((x) => ODC.includes(x.id)) || {}).id;
+      if (ODC.includes(st.id) && st.id !== odcId) return;
+      const odc = st.id === odcId, b = document.createElement('button'); b.setAttribute('aria-pressed', odc ? ODC.includes(state.style) : st.id === state.style);
       let svg = '';
       try {
         const d = W.draft(cur(), Object.assign({}, state.p, { flare: st.flare || 0, dl: st.dl ? 95 : 58, kn: 55, gf: 9, fac: 'brak', kol: 'brak', layers: null, extras: [] }, st.preset ? Object.assign({ dl: st.dl || 58 }, st.preset) : { bok: 0 }), st.id), lay = W.layout(d.pieces, 3);
@@ -609,16 +618,40 @@
   // ---------- druk: wybór elementów, papier, zużycie tkaniny, dodatki ----------
   // elementy bez przypisanej warstwy (pasek, szarfy i inne dodatki) należą do wierzchu: inaczej znikały z metrażu i z listy krojenia
   function lyFix(d) { if (!d.layers || d.layers.fixed) return; d.layers.fixed = true; const top = W.ROLES.wierzch, c = d.layers.cut.find((x) => x.name === top); for (const pc of d.pieces) if (!d.layers.notes[pc.id]) { d.layers.notes[pc.id] = [top.toLowerCase()]; if (c) c.items.push(pc.name.charAt(0) + pc.name.slice(1).toLowerCase() + ': ' + (pc.cut || 'według opisu')); }  if (c && d.info && d.info.cut) for (const r of d.info.cut) if (!d.pieces.some((pc) => pc.name.toLowerCase() === String(r[0]).toLowerCase())) c.items.push(r[0] + ': ' + r[1]); }
-  function fabricRows(d) {
+  const pcName = (n) => n.charAt(0) + n.slice(1).toLowerCase();
+  // elementy, które nie mieszczą się na wybranej beli albo mieszczą się z zapasem poniżej 3 cm: mówię wprost, który i o ile
+  const FIT_MIN = 3;
+  function fitWarnings(pcs, width) {
+    const f = W.widthFit(pcs, width), out = [], cm = (v) => f1(Math.abs(v)) + ' cm', q = (n) => '„' + pcName(n) + '”';
+    if (!f.fits) { for (const x of f.parts) if (x.margin < -0.01) out.push('Element ' + q(x.name) + ' nie mieści się na beli ' + width + ' cm nawet na tkaninie rozłożonej płasko. Brakuje ' + cm(x.margin) + ', więc weź szerszą tkaninę albo podziel element dodatkowym szwem.'); return out; }
+    for (const x of f.foldShort) out.push('Element ' + q(x.name) + ' nie mieści się na tkaninie ' + width + ' cm złożonej na pół, brakuje ' + cm(x.margin) + '. Dlatego metraż liczę dla tkaniny rozłożonej płasko.');
+    const where = f.folded ? 'na tkaninie ' + width + ' cm złożonej na pół' : 'na beli ' + width + ' cm';
+    for (const x of f.parts) if (x.margin >= -0.01 && x.margin < FIT_MIN) out.push('Element ' + q(x.name) + ' mieści się ' + where + ' z zapasem tylko ' + cm(x.margin) + '. Zostaw miejsce na brzeg beli i sprawdź szerokość tkaniny przed zakupem.');
+    return out;
+  }
+  function fabricRows(d, warn) {
     lyFix(d);
     const rows = [], m = (v) => (Math.ceil(v / 10) / 10).toFixed(1).replace('.', ',') + ' m';
     const one = (label, pcs) => {
-      if (!pcs.length) return; const u = W.usage(pcs, state.fabW);
+      if (!pcs.length) return; const u = W.usage(pcs, state.fabW); if (warn) warn.push(...fitWarnings(pcs, state.fabW));
       rows.push([label, u.len == null ? 'elementy szersze niż bela' : 'około ' + m(u.len), u.len == null ? 'trzeba sztukować albo wziąć szerszą tkaninę' : u.folded ? 'tkanina złożona na pół' : 'tkanina rozłożona płasko']);
     };
     if (d.layers) for (const L of state.layers) { const rn = W.ROLES[L.role].toLowerCase(); if (L.role === 'halka') continue; one(W.ROLES[L.role], d.pieces.filter((pc) => (d.layers.notes[pc.id] || []).includes(rn))); }
     else one('Tkanina wierzchnia', d.pieces);
     return rows;
+  }
+  // zapas dołu z geometrii części: ten sam opis trafia na okładkę PDF i do panelu Krojenie
+  function hemCover(d, want) {
+    const gr = W.hemAllowance(d.pieces);
+    if (!gr.length) return f1(want);
+    if (gr.length === 1) return f1(gr[0].sa);
+    return gr.map((g) => f1(g.sa) + ' (' + g.names.map((n) => n.toLowerCase()).join(', ') + ')').join(', ');
+  }
+  function hemNote(d, want) {
+    return W.hemAllowance(d.pieces).filter((g) => Math.abs(g.sa - want) > 0.05).map((g) => {
+      const many = g.names.length > 1, list = g.names.map((n) => '„' + pcName(n) + '”');
+      return (many ? 'Elementy ' + list.slice(0, -1).join(', ') + ' i ' + list[list.length - 1] + ' mają' : 'Element ' + list[0] + ' ma') + ' na wykroju zapas dołu ' + f1(g.sa) + ' cm, a nie ' + f1(want) + ' cm. Tyle podwiń przy szyciu.';
+    }).join(' ');
   }
   function renderPrint(mo) {
     const d = mo.d, box = $('selList'); box.textContent = '';
@@ -629,7 +662,9 @@
       l.append(c, pc.name.charAt(0) + pc.name.slice(1).toLowerCase(), sm); box.appendChild(l);
     }
     const dl2 = (id, rows) => { const el = $(id); el.textContent = ''; for (const r of rows) { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = r[0]; b.textContent = r[1]; if (r[2]) { const s2 = document.createElement('small'); s2.textContent = r[2]; b.appendChild(s2); } el.append(a, b); } };
-    dl2('usage', fabricRows(d)); dl2('notions', d.notions || []);
+    const fw = []; dl2('usage', fabricRows(d, fw)); dl2('notions', d.notions || []);
+    $('fabWarn').textContent = fw.join(' '); $('fabWarn').hidden = !fw.length;
+    { const t = hemNote(d, state.p.saDol); $('saDolNote').textContent = t; $('saDolNote').hidden = !t; }
   }
   $('paper').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { state.paper = b.dataset.pp; fillForm(); persist(); draw(true); }));
   $('fabW').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { state.fabW = +b.dataset.fw; fillForm(); persist(); draw(); }));
@@ -1847,7 +1882,7 @@
     } else {
     rows.push(['Długość od talii', f1(p.dl) + ' cm']);
     rows.push(['Luz', (fl.dress ? 'biust ' + f1(p.luzG) + ', ' : '') + 'talia ' + f1(p.luzT) + (fl.hip ? ', biodra ' + f1(p.luzB) : '') + ' cm']);
-    rows.push(['Zapasy na szwy', 'szwy ' + f1(p.saSzew) + ', talia i wykończenia ' + f1(p.saTalia) + ', dół ' + f1(p.saDol) + ' cm']);
+    rows.push(['Zapasy na szwy', 'szwy ' + f1(p.saSzew) + ', talia i wykończenia ' + f1(p.saTalia) + ', dół ' + hemCover(d, p.saDol) + ' cm']);
     }
     if (part) rows.unshift(['Dodruk', 'ten plik zawiera tylko: ' + inFile.join(', ') + '. Pozostałe elementy są w pełnym wydruku projektu.']);
     rows.push([part ? 'Cały projekt, do wycięcia' : 'Do wycięcia', d.info.cut.map((c) => c[0].toLowerCase() + ' ' + c[1]).join('; ')]);
@@ -3375,7 +3410,7 @@
     add(state.theme === 'dark' ? 'Jasny motyw' : 'Ciemny motyw', 'Widok', () => $('theme').click());
     add(state.figure ? 'Schowaj sylwetkę' : 'Pokaż sylwetkę', 'Widok', () => { if (state.view !== '3d') setView('3d'); $('tFig').click(); });
     add(state.card ? 'Schowaj kontrolę wymiarów' : 'Pokaż kontrolę wymiarów', 'Widok', () => (state.card ? $('cardX') : $('cardBtn')).click());
-    if (flags().dress) add(state.p.gora === 'bez' ? 'Góra z ramionami' : 'Góra bez ramiączek', 'Fason', () => $('gora').querySelector(state.p.gora === 'bez' ? '[data-g=ramiona]' : '[data-g=bez]').click());
+    if (flags().dress && !LOCK[state.style]) add(state.p.gora === 'bez' ? 'Góra z ramionami' : 'Góra bez ramiączek', 'Fason', () => $('gora').querySelector(state.p.gora === 'bez' ? '[data-g=ramiona]' : '[data-g=bez]').click());
     if (flags().straps) for (const [k, t] of [['stojka', 'Kołnierz: stójka'], ['bebe', 'Kołnierz: bebe'], ['brak', 'Bez kołnierza']]) if ((state.p.kol || 'brak') !== k) add(t, 'Fason', () => { goPanel('wymiary'); $('kol').querySelector('[data-k=' + k + ']').click(); $('kol').scrollIntoView({ block: 'center' }); });
     for (const st of W.STYLES) add(GRP[st.group] + st.name.toLowerCase(), 'Fason', () => pickStyle(st));
     for (const pr of state.projects) if (pr.id !== state.proj) add(pr.name || 'Bez nazwy', 'Projekt', () => openProj(pr.id));

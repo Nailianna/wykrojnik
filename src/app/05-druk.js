@@ -1,16 +1,40 @@
   // ---------- druk: wybór elementów, papier, zużycie tkaniny, dodatki ----------
   // elementy bez przypisanej warstwy (pasek, szarfy i inne dodatki) należą do wierzchu: inaczej znikały z metrażu i z listy krojenia
   function lyFix(d) { if (!d.layers || d.layers.fixed) return; d.layers.fixed = true; const top = W.ROLES.wierzch, c = d.layers.cut.find((x) => x.name === top); for (const pc of d.pieces) if (!d.layers.notes[pc.id]) { d.layers.notes[pc.id] = [top.toLowerCase()]; if (c) c.items.push(pc.name.charAt(0) + pc.name.slice(1).toLowerCase() + ': ' + (pc.cut || 'według opisu')); }  if (c && d.info && d.info.cut) for (const r of d.info.cut) if (!d.pieces.some((pc) => pc.name.toLowerCase() === String(r[0]).toLowerCase())) c.items.push(r[0] + ': ' + r[1]); }
-  function fabricRows(d) {
+  const pcName = (n) => n.charAt(0) + n.slice(1).toLowerCase();
+  // elementy, które nie mieszczą się na wybranej beli albo mieszczą się z zapasem poniżej 3 cm: mówię wprost, który i o ile
+  const FIT_MIN = 3;
+  function fitWarnings(pcs, width) {
+    const f = W.widthFit(pcs, width), out = [], cm = (v) => f1(Math.abs(v)) + ' cm', q = (n) => '„' + pcName(n) + '”';
+    if (!f.fits) { for (const x of f.parts) if (x.margin < -0.01) out.push('Element ' + q(x.name) + ' nie mieści się na beli ' + width + ' cm nawet na tkaninie rozłożonej płasko. Brakuje ' + cm(x.margin) + ', więc weź szerszą tkaninę albo podziel element dodatkowym szwem.'); return out; }
+    for (const x of f.foldShort) out.push('Element ' + q(x.name) + ' nie mieści się na tkaninie ' + width + ' cm złożonej na pół, brakuje ' + cm(x.margin) + '. Dlatego metraż liczę dla tkaniny rozłożonej płasko.');
+    const where = f.folded ? 'na tkaninie ' + width + ' cm złożonej na pół' : 'na beli ' + width + ' cm';
+    for (const x of f.parts) if (x.margin >= -0.01 && x.margin < FIT_MIN) out.push('Element ' + q(x.name) + ' mieści się ' + where + ' z zapasem tylko ' + cm(x.margin) + '. Zostaw miejsce na brzeg beli i sprawdź szerokość tkaniny przed zakupem.');
+    return out;
+  }
+  function fabricRows(d, warn) {
     lyFix(d);
     const rows = [], m = (v) => (Math.ceil(v / 10) / 10).toFixed(1).replace('.', ',') + ' m';
     const one = (label, pcs) => {
-      if (!pcs.length) return; const u = W.usage(pcs, state.fabW);
+      if (!pcs.length) return; const u = W.usage(pcs, state.fabW); if (warn) warn.push(...fitWarnings(pcs, state.fabW));
       rows.push([label, u.len == null ? 'elementy szersze niż bela' : 'około ' + m(u.len), u.len == null ? 'trzeba sztukować albo wziąć szerszą tkaninę' : u.folded ? 'tkanina złożona na pół' : 'tkanina rozłożona płasko']);
     };
     if (d.layers) for (const L of state.layers) { const rn = W.ROLES[L.role].toLowerCase(); if (L.role === 'halka') continue; one(W.ROLES[L.role], d.pieces.filter((pc) => (d.layers.notes[pc.id] || []).includes(rn))); }
     else one('Tkanina wierzchnia', d.pieces);
     return rows;
+  }
+  // zapas dołu z geometrii części: ten sam opis trafia na okładkę PDF i do panelu Krojenie
+  function hemCover(d, want) {
+    const gr = W.hemAllowance(d.pieces);
+    if (!gr.length) return f1(want);
+    if (gr.length === 1) return f1(gr[0].sa);
+    return gr.map((g) => f1(g.sa) + ' (' + g.names.map((n) => n.toLowerCase()).join(', ') + ')').join(', ');
+  }
+  function hemNote(d, want) {
+    return W.hemAllowance(d.pieces).filter((g) => Math.abs(g.sa - want) > 0.05).map((g) => {
+      const many = g.names.length > 1, list = g.names.map((n) => '„' + pcName(n) + '”');
+      return (many ? 'Elementy ' + list.slice(0, -1).join(', ') + ' i ' + list[list.length - 1] + ' mają' : 'Element ' + list[0] + ' ma') + ' na wykroju zapas dołu ' + f1(g.sa) + ' cm, a nie ' + f1(want) + ' cm. Tyle podwiń przy szyciu.';
+    }).join(' ');
   }
   function renderPrint(mo) {
     const d = mo.d, box = $('selList'); box.textContent = '';
@@ -21,7 +45,9 @@
       l.append(c, pc.name.charAt(0) + pc.name.slice(1).toLowerCase(), sm); box.appendChild(l);
     }
     const dl2 = (id, rows) => { const el = $(id); el.textContent = ''; for (const r of rows) { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = r[0]; b.textContent = r[1]; if (r[2]) { const s2 = document.createElement('small'); s2.textContent = r[2]; b.appendChild(s2); } el.append(a, b); } };
-    dl2('usage', fabricRows(d)); dl2('notions', d.notions || []);
+    const fw = []; dl2('usage', fabricRows(d, fw)); dl2('notions', d.notions || []);
+    $('fabWarn').textContent = fw.join(' '); $('fabWarn').hidden = !fw.length;
+    { const t = hemNote(d, state.p.saDol); $('saDolNote').textContent = t; $('saDolNote').hidden = !t; }
   }
   $('paper').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { state.paper = b.dataset.pp; fillForm(); persist(); draw(true); }));
   $('fabW').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { state.fabW = +b.dataset.fw; fillForm(); persist(); draw(); }));

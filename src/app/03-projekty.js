@@ -87,8 +87,10 @@
     const boxes = { 'Spódnice': $('galSk'), 'Sukienki': $('galSu'), 'Gorsety': $('galGo'), 'Topy': $('galGo') };
     for (const k in boxes) boxes[k].textContent = '';
     W.STYLES.forEach((st, i) => {
-      if (st.id === 'su_kolo' || st.id === 'su_2kola' || st.id === 'su_zakl') return; // jedna kafelka „Odcinana w talii”, rodzaj koła wybiera się niżej
-      const odc = st.id === 'su_polkole', b = document.createElement('button'); b.setAttribute('aria-pressed', odc ? ODC.includes(state.style) : st.id === state.style);
+      // jedna kafelka „Odcinana w talii” dla pierwszego odebranego dołu z tej rodziny, rodzaj dołu wybiera się niżej
+      const odcId = (W.STYLES.find((x) => ODC.includes(x.id)) || {}).id;
+      if (ODC.includes(st.id) && st.id !== odcId) return;
+      const odc = st.id === odcId, b = document.createElement('button'); b.setAttribute('aria-pressed', odc ? ODC.includes(state.style) : st.id === state.style);
       let svg = '';
       try {
         const d = W.draft(cur(), Object.assign({}, state.p, { flare: st.flare || 0, dl: st.dl ? 95 : 58, kn: 55, gf: 9, fac: 'brak', kol: 'brak', layers: null, extras: [] }, st.preset ? Object.assign({ dl: st.dl || 58 }, st.preset) : { bok: 0 }), st.id), lay = W.layout(d.pieces, 3);

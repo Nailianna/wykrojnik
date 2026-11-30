@@ -492,6 +492,7 @@ p.anClash{margin:6px 0 8px 72px;max-width:560px}p.anClash[hidden]{display:none}
         <label class="f"><span>Boki, ramiona, środek tyłu</span><span class="num"><input id="p_saSzew" type="number" min="0" max="4" step="0.1"></span></label>
         <label class="f"><span>Talia, dekolt, pachy</span><span class="num"><input id="p_saTalia" type="number" min="0" max="4" step="0.1"></span></label>
         <label class="f" data-if="len"><span>Podwinięcie dołu</span><span class="num"><input id="p_saDol" type="number" min="0" max="10" step="0.5"></span></label>
+        <p class="note" id="saDolNote" hidden></p>
         <div data-if="straps">
           <h3>Odszycia dekoltu i pach</h3>
           <div class="seg" id="fac" style="margin-bottom:8px"><button data-v3="laczone">Łączone</button><button data-v3="osobne">Osobne</button><button data-v3="brak">Brak</button></div>
@@ -509,6 +510,7 @@ p.anClash{margin:6px 0 8px 72px;max-width:560px}p.anClash[hidden]{display:none}
         <h3>Ile tkaniny</h3>
         <div class="f2"><span>Szerokość beli</span><div class="seg" id="fabW"><button data-fw="110">110</button><button data-fw="140">140</button><button data-fw="150">150</button></div></div>
         <dl id="usage"></dl>
+        <p class="note" id="fabWarn" hidden></p>
         <h3>Pasmanteria</h3>
         <dl id="notions"></dl>
         <h3>Do wycięcia</h3>
@@ -526,7 +528,7 @@ p.anClash{margin:6px 0 8px 72px;max-width:560px}p.anClash[hidden]{display:none}
         <div id="inMoreBox" hidden><input id="inMore" maxlength="300" placeholder="Co poprawić? Na przykład: dekolt jest głębszy" style="margin-top:12px"><div class="row"><button id="inMoreGo">Popraw propozycję</button></div></div>
       </div>
       <div data-sec="fason">
-        <div class="seg" id="fTab"><button data-t="gory">Góry</button><button data-t="doly">Doły</button></div>
+        <div class="seg" id="fTab"><button data-t="gory">Góry</button><button data-t="doly">Doły</button><button data-t="suk">Sukienki</button></div>
         <div data-ft="gory"><div class="gal" id="galGo"></div></div>
         <div data-ft="doly"><div class="gal" id="galSk"></div></div>
         <div id="wzBox" hidden style="margin-top:18px"><h3>Twoje wykroje</h3><div class="gal" id="wzGal"></div><p class="note" id="wzNone">Tu pojawią się wykroje, które dodasz do swojej bazy.</p><div id="wzJoinBox" hidden style="margin-top:14px"><h3>Zrób z tej góry sukienkę</h3><p class="note">Wybierz dół z Twojej bazy. Odetnę górę w talii i połączę ją z dołem.</p><div id="wzJoinL" style="display:flex;flex-direction:column;gap:8px"></div></div>
