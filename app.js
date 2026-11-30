@@ -1,7 +1,7 @@
 /* Wykrojnik: interfejs */
 (function () {
   'use strict';
-  const BUILD = { v: '0.123.0', n: 154, date: '2026-11-30' };
+  const BUILD = { v: '0.123.1', n: 155, date: '2026-11-30' };
   const DIAG = { err: '', sim: 0 }; window.addEventListener('error', (e) => { DIAG.err = String((e && e.message) || e).slice(0, 200) + (e && e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno : ''); });
   /* warstwa samych opisów i oznaczeń bywa w pliku obok warstw rozmiarów: nie jest rozmiarem i nie można jej wybrać */
   const realSizes = (zs) => (zs || []).filter((z) => !/indicat|instruc|annot|notes?\b|guide|oznacz|wskaz/i.test(z));
@@ -4419,7 +4419,7 @@
     try { const b64 = await desktop.fs.readFile(file, 'base64'); blPut('data:image/png;base64,' + b64, key); }
     catch (e) { blStat(''); }
   }
-  function blPut(src, key) { if (key !== BL.want) return; const im = $('blImg'); im.onload = () => { if (key !== BL.want) return; const cs = g3.canvas.style; im.style.left = cs.left || '0'; im.style.top = '0'; im.style.width = cs.width || '100%'; im.style.height = '100%'; im.hidden = false; g3.canvas.style.opacity = '0'; BL.shown = key; blStat(''); seeFill(); }; im.src = src; }
+  function blPut(src, key) { if (key !== BL.want) return; const im = $('blImg'); im.onload = () => { if (key !== BL.want) return; im.style.left = im.style.top = im.style.width = im.style.height = ''; im.hidden = false; g3.canvas.style.opacity = '0'; BL.shown = key; blStat(''); seeFill(); }; im.src = src; }
   function blHide() { const im = $('blImg'); if (im && !im.hidden) { im.hidden = true; } if (g3 && g3.canvas) g3.canvas.style.opacity = ''; BL.shown = ''; seeFill(); }
   // wywoływane po każdym odświeżeniu podglądu: chowa gotowy obraz, gdy widok się zmienił, i zamawia nowy po sekundzie spokoju
   function blTouch() {

@@ -387,7 +387,7 @@ p.anClash{margin:6px 0 8px 72px;max-width:560px}p.anClash[hidden]{display:none}
 .fitn.low{background:color-mix(in srgb,var(--hot) 14%,var(--surface))}.fitn:empty{display:none}.fitn b{font-family:"Geist Mono","DM Mono",ui-monospace,monospace;font-weight:500}
 .num.nou::after{content:""}.num.nou input{padding-right:10px}
 #szwyBox[hidden]{display:none}
-#blImg{position:absolute;pointer-events:none;z-index:1;object-fit:fill}#blImg[hidden]{display:none}
+#blImg{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:1;object-fit:contain}#blImg[hidden]{display:none}
 #blS{position:static;padding:6px 12px;border-radius:11px;font-size:12px;color:var(--mute)}#blS:empty{display:none}
 #seeN{position:static;padding:6px 12px;border-radius:11px;font:inherit;font-size:12px;color:var(--mute);pointer-events:auto;cursor:pointer;min-height:0;width:auto}#seeN:hover{color:var(--ink,inherit)}#seeN::after{content:'';display:inline-block;width:6px;height:6px;margin:0 2px 2px 9px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);transition:transform .15s}#seeN[aria-expanded=true]::after{transform:rotate(-135deg);margin-bottom:-2px}#seeN[hidden],#seeBox[hidden],nav [hidden]{display:none}
 #seeBox{position:static;pointer-events:auto;padding:12px 14px;border-radius:14px;width:min(360px,80vw)}#seeBox .note{margin:0}#seeBox .note+.note{margin-top:8px}#seeBox .note[hidden]{display:none}#seeBox .row{margin-top:10px}
@@ -439,7 +439,7 @@ body[data-tab=wykroj] #rtChk,body[data-tab=kroj] #rtKroj{display:block}
 body[data-tab=kroj] #card{width:440px}
 #rtKroj #rtDruk{margin-top:28px;padding-top:16px;border-top:1px solid var(--line)}
 body[data-tab=prz] #cv{inset:0 auto 0 0;width:34%;border-right:1px solid var(--line)}
-body[data-tab=prz] #gl{left:34%;width:calc(66% - 372px)}
+body[data-tab=prz] :is(#gl,#blImg){left:34%;width:calc(66% - 372px)}
 body[data-tab=prz] #card{top:0;bottom:0;right:0;width:372px;border-radius:0;box-shadow:none;border-left:1px solid var(--line)}
 body[data-tab=prz] #mini{display:none}
 body[data-tab=prz] #chips{left:calc(34% + (66% - 372px) / 2)}
@@ -525,7 +525,7 @@ nav,header,footer,#appbar{backdrop-filter:none;-webkit-backdrop-filter:none;back
 body[data-tab=prz] .coltitle{display:block}
 #colT2d{left:20px}#colT3d{left:calc(34% + 20px)}
 body[data-tab=prz] #cv{top:50px;height:calc(100% - 50px)}
-body[data-tab=prz] #gl{top:50px;height:calc(100% - 50px)}
+body[data-tab=prz] :is(#gl,#blImg){top:50px;height:calc(100% - 50px)}
 body[data-tab=prz] #stage::after{content:"";position:absolute;left:34%;top:0;bottom:0;border-left:1px solid var(--line);pointer-events:none}
 #card .rsec{padding:18px 0 20px}
 #card .rsec+.rsec{border-top:1px solid var(--line)}
