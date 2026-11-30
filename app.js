@@ -1,7 +1,7 @@
 /* Wykrojnik: interfejs */
 (function () {
   'use strict';
-  const BUILD = { v: '0.113.0', n: 142, date: '2026-11-29' };
+  const BUILD = { v: '0.114.0', n: 144, date: '2026-11-30' };
   const DIAG = { err: '', sim: 0 }; window.addEventListener('error', (e) => { DIAG.err = String((e && e.message) || e).slice(0, 200) + (e && e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno : ''); });
   let wzFit = ''; /* co dopasowałam w wykroju z bazy przy ostatnim przeliczeniu */ // wersja: główna.funkcje.poprawki; build rośnie przy każdej publikacji
   // katalog ograniczony do sprawdzonych fasonów podstawowych; kolejne wracają pojedynczo, po przejściu audytu
@@ -119,7 +119,7 @@
 
   // ---------- formularz ----------
   const MF = ['og', 'ot', 'ob', 'wb', 'wzrost'], PF = ['rekL', 'tren', 'pasT', 'bok', 'kolW', 'rozp', 'ramW', 'gr', 'gh', 'gd', 'gg', 'bh', 'dl', 'kn', 'gf', 'facW', 'flare', 'nd', 'nw', 'nb', 'luzG', 'luzB', 'luzT', 'saSzew', 'saTalia', 'saDol', 'pasek'];
-  const ADVL = { os: 'Obwód szyi', Dt: 'Długość tyłu od 7. kręgu', Dts: 'Długość tyłu z ramienia', Dps: 'Długość przodu z ramienia', Wg: 'Wysokość biustu', Rg: 'Rozstaw biustu', Gp: 'Głębokość pachy', Sb: 'Szerokość barków', St: 'Szerokość tyłu', Sp: 'Szerokość przodu' };
+  const ADVL = { os: 'Obwód szyi', Dt: 'Długość tyłu od 7. kręgu', Dts: 'Od nasady szyi przy ramieniu do talii z tyłu', Dps: 'Od nasady szyi przy ramieniu przez biust do talii', Wg: 'Wysokość biustu', Rg: 'Rozstaw biustu', Gp: 'Głębokość pachy', Sb: 'Szerokość barków', St: 'Szerokość tyłu', Sp: 'Szerokość przodu' };
   (function buildStatic() {
     const NK = [['okragly', 'Okrągły', 'M4 8L13 4Q20 21 27 4L36 8'], ['v', 'V', 'M4 8L13 4L20 19L27 4L36 8'], ['karo', 'Karo', 'M4 8L13 4L14.5 16L25.5 16L27 4L36 8'],
       ['serce', 'Serce', 'M4 8L13 4C13 15 18 9 20 16C22 9 27 15 27 4L36 8'], ['lodka', 'Łódka', 'M4 8L8 5Q20 12 32 5L36 8']];
@@ -309,6 +309,7 @@
   }
   function loadSnap(sn) {
     const o = JSON.parse(JSON.stringify(sn)); o.p = Object.assign({}, DEF_P, o.p); if (!o.ref) o.ref = null;
+    if (o.style === 'import' && o.imp && o.imp.an && Array.isArray(o.imp.pieces)) o.imp.pieces = swMergeDartMarks(o.imp.pieces);
     Object.assign(state, o);
     if (state.style !== 'pusty' && !(state.style === 'import' && state.imp && state.imp.pieces) && !W.STYLES.some((x) => x.id === state.style)) state.style = 'sk_prosta';
     if (!state.profiles.some((x) => x.id === state.active)) state.active = state.profiles[0].id;
@@ -330,7 +331,7 @@
     if (!fr.getAttribute('src')) { const bz = busyOn('Otwieram Przymiarkę.'); fr.addEventListener('load', () => { busyOff(bz); setTimeout(fill, 300); }, { once: true }); fr.setAttribute('src', 'przymiarka.html'); } else fill();
   }
   $('przX').addEventListener('click', () => { $('przBox').hidden = true; });
-  $('impSize').addEventListener('change', () => { const data = impCache[state.proj]; if (!data) { impFill(); say('Wczytaj plik jeszcze raz, żeby zmienić rozmiar.'); return; } { const an = state.imp.an, z = $('impSize').value, rz = an && (an.rozm || []).find((x) => x.w === z); state.imp = Object.assign({}, state.imp, { size: z, pieces: anApply(window.PatImport.pick(data, z), an) }, an ? { an: Object.assign({}, an, { body: rz ? { n: rz.n, b: rz.b, t: rz.t, h: rz.h } : null }) } : {}); } state.sel = {}; persist(); draw(true); });
+  $('impSize').addEventListener('change', () => { const data = impCache[state.proj]; if (!data) { impFill(); say('Wczytaj plik jeszcze raz, żeby zmienić rozmiar.'); return; } { const an = state.imp.an, z = $('impSize').value, rz = an && (an.rozm || []).find((x) => x.w === z); state.imp = Object.assign({}, state.imp, { size: z, pieces: anApply(window.PatImport.pick(data, z), an) }, an ? { an: Object.assign({}, an, { body: rz ? { n: rz.n, b: rz.b, t: rz.t, h: rz.h, wz: rz.wz || null, dl: rz.dl || null } : null }) } : {}); } state.sel = {}; persist(); draw(true); });
   function newProj() { const sn = freshLook(snap()); sn.style = 'pusty'; sn.imp = null; sn.ref = null; sn.p = JSON.parse(JSON.stringify(DEF_P)); sn.layers = [{ role: 'wierzch' }]; sn.sel = {}; addProj('Nowy projekt', sn); }
   for (const [id, k] of [['lb', 'b'], ['ls', 's']]) for (const e of [$('i_' + id), $('is_' + id)]) e.addEventListener('input', () => {
     const v = parseFloat(String(e.value).replace(',', '.')); if (!isFinite(v) || !state.imp) return;
@@ -462,24 +463,24 @@
   function impDraft(imp, m) {
     if (imp && imp.wz) return wzDraft(imp, m); /* wykrój z bazy ma własną, pełną konstrukcję */
     const lr = /** @type {any} */ (null); // projekt z biblioteki: elementy przeliczone na bieżące wymiary modelki
-    const adjK = JSON.stringify((imp && imp.adj) || {}) + [m.og, m.ot, m.ob, m.wzrost].join(',') + (lr ? lr.key : ''), planAx = lr ? null : impAxes(imp, m); if (!impAdjC || impAdjC.imp !== imp || impAdjC.k !== adjK) impAdjC = { imp, k: adjK, r: impAdj(imp, planAx, m) };
+    const adjK = JSON.stringify((imp && imp.adj) || {}) + JSON.stringify([m.og, m.ot, m.ob, m.wzrost, m.wb, m.opx, m.adv]) + (lr ? lr.key : ''), planAx = lr ? null : impAxes(imp, m); if (!impAdjC || impAdjC.imp !== imp || impAdjC.k !== adjK) impAdjC = { imp, k: adjK, r: impAdj(imp, planAx, m) };
     const pcs = impAdjC.r.pieces, an = imp.an || null, sa = an && an.sa, bd = an && an.body;
     // opisy cięcia, zapas i wymiary ciała dla rozmiaru pochodzą z analizy arkusza
     const fit = bd && bd.b ? ' Rozmiar ' + bd.n + ' jest szyty na biust ' + f1(bd.b) + (bd.t ? ', talię ' + f1(bd.t) : '') + (bd.h ? ', biodra ' + f1(bd.h) : '') + ' cm; modelka ma ' + [m.og, m.ot, m.ob].map((v) => f1(v)).join(' / ') + '.' : '';
     const saT = !sa ? 'Linie i zapasy na szwy są takie jak w oryginale, Wykrojnik ich nie przelicza.' : (sa.inc ? 'Zapas na szwy jest wliczony w linie' + (sa.cm !== null ? ': ' + f1(sa.cm) + ' cm' : ', ale arkusz nie podaje, ile wynosi') : 'Linie nie zawierają zapasu na szwy' + (sa.cm !== null ? ', dodaj ' + f1(sa.cm) + ' cm' : '')) + (sa.ex && sa.ex.length ? ' (' + sa.ex.map((w) => w.gdzie + ': ' + f1(w.cm) + ' cm').join(', ') + ')' : '') + '.' + (an.skos ? ' Wykrój jest cięty ze skosu.' : '');
     // zszyte elementy do podglądu 3D: liczone raz na wykrój i modelkę
-    const sk = adjK + (imp.size || '') + '|' + pcs.length + '|' + (pcs[0] ? pcs[0].name + pcs[0].w : '') + '|' + [m.og, m.ot, m.ob, m.wzrost].join(',');
-    if (!impSewC || impSewC.k !== sk + (lr ? lr.key : '') || impSewC.imp !== imp) { let sw; if (lr && lr.sew) sw = lr.sew; else if (planAx) sw = { err: 'plan' }; else try { sw = impSew(Object.assign({}, imp, { pieces: pcs }), m); } catch (e) { sw = { err: 'Nie umiem jeszcze zszyć tego fasonu.' }; }
-      if ((sw.err || (TEST && window['__forcePlan'])) && an && an.szwy && an.szwy.length) { // kształt nie pasuje do znanych krojów: szyję według szwów wskazanych przez analizę
-        let pl = null; try { pl = impPlan(imp, m, impAdjC.r.fn); } catch (e) { pl = null; }
+    const sk = adjK + (imp.size || '') + '|' + pcs.length + '|' + (pcs[0] ? pcs[0].name + pcs[0].w : '') + '|' + JSON.stringify([m.og, m.ot, m.ob, m.wzrost, m.wb, m.opx, m.adv]);
+    if (!impSewC || impSewC.k !== sk + (lr ? lr.key : '') || impSewC.imp !== imp) { let sw; if (lr && lr.sew) sw = lr.sew; else if (impAdjC.r.circle || planAx) sw = { err: 'plan' }; else try { sw = impSew(Object.assign({}, imp, { pieces: pcs }), m); } catch (e) { sw = { err: 'Nie umiem jeszcze zszyć tego fasonu.' }; }
+      if ((sw.err || (TEST && window['__forcePlan'])) && an && ((an.szwy && an.szwy.length) || (an.syl && an.syl.dol === 'kolo'))) { // kształt nie pasuje do znanych krojów: szyję według szwów wskazanych przez analizę
+        let pl = impAdjC.r.circle; try { if (!pl) pl = impPlan(imp, m, impAdjC.r.fn, pcs); } catch (e) { pl = null; }
         if (pl && !pl.err && pl.dl > m.wzrost * 0.62 + 3) pl = { err: 'Zszycie według szwów z analizy dało ubranie dłuższe niż sylwetka (' + f1(pl.dl) + ' cm od talii), więc go nie pokazuję.' }; // bramka jakości: lepsza przybliżona bryła niż pognieciona tkanina na podłodze
         if (pl && !pl.err) sw = { partial: pl.partial, plan: pl.plan, used: pl.used, pieces: [], dl: pl.dl, hemC: pl.hemC, sleeve: null, gather: null, skip: pl.skip, strap: pl.strap ? { F: true, B: true, yMax: pl.plan.yMax } : null, byPlan: true };
         else if (pl && pl.err) sw = { err: (sw.err === 'plan' ? '' : sw.err + ' ') + pl.err }; else if (sw.err === 'plan') sw = { err: 'Po tej zmianie nie umiem zszyć wykroju według szwów z analizy.' };
       } impSewC = { k: sk + (lr ? lr.key : ''), imp, sw }; }
     const sw = impSewC.sw; let ap = null; if (!imp.lib && (sw.err || sw.partial)) { try { ap = impApprox(imp, m, pcs); }  /* konstrukcji z biblioteki nie przybliżam bryłą: zgadnięty kształt udawałby inny fason */ catch (e) { ap = null; } }
     const low = !sw.err && sw.partial && ap && ap.how === 'dol' ? ap : null; if (!sw.err) ap = null; // zszyta góra z przybliżonym dołem: bryła dołu z elementów, których nie udało się doszyć // elementów nie da się zszyć: podgląd pokaże przybliżoną bryłę zamiast odmowy
-    const sew3 = low ? ' Podgląd 3D pokazuje górę zszytą według szwów z analizy' + (sw.strap ? ', na ramiączkach' : '') + (sw.used && sw.used.length ? ' (' + sw.used.map((x) => x.toLowerCase()).join(', ') + ')' : '') + '. Dołu nie udało się doszyć, więc ma przybliżoną bryłę: długość od talii ' + low.dl + ' cm' + (low.floor ? ' (sięga podłogi)' : '') + ', obwód dołu ' + low.hemC + ' cm.' : ap ? ' Elementów nie udało się zszyć, więc podgląd 3D pokazuje przybliżoną bryłę' + (ap.syl ? ' opartą na ilustracji z instrukcji' : '') + ': długość od talii ' + ap.dl + ' cm, obwód dołu ' + ap.hemC + ' cm.' : !sw.err ? (sw.byPlan ? ' Podgląd 3D jest zszyty według szwów z analizy' + (sw.strap ? ', na ramiączkach' : '') : ' Podgląd 3D pokazuje przód' + (sw.strap ? (sw.strap.F && sw.strap.B ? ' i tył na ramiączkach' : ' i tył z górną krawędzią przytrzymaną na miejscu') : ', tył') + (sw.kim ? ' razem z rękawami' : sw.sleeve ? ' i rękawy' + (sw.gather ? ' zmarszczone do długości mankietu' : '') : '') + '') + (impSideG() ? '. Boki są marszczone, więc zebrałam korpus' + (impSideG().fin ? ' do długości gotowej ' + f1(impSideG().fin) + ' cm' : '') + '; samych fałdek podgląd nie rysuje' : '') + (sw.used && sw.used.length ? '. Zszyte elementy: ' + sw.used.map((x) => x.toLowerCase()).join(', ') : '') + (sw.skip.length ? '; bez elementów: ' + sw.skip.join(', ').toLowerCase() : '') + '.' : '';
-    return { pieces: pcs, sewn: sw.err ? null : { pieces: sw.pieces, plan: sw.plan || null }, sewErr: sw.err || '', info: { rows: [], darts: [], cut: pcs.map((q) => [q.name, q.cut ? q.cut.replace(/^wytnij /, '') : 'według oryginału']), warn: (imp.lib ? 'Konstrukcja z biblioteki przeliczona na wymiary modelki. ' : 'Wykrój wczytany z pliku, rozmiar ' + (imp.size || 'jedyny') + '. ') + saT + (imp.lib ? '' : fit) + sew3 },
+    const sew3 = low ? ' Podgląd 3D pokazuje górę zszytą według szwów z analizy' + (sw.strap ? ', na ramiączkach' : '') + (sw.used && sw.used.length ? ' (' + sw.used.map((x) => x.toLowerCase()).join(', ') + ')' : '') + '. Dołu nie udało się doszyć, więc ma przybliżoną bryłę: długość od talii ' + low.dl + ' cm' + (low.floor ? ' (sięga podłogi)' : '') + ', obwód dołu ' + low.hemC + ' cm.' : ap ? ' Elementów nie udało się zszyć, więc podgląd 3D pokazuje przybliżoną bryłę' + (ap.syl ? ' opartą na ilustracji z instrukcji' : '') + ': długość od talii ' + ap.dl + ' cm, obwód dołu ' + ap.hemC + ' cm.' : !sw.err ? (sw.byPlan ? (sw.plan && sw.plan.circle ? ' Podgląd 3D łączy korpus z marszczonym kołem według linii szycia wykroju' : ' Podgląd 3D jest zszyty według szwów z analizy') + (sw.strap ? ', na ramiączkach' : '') : ' Podgląd 3D pokazuje przód' + (sw.strap ? (sw.strap.F && sw.strap.B ? ' i tył na ramiączkach' : ' i tył z górną krawędzią przytrzymaną na miejscu') : ', tył') + (sw.kim ? ' razem z rękawami' : sw.sleeve ? ' i rękawy' + (sw.gather ? ' zmarszczone do długości mankietu' : '') : '') + '') + (impSideG() ? '. Boki są marszczone, więc zebrałam korpus' + (impSideG().fin ? ' do długości gotowej ' + f1(impSideG().fin) + ' cm' : '') + '; samych fałdek podgląd nie rysuje' : '') + (sw.used && sw.used.length ? '. Zszyte elementy: ' + sw.used.map((x) => x.toLowerCase()).join(', ') : '') + (sw.skip.length ? '; bez elementów: ' + sw.skip.join(', ').toLowerCase() : '') + '.' : '';
+    return { fit: impAdjC.r.fit || null, pieces: pcs, sewn: sw.err ? null : { pieces: sw.pieces, plan: sw.plan || null }, sewErr: sw.err || '', info: { rows: [], darts: [], cut: pcs.map((q) => [q.name, q.cut ? q.cut.replace(/^wytnij /, '') : 'według oryginału']), warn: (imp.lib ? 'Konstrukcja z biblioteki przeliczona na wymiary modelki. ' : 'Wykrój wczytany z pliku, rozmiar ' + (imp.size || 'jedyny') + '. ') + saT + (imp.lib ? '' : fit) + (impAdjC.r.fit ? ' ' + circleFitNote(impAdjC.r.fit) : '') + sew3 },
       approx: !!ap, sil: ap ? ap.sil : sw.err ? { top: 'import', lower: 'none', hemC: 0, a: W.full(m), neckGap: 99, lowerArm: 0 } : low ? { top: 'dress', lower: 'circle', imported: true, partial: true, impDl: low.dl, frac: Math.max(0.08, low.sil.frac || 0), hemC: low.hemC, pleat: false, a: W.full(m), neckGap: 99, lowerArm: 0, sleeve: null, kim: null, strap: sw.strap || null, gather: null, seams: { side: true } } : { top: 'dress', lower: 'straight', imported: true, impDl: sw.dl, frac: 0, hemC: sw.hemC, a: W.full(m), neckGap: 99, lowerArm: 0, sleeve: sw.sleeve, kim: sw.kim || null, strap: sw.strap || null, gather: sw.gather, seams: { side: true } }, title: (imp.name || 'Wykrój z pliku') + (imp.size ? ' · ' + imp.size : ''), notions: an && an.pasm ? an.pasm.map((x) => [x, '']) : [], bases: {}, imported: true };
   }
   // nowy projekt zaczyna od pustego manekina: fason wybiera się dopiero w panelu
@@ -487,7 +488,7 @@
   let impSewC = null, impAdjC = null, impAxC = null;
   // czy ubranie jest szyte według planu z analizy (kroju nie da się rozpoznać z kształtu) i które elementy zmieniają wtedy długość; liczone na oryginalnych elementach, raz na wykrój i modelkę
   function impAxes(imp, m) {
-    const k = [m.og, m.ot, m.ob, m.wzrost].join(','); if (impAxC && impAxC.pcs === imp.pieces && impAxC.an === imp.an && impAxC.k === k) return impAxC.ax;
+    const k = JSON.stringify([m.og, m.ot, m.ob, m.wzrost, m.wb, m.opx, m.adv]); if (impAxC && impAxC.pcs === imp.pieces && impAxC.an === imp.an && impAxC.k === k) return impAxC.ax;
     let ax = null; if (imp.an && imp.an.szwy && imp.an.szwy.length) { let g; try { g = TEST && window['__forcePlan'] ? { err: 1 } : impSew(Object.assign({}, imp, { adj: null }), m); } catch (e) { g = { err: 1 }; } if (g.err) { let pl = null; try { pl = impPlan(Object.assign({}, imp, { adj: null }), m); } catch (e) { pl = null; } if (pl && !pl.err && pl.lenAx.length) ax = pl.lenAx; } }
     impAxC = { pcs: imp.pieces, an: imp.an, k, ax }; return ax;
   }
@@ -507,7 +508,7 @@
   function impFill() {
     const on = state.style === 'import' && !!state.imp, box = $('impBox'), gal = on && !!state.imp.wz; // projekt z biblioteki zostawia galerię fasonów, żeby dało się przejść do innego
     box.hidden = !on || gal; if (!on) $('dopImp').hidden = true; $('fTab').hidden = on && !gal; document.querySelectorAll('[data-ft]').forEach((el) => { if (on && !gal) el.hidden = true; }); if (on) $('fOpts').hidden = true; if (!on) return;
-    const sel = $('impSize'); sel.textContent = ''; for (const z of state.imp.sizes || []) { const o = document.createElement('option'); o.value = z; o.textContent = z; sel.appendChild(o); } sel.value = state.imp.size || ''; sel.disabled = !(state.imp.sizes || []).length; $('impSizeRow').hidden = sel.disabled;
+    const sel = $('impSize'); sel.textContent = ''; for (const z of state.imp.sizes || []) { const o = document.createElement('option'); o.value = z; const row = state.imp.an && (state.imp.an.rozm || []).find(x=>x.w===z); o.textContent = row ? row.n : z; sel.appendChild(o); } sel.value = state.imp.size || ''; sel.disabled = !(state.imp.sizes || []).length; $('impSizeRow').hidden = sel.disabled;
     { const uw = (state.imp.an && state.imp.an.uw) || [], nb = $('impNotesB'); $('impNotes').hidden = !uw.length; nb.textContent = ''; for (const [k, title] of [['spr', 'Do sprawdzenia'], ['zapas', 'Zapasy na szwy'], ['druk', 'Druk'], ['material', 'Materiał']]) { const it = uw.filter((u) => u.k === k); if (!it.length) continue; const b = document.createElement('b'); b.textContent = title; nb.appendChild(b); it.forEach((u) => { const p = document.createElement('p'); p.textContent = u.t + (u.s ? ' (' + u.s + ')' : ''); nb.appendChild(p); }); } }
     $('impTitle').textContent = state.imp.lib ? 'Wykrój z bazy' : 'Wykrój z pliku';
     if (state.imp.lib) $('dopImp').hidden = true; else { // długość: suwaki działają, gdy wiem, który element jest przodem, tyłem i rękawem
@@ -515,6 +516,7 @@
       $('dopImp').hidden = false; $('impLbT').textContent = r.body && r.body.plan ? 'Dół dłuższy o' : 'Przód i tył dłuższe o'; $('impLenBox').hidden = !r.body && !r.sleeve; $('i_lb').closest('label').hidden = !r.body; $('impLsRow').hidden = !r.sleeve; set('lb', r.body, adj.b); set('ls', r.sleeve, adj.s);
       $('impLenN').textContent = (r.body && r.body.auto ? (r.body.auto < 0 ? 'Skróciłam' : 'Wydłużyłam') + ' przód i tył o ' + f1(Math.abs(r.body.auto)) + ' cm, bo modelka ma ' + f1(cur().wzrost) + ' cm wzrostu, a wykrój jest liczony na ' + f1(r.body.H0) + ' cm. Suwakiem dodasz do tego własną poprawkę. ' : '') + (!r.body && !r.sleeve ? (state.imp.an ? 'W tym wykroju nie umiem wskazać przodu, tyłu ani rękawa, więc długości tu nie zmienisz.' : 'Długość zmienisz po analizie wykroju, bo muszę wiedzieć, który element jest przodem, tyłem i rękawem.')
         : r.body && r.body.plan ? 'Wydłużam i skracam elementy sięgające dołu, w połowie ich długości, więc dół i jego szerokość zostają jak w oryginale. Elementy doszyte luzem popraw ręcznie.' : (r.body && r.body.loose ? 'W tym fasonie nie ma pachy, więc wydłużam i skracam w dolnej połowie elementu. Sprawdź na rysunku, czy zmienił się właściwy koniec.' : 'Wydłużam i skracam pod pachą, więc dół i jego szerokość zostają jak w oryginale.') + (!r.body ? ' Przodu i tyłu nie rozpoznałam, zmienisz tylko rękaw.' : '') + ' Podszewkę i odszycia popraw ręcznie.');
+      if (r.fit) { $('impLenN').textContent = circleFitNote(r.fit); $('impLbT').textContent = 'Dodatkowa długość korpusu'; }
     }
     $('impNote').textContent = state.imp.lib ? 'Ten projekt powstał z biblioteki konstrukcji. Wczytaj ją w „Nowy z biblioteki”, żeby zmieniać fason i dopasowanie.' : state.imp.raster ? 'Ten wykrój pochodzi z obrazu, więc ma jeden rozmiar: zewnętrzny obrys każdego elementu.' : sel.disabled ? 'Ten plik zawiera jeden rozmiar.' : impCache[state.proj] ? '' : 'Żeby zmienić rozmiar, wczytaj plik jeszcze raz. Zapisuję tylko wybrany rozmiar.';
   }
@@ -550,6 +552,7 @@
   function draw(refit) {
     try { model = compute(); } catch (e) { say('Z tych wymiarów nie da się zbudować wykroju. Sprawdź wpisane wartości.'); return; }
     const { d, lay, tl } = model;
+    if (d.fit) $('impLenN').textContent = circleFitNote(d.fit);
     $('emptyN').hidden = !d.empty || !$('home').hidden || !!state.ref; cardUi();
     if (state.view === '3d' && d.imported && !d.sewn && !d.approx) { say(d.sewErr || 'Tego wykroju nie umiem pokazać w 3D.', true); setView('2d'); return; } // po zmianie ustawień wykrój przestał się zszywać: zamiast przypadkowej bryły wraca rysunek
     { const mb = $('miniS').closest('.float') || $('miniS').parentElement; if (mb) mb.style.display = d.empty ? 'none' : ''; }
@@ -905,7 +908,7 @@
     const p = sil.imported ? Object.assign({}, state.p, { gora: sil.strap ? 'bez' : 'ramiona', dl: sil.impDl, kn: 0, gf: 0, ff: 1, flare: 0, tren: 0, rozp: 0, pasek: 0, pasT: 0, zakK: 0, crop: 0, bok: 0, ram: 'brak', ramW: 0, rek: sil.sleeve ? 'dlugi' : 'brak', mank: false, kol: 'brak', kolW: 0, kop: false, falN: false, falR: false, marsz: false, sciag: false, nk: 'okragly', nkb: 'okragly', nd: 0, nw: 0, nb: 0, bk: 'prosta', luzG: 4, luzT: 4, luzB: 4, fac: 'brak', extras: [] }) : sil.approxP || state.p; // przybliżona bryła wczytanego wykroju ma własne parametry, zmierzone z elementów
     if (g3.group) { g3.scene.remove(g3.group); g3.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
     const FG = figData(), fs = FG ? m.wzrost / FG.H : 0, headLen = FG ? (FG.H - FG.lv.neck) * fs : m.wzrost * 0.165;
-    const grp = new T3.Group(), floor = -(m.wzrost - a.Dts - headLen); g3.floorY = floor;
+    const grp = new T3.Group(); let floor = -(m.wzrost - a.Dts - headLen); g3.floorY = floor;
     // manekin
     /* jasna tkanina (biel, krem) zlewa się z jasnym ciałem, więc sylwetka i manekin robią się wtedy szare */
     const paleCloth = (() => { const mm = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(state.color || ''); if (!mm) return false; const r = parseInt(mm[1], 16), g = parseInt(mm[2], 16), b = parseInt(mm[3], 16); return 0.2126 * r + 0.7152 * g + 0.0722 * b > 180 && Math.max(r, g, b) - Math.min(r, g, b) < 70; })();
@@ -921,14 +924,16 @@
       return [x, y, z];
     }, bm));
     // proporcje orientacyjne: talia 62% wzrostu, kolano 28,5%, kostka 4%
-    const H = m.wzrost, legH = -m.wb - floor, kneeY = floor + legH * (FG ? FG.lv.knee / FG.lv.hip : 0.58), ankleY = floor + legH * (FG ? FG.lv.ankle / FG.lv.hip : 0.09), hemY = -p.dl;
+    const H = m.wzrost, hemY = -p.dl;
+    const legLevel = f => floor + (-m.wb - floor)*f;
+    let kneeY=legLevel(FG ? FG.lv.knee/FG.lv.hip : .58), ankleY=legLevel(FG ? FG.lv.ankle/FG.lv.hip : .09);
     let figArm = null; // przy sylwetce: czy punkt ubrania leży już w ramieniu (wtedy jest wycinany, żeby ręka nie szarpała krawędzi pachy)
     let figArmAt = null; // przy sylwetce: oś i promień ręki w odległości t od barku, po niej układa się rękaw
     let figFit = null, figDrape = null, figShX = 0, figTop = null, figCol = null, figArmP = null, figClear = null; // przy włączonej sylwetce ubranie jest wypychane na zewnątrz ciała, żeby siatka nie przebijała przez tkaninę
     if (useFig) {
       const lv = FG.lv, hipA = body(-m.wb).a, yb1 = a.Dps - a.Wg;
       let nkF = a.Dts, yMap = pw([[0, floor], [lv.hip, -m.wb], [lv.waist, 0], [lv.bust, yb1], [lv.neck, nkF], [FG.H, nkF + headLen]]);
-      const rH = (m.ob * 0.97) / (lv.gH * fs), rW = (m.ot * 0.97) / (lv.gW * fs), rB = (m.og * 0.97) / (lv.gB * fs), rL = Math.max(0.85, Math.min(1.25, Math.sqrt(rH)));
+      const rH = m.ob / (lv.gH * fs), rW = m.ot / (lv.gW * fs), rB = m.og / (lv.gB * fs), rL = Math.max(0.85, Math.min(1.25, Math.sqrt(rH)));
       const ratio = pw([[0, rL], [lv.knee, rL], [lv.hip, rH], [lv.waist, rW], [lv.bust, rB], [lv.bust + 0.7, (rB + 1) / 2 * 0.98], [lv.neck - 0.4, 0.94], [lv.neck + 0.35, 1], [FG.H, 1]]);
       const tab = (arr, y) => { const t = Math.max(0, Math.min(FG.n - 1.001, (y / FG.H) * (FG.n - 1))), i = Math.floor(t); return arr[i] + (arr[i + 1] - arr[i]) * (t - i); };
       const zModel = (Y) => { const yy = Math.max(-m.wb, Math.min(a.Dts, Y)), s = body(yy); return s.z + 0.5 * body.bump(a.Rg / 2, yy, 1, false) - 0.5 * body.butt(hipA * 0.42, yy, -1, hipA); };
@@ -956,7 +961,10 @@
         if (okc) {
           const loop = (sc) => { let L = 0; for (let b = 1; b <= nT; b++) { const dy = b > yb1 ? sc : 1; L += Math.hypot(dy, zl[b] - zl[b - 1]) + Math.hypot(dy, zh[b] - zh[b - 1]); } return L + Math.max(0, zh[nT] - zl[nT]); };
           const target = a.Dts + a.Dps - 1.5; let lo = 0.82, hi = 1.1; for (let it = 0; it < 24; it++) { const mid = (lo + hi) / 2; if (loop(mid) > target) hi = mid; else lo = mid; }
-          const sc = (lo + hi) / 2; if (Math.abs(sc - 1) > 0.008) { nkF = yb1 + (a.Dts - yb1) * sc; yMap = pw([[0, floor], [lv.hip, -m.wb], [lv.waist, 0], [lv.bust, yb1], [lv.neck, nkF], [FG.H, nkF + headLen]]); mkPos(); }
+          const sc = (lo + hi) / 2; if (Math.abs(sc - 1) > 0.008) { nkF = yb1 + (a.Dts - yb1) * sc;
+            floor = nkF + headLen - H; g3.floorY = floor;
+            kneeY=legLevel(lv.knee/lv.hip); ankleY=legLevel(lv.ankle/lv.hip);
+            yMap = pw([[0, floor], [lv.hip, -m.wb], [lv.waist, 0], [lv.bust, yb1], [lv.neck, nkF], [FG.H, nkF + headLen]]); mkPos(); }
         }
       }
       const geo = new T3.BufferGeometry(); geo.setAttribute('position', new T3.BufferAttribute(pos, 3)); geo.setIndex(new T3.BufferAttribute(FG.T, 1)); geo.computeVertexNormals();
@@ -1236,18 +1244,19 @@
         const toHip = sil.lower !== 'circle' && sil.lower !== 'none' && sil.lower !== 'empire', longEnough = p.dl >= m.wb + 1;
         const cutY = toHip && longEnough && !topFull ? m.wb : null, pinned = topFull ? false : toHip ? longEnough : !(sil.crop > 0), yPinW = cutY != null ? -cutY : 0, hasSl = !!sil.sleeve && !!figArmP;
         const pk = Object.assign({}, p, { extras: 0, saSzew: 0, saDol: 0, saTalia: 0, fac: 0, facW: 0, kol: 0, kolW: 0, falN: 0, falR: 0, sciag: 0 }); if (!topFull && cutY == null && pinned) Object.assign(pk, { dl: 0, flare: 0, kn: 0, gf: 0, ff: 0, zakK: 0, tren: 0, rozp: 0, pasT: 0, luzB: 0 }); else if (cutY != null) Object.assign(pk, { dl: 0, flare: 0, kn: 0, gf: 0, ff: 0, tren: 0, rozp: 0 });
-        const key = 'top' + JSON.stringify([state.style, pk, m, state.fabric, sil.imported ? [state.proj, state.imp && state.imp.size, sil.hemC, sil.impDl, sil.gather, sil.partial ? sil.frac : 0, impSideG()] : 0]);
+        const key = 'top' + JSON.stringify([state.style, pk, m, state.fabric, sil.imported ? [state.proj, state.imp && state.imp.size, state.imp && state.imp.adj, model.d.fit, sil.hemC, sil.impDl, sil.gather, sil.partial ? sil.frac : 0, impSideG()] : 0]);
         if (!g3.top || g3.top.key !== key) {
           const hh = topFull ? Math.max(1.7, Math.min(3, Math.sqrt(((m.ob + 8) * (a.Dts + p.dl) + (hasSl ? 70 * sil.sleeve.L : 0)) / 3300))) : 1.6; // gęstość siatki dobrana do wielkości ubrania
           const hP = D.plan && D.plan.area ? Math.max(1.7, Math.min(4, Math.sqrt((2 * D.plan.area) / 3300))) : 0; // plan szycia: gęstość siatki z łącznej powierzchni elementów
-          let g = null; try { g = window.Cloth.build(D, { h: hP || hh, sleeve: hasSl, cutY, gather: sil.gather || null, sideGather: sil.imported ? impSideG() : null, holdAt: sil.strap ? { F: sil.strap.F, B: sil.strap.B } : null }); } catch (e) { g = null; }
+          let g = null; try { g = window.Cloth.build(D, { h: D.plan && D.plan.circle ? Math.min(2.55, hP) : (hP || hh), sleeve: hasSl, cutY, gather: sil.gather || null, sideGather: sil.imported ? impSideG() : null, holdAt: sil.strap ? { F: sil.strap.F, B: sil.strap.B } : null }); } catch (e) { g = null; }
           if (!g) g3.top = { key, fail: true };
           else {
-            const stl = p.gora === 'bez', yTopW = sil.strap && sil.strap.yMax > 0 ? Math.min(a.Dts - 0.3, sil.strap.yMax) : a.Dts - 0.3, FI = g.info.F, BI = g.info.B, SB = g.info.S ? g.info.S.box : null, SL = sil.sleeve, rr = SB ? (SB[2] - SB[0]) / TAU : 0;
+            const stl = p.gora === 'bez' || !!(D.plan && D.plan.circle), yTopW = sil.strap && sil.strap.yMax > 0 ? Math.min(a.Dts - 0.3, sil.strap.yMax) : a.Dts - 0.3, FI = g.info.F, BI = g.info.B, SB = g.info.S ? g.info.S.box : null, SL = sil.sleeve, rr = SB ? (SB[2] - SB[0]) / TAU : 0;
             const phiOf = (mt, sFr) => (mt.pk === 'F' ? Math.PI / 2 - mt.sx * sFr * Math.PI / 2 : 1.5 * Math.PI + mt.sx * sFr * Math.PI / 2);
             const halfG = (y) => { let s = 0, pv = sectRaw(y, Math.PI / 2); for (let k = 1; k <= 12; k++) { const q = sectRaw(y, Math.PI / 2 - (k / 12) * Math.PI); s += Math.hypot(q[0] - pv[0], q[2] - pv[2]); pv = q; } return s; };
             const planFin = {}; if (D.plan) for (const pt of D.plan.parts) if (pt.fin) planFin[pt.key] = pt.fin;
             const init = (mt) => {
+              if (D.plan && D.plan.circle) return circleDressPosition(D.plan.circle, mt, yTopW, sectRaw, figTop);
               if (g.plan) { // plan szycia: arkusz od środka przodu (u = 0) do środka tyłu owinięty wokół połowy sylwetki
                 const fin = planFin[mt.pk]; let fu = mt.u, fv = mt.v, rho = 0;
                 if (fin) { // wstawka: punkt trafia na szew, a odległość od szwu staje się odstawaniem od ciała
@@ -1276,7 +1285,10 @@
             const eB = 0.5 + 0.25 * F.st, collide = (q, kind) => figCol(q, kind ? eB + 0.1 : eB, true);
             // tkanina: sztywność steruje oporem przy zginaniu (skala logarytmiczna jak w seamer-studio), dżersej jest rozciągliwy
             const bendC = Math.exp(Math.log(6e-5) + (Math.log(2e-7) - Math.log(6e-5)) * F.st), knit = state.fabric === 'dzersej';
-            const S = window.Cloth.sim(g, { selfContact: !(TEST && window['__noSelf']), init, pinPos, pinned, collide, hold: stl, holdSlack: 0.4, steps: 150, subSteps: 14, stretchCompliance: knit ? 4e-7 : 2e-8, compressCompliance: 4e-7, bendCompliance: bendC, friction: 0.4, damping: 0.03 });
+            const waistPos = D.plan && D.plan.circle && D.plan.circle.fitAtWaist
+              ? fitWaistSection(D.plan.circle.waist, body(0).z, figFit)
+              : null;
+            const S = window.Cloth.sim(g, { waistPos, selfContact: !(TEST && window['__noSelf']), init, pinPos, pinned, collide, hold: stl, holdSlack: 0.4, steps: 150, subSteps: 14, stretchCompliance: knit ? 4e-7 : 2e-8, compressCompliance: 4e-7, bendCompliance: bendC, friction: 0.4, damping: 0.03 });
             // lico na zewnątrz: orientacja trójkątów każdego elementu względem środka bryły, którą okrywa
             const X = S.X, cen = (pred) => { let cx = 0, cy = 0, cz2 = 0, c = 0; for (let i = 0; i < g.ns; i++) if (pred(g.meta[i])) { cx += X[i * 3]; cy += X[i * 3 + 1]; cz2 += X[i * 3 + 2]; c++; } return [cx / c, cy / c, cz2 / c]; };
             const cb = cen((mt) => mt.pk !== 'S');
@@ -1809,7 +1821,15 @@
     const { d, lay, tl } = compute(), m = cur(), p = state.p, fl = flags(); lyFix(d);
     const part = d.pieces.filter((pc) => state.sel && state.sel[pc.id]).length > 0, inFile = d.pieces.filter((pc) => !(state.sel && state.sel[pc.id])).map((pc) => pc.name.toLowerCase());
     const rows = [['Modelka', 'biust ' + f1(m.og) + ', talia ' + f1(m.ot) + ', biodra ' + f1(m.ob) + ', wysokość bioder ' + f1(m.wb) + ' cm']];
-    if (d.cover) for (const r of d.cover) rows.push(r); else {
+    if (d.fit) {
+      const fit=d.fit, sa=state.imp.an.sa;
+      const value=(x,measured)=>f1(x)+' cm ('+(measured?'pomiar':'oszacowanie')+')';
+      rows.push(['Baza i wzrost',state.imp.size+' / '+f1(m.wzrost)+' cm'],
+        ['Korekta długości przodu / tyłu',value(fit.front,fit.measuredFront)+' / '+value(fit.back,fit.measuredBack)],
+        ['Talia po zamknięciu zaszewek',f1(fit.waist)+' cm'],
+        ['Spódnica od talii',f1(d.sil.impDl)+' cm'],
+        ['Zapasy na szwy',sa && sa.inc && sa.cm ? 'Wliczone według arkusza, '+f1(sa.cm)+' cm'+(sa.ex && sa.ex.length?' (wyjątki w instrukcji).':'.') : 'Według arkusza źródłowego.']);
+    } else if (d.cover) for (const r of d.cover) rows.push(r); else {
     rows.push(['Długość od talii', f1(p.dl) + ' cm']);
     rows.push(['Luz', (fl.dress ? 'biust ' + f1(p.luzG) + ', ' : '') + 'talia ' + f1(p.luzT) + (fl.hip ? ', biodra ' + f1(p.luzB) : '') + ' cm']);
     rows.push(['Zapasy na szwy', 'szwy ' + f1(p.saSzew) + ', talia i wykończenia ' + f1(p.saTalia) + ', dół ' + f1(p.saDol) + ' cm']);
@@ -2008,7 +2028,7 @@
       syl: sy ? { src: src(sy.zrodla), gora: E(sy.gora, ['dopasowana', 'luzna']), dekolt: E(sy.dekolt, ['okragly', 'v', 'karo', 'lodka', 'serce', 'prosty']), gleboki: B(sy.dekolt_gleboki), rekaw: E(String(sy.rekaw || ''), ['brak', 'krotki', '34', 'dlugi', 'bufka']), talia: E(sy.talia, ['odcieta', 'bez_odciecia', 'empire']), dol: E(sy.dol, ['brak', 'prosty', 'trapez', 'polkole', 'kolo', 'rybka']), kopertowa: B(sy.kopertowa), dlugosc: E(sy.dlugosc, ['biodra', 'mini', 'kolano', 'midi', 'maxi', 'ziemia']), rozciecie: B(sy.rozciecie), boki: E(sy.boki, ['gladkie', 'marszczone']) } : null,
       nazwa: S(r.nazwa, 60), marka: S(r.marka, 40), typ: S(r.typ, 20), opis: S(r.opis, 240), ze_skosu: B(r.ze_skosu), czytelnosc: ['dobra', 'czesciowa', 'slaba'].includes(r.czytelnosc) ? r.czytelnosc : 'czesciowa',
       zapas: { wliczony: z.wliczony === true ? true : z.wliczony === false ? false : null, cm: N(z.cm), wyjatki: (Array.isArray(z.wyjatki) ? z.wyjatki : []).map((w) => ({ gdzie: S(w && w.gdzie, 60), cm: N(w && w.cm) })).filter((w) => w.gdzie && w.cm !== null).slice(0, 6), src: src(z.zrodla) },
-      rozmiary: (Array.isArray(r.rozmiary) ? r.rozmiary : []).map((x) => ({ nazwa: S(x && x.nazwa, 12), biust: N(x && x.biust), talia: N(x && x.talia), biodra: N(x && x.biodra), wzrost: N(x && x.wzrost), dl: N(x && x.dlugosc), warstwa: layers.includes(x && x.warstwa) ? x.warstwa : null, src: src(x && x.zrodla) })).filter((x) => x.nazwa).slice(0, 30),
+      rozmiary: (Array.isArray(r.rozmiary) ? r.rozmiary : []).map((x) => ({ nazwa: S(x && x.nazwa, 40), biust: N(x && x.biust), talia: N(x && x.talia), biodra: N(x && x.biodra), wzrost: N(x && x.wzrost), dl: N(x && x.dlugosc), warstwa: layers.includes(x && x.warstwa) ? x.warstwa : null, src: src(x && x.zrodla) })).filter((x) => x.nazwa).slice(0, 30),
       material: r.material && typeof r.material === 'object' ? { id: S(r.material.id, 12), kolor: S(r.material.kolor, 7), nazwa: S(r.material.nazwa, 80) } : null,
       elementy: [], skip: [], pasmanteria: L(r.pasmanteria, 80, 10), instrukcja: { potrzebna: B(ins.potrzebna), po_co: L(ins.po_co, 80, 8) },
       uwagi: (Array.isArray(r.uwagi) ? r.uwagi : []).map((u) => ({ k: CAT[u && u.kategoria] || 'spr', t: S(u && u.tekst, 420), src: src(u && u.zrodla) })).filter((u) => u.t).concat(L(r.niepewne, 200, 10).map((x) => ({ k: 'spr', t: x, src: [] }))).slice(0, 24),
@@ -2051,13 +2071,14 @@
     // punkt elementu wskazuje kontur, którego środek leży najbliżej w stosunku do jego wielkości. Sam prostokąt otaczający nie wystarcza: duży element (spódnica rozrysowana na kilka arkuszy) obejmuje nim mniejsze elementy leżące obok.
     const hit = pieces.map(() => null), near = pieces.map(() => 1e9);
     an.el.forEach((e) => (e.at || []).forEach((a) => { let k = -1, bd = 0.4; pieces.forEach((pc, i) => { const b = pc.box; if (!(a[0] > b.x0 - 2 && a[0] < b.x1 + 2 && a[1] > b.y0 - 2 && a[1] < b.y1 + 2)) return; const dd = Math.hypot(a[0] - (b.x0 + b.x1) / 2, a[1] - (b.y0 + b.y1) / 2) / Math.max(8, Math.hypot(b.x1 - b.x0, b.y1 - b.y0)); if (dd < bd) { bd = dd; k = i; } }); if (k >= 0 && bd < near[k]) { near[k] = bd; hit[k] = e; } }));
-    return pieces.map((pc, i) => {
+    const labelled = pieces.map((pc, i) => {
       const e = hit[i]; if (!e) return pc;
       const parts = hit.filter((h) => h === e).length, idx = hit.slice(0, i + 1).filter((h) => h === e).length, name = e.pl.toUpperCase() + (parts > 1 ? ' (część ' + idx + ' z ' + parts + ')' : '');
       const prims = pc.prims.filter((q) => q.t !== 'text'), cx = (pc.box.x0 + pc.box.x1) / 2, cy = (pc.box.y0 + pc.box.y1) / 2;
       prims.push({ t: 'text', x: cx, y: cy, text: name, size: 'M', anchor: 'middle' }, { t: 'text', x: cx, y: cy + 1.6, text: e.cut, size: 'S', anchor: 'middle' });
       return Object.assign({}, pc, { name, cut: e.cut, prims }, e.role ? { role: e.role } : {});
     });
+    return swMergeDartMarks(labelled);
   }
   const AN_ROLES = [['arkusz', 'Arkusz wykroju'], ['instrukcja', 'Instrukcja szycia'], ['inne', 'Inny plik, np. wersja A4']];
   const AN_ROLES_IMG = [['arkusz', 'Arkusz wykroju'], ['ilustracja', 'Zdjęcie albo rysunek ubrania'], ['instrukcja', 'Strona instrukcji']];
@@ -2172,7 +2193,7 @@
     const need = $('anNeed'); need.textContent = r.instrukcja.potrzebna ? (hasI ? 'Mimo instrukcji nie udało się ustalić: ' : 'Z samego arkusza nie da się odczytać: ') + (r.instrukcja.po_co.join(', ') || 'części opisów') + '. ' + (hasI ? 'Uzupełnij te pola ręcznie.' : 'Dołącz instrukcję szycia i przeanalizuj jeszcze raz albo uzupełnij te pola ręcznie.') : '';
     // rozmiar
     const sel = $('anSize'); sel.textContent = ''; const rec = anSize(r.rozmiary, m), recL = anLayer(rec, st.data.sizes);
-    for (const z of st.data.sizes) { const o = mkEl('option'); o.value = z; o.textContent = z; sel.appendChild(o); } sel.disabled = !st.data.sizes.length; sel.value = recL || st.size || '';
+    for (const z of st.data.sizes) { const o = mkEl('option'); o.value = z; const row = r.rozmiary.find(x => anLayer(x, st.data.sizes) === z); o.textContent = row ? row.nazwa : z; sel.appendChild(o); } sel.disabled = !st.data.sizes.length; sel.value = recL || st.size || '';
     const dif = rec ? /** @type {any[][]} */ ([['biust modelki jest', rec.biust, m.og, 'większy', 'mniejszy'], ['talia jest', rec.talia, m.ot, 'większa', 'mniejsza'], ['biodra są', rec.biodra, m.ob, 'większe', 'mniejsze']]).filter((x) => x[1] && x[2] && Math.abs(x[1] - x[2]) >= 3).map((x) => x[0] + ' o ' + f1(Math.abs(x[1] - x[2])) + ' cm ' + (x[2] > x[1] ? x[3] : x[4])) : [];
     const one = !st.data.sizes.length; $('anSizeRow').hidden = one;
     $('anSizeN').textContent = (st.data.raster ? 'Z obrazu czytam zewnętrzny obrys każdego elementu. Jeśli na arkuszu jest kilka rozmiarów, jest to największy z nich. ' : one ? 'Ten plik zawiera jeden rozmiar. ' : '') + (rec ? (one ? 'Według tabeli dla modelki „' : 'Dla modelki „') + m.name + '” najbliżej jest rozmiar ' + rec.nazwa + (dif.length ? ', ale ' + dif.join(', ') + '.' : '.') + (recL || one ? '' : ' Nie umiem wskazać jego warstwy w pliku, wybierz ją z listy.') : r.rozmiary.length ? '' : 'Nie znalazłam tabeli rozmiarów.') + (rec && rec.src.length ? ' Tabela: ' + anSrc(rec.src) + '.' : '');
@@ -2216,7 +2237,7 @@
       sa: { inc: $('anSaIn').checked, cm: isFinite(cmv) && cmv >= 0 && cmv < 10 ? cmv : null, ex: r.zapas.wyjatki }, skos: r.ze_skosu, pasm: r.pasmanteria, marka: r.marka, uw: r.uwagi.map((u) => ({ k: u.k, t: u.t, s: anSrc(u.src) })),
       typ: r.typ || '', syl: r.syl && (r.syl.dol || r.syl.dlugosc || r.syl.dekolt || r.syl.rekaw) ? r.syl : null,
       szwy: (r.szwy || []).map((x) => ({ a: x.a.map(eAt).filter(Boolean), b: x.b.map(eAt).filter(Boolean), g: x.g })).filter((x) => x.a.length && x.b.length), srodek: { p: (r.cf || []).map(eAt).filter(Boolean), t: (r.cb || []).map(eAt).filter(Boolean) }, diag: anSt.sent || null, rozloz: (r.unf || []).map(eAt).filter(Boolean).map((x) => x.at), dol: (r.dol || []).map(eAt).filter(Boolean).map((x) => x.at), trzym: r.trzym || '', mat: r.material && typeof r.material === 'object' ? { id: String(r.material.id || ''), kolor: r.material.kolor || '', nazwa: String(r.material.nazwa || '').slice(0, 80) } : null,
-      rozm: r.rozmiary.map((x) => ({ w: anLayer(x, d.sizes), n: x.nazwa, b: x.biust, t: x.talia, h: x.biodra })).filter((x) => x.w), body: rs ? { n: rs.nazwa, b: rs.biust, t: rs.talia, h: rs.biodra, wz: rs.wzrost || null, dl: rs.dl || null } : null,
+      rozm: r.rozmiary.map((x) => ({ w: anLayer(x, d.sizes), n: x.nazwa, b: x.biust, t: x.talia, h: x.biodra, wz: x.wzrost || null, dl: x.dl || null })).filter((x) => x.w), body: rs ? { n: rs.nazwa, b: rs.biust, t: rs.talia, h: rs.biodra, wz: rs.wzrost || null, dl: rs.dl || null } : null,
     };
     if (TEST && window['__anRaw']) Object.assign(an, window['__anRaw']);
     const name = ($('anName').value.trim() || d.name).slice(0, 60), pieces = anApply(window.PatImport.pick(d, size), an);
@@ -2279,7 +2300,29 @@
       return { pts: chain, sa: false };
     }
     const out = cl[0], inn = cl.find((c) => c !== out && c.ar > out.ar * 0.6 && c.ar < out.ar * 0.995);
-    return { pts: (inn || out).pts, sa: !!inn };
+    if (inn) return {pts:inn.pts, sa:true};
+    // W PDF-ie linia szycia bywa zapisana jako osobne łuki i proste, mimo zamkniętej linii cięcia.
+    // Odtwarzamy tylko pętlę wewnątrz zewnętrznego obrysu, o porównywalnej powierzchni.
+    const dist = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1]);
+    const open = pc.prims.filter(q=>q.t==='poly' && q.s==='cut' && q.pts.length>1 && dist(q.pts[0],q.pts[q.pts.length-1])>.3)
+      .map(q=>q.pts).sort((a,b)=>swLen(b)-swLen(a));
+    for (const first of open) {
+      if (swLen(first)<swLen(out.pts)*.35) break;
+      const chain=first.slice(), used=new Set([first]);
+      while(used.size<open.length) {
+        const tip=chain[chain.length-1]; let next=null, reverse=false, best=.26;
+        for(const seg of open) if(!used.has(seg)) {
+          for(const rev of [false,true]) {const d=dist(tip,seg[rev?seg.length-1:0]); if(d<best){best=d;next=seg;reverse=rev;}}
+        }
+        if(!next) break;
+        used.add(next);chain.push(...(reverse?next.slice().reverse():next).slice(1));
+        if(dist(chain[0],chain[chain.length-1])>.26) continue;
+        chain.pop(); const area=Math.abs(swArea(chain));
+        if(area>out.ar*.6 && area<out.ar*.995 && chain.every(q=>q[0]>=pc.box.x0 && q[0]<=pc.box.x1 && q[1]>=pc.box.y0 && q[1]<=pc.box.y1)) return {pts:chain,sa:true};
+        break;
+      }
+    }
+    return {pts:out.pts, sa:false};
   }
   // narożniki: wierzchołki, w których kierunek linii zmienia się skokowo (łuk pachy czy główki zmienia go stopniowo)
   function swCorners(pts) {
@@ -2466,7 +2509,7 @@
     let r; try { r = role === 'S' ? swSleeve(pc) : swBodice(pc, 0); } catch (e) { return null; }
     if (r && r.ax) { const cut = r.ax.ua + 0.15 * (r.ax.hem - r.ax.ua), room = r.ax.hem - cut; return room > 2 ? { o: r.ax.o, dir: r.ax.dir, cut, room } : null; }
     // fason bez ramienia i pachy (np. na ramiączkach): wystarczy linia środka; tnę w dolnej połowie
-    if (r && r.ax0 && r.bot - r.top > 12) { const len = r.bot - r.top, cut = r.top + 0.6 * len; return { o: r.ax0.o, dir: r.ax0.dir, cut, room: 0.35 * len, loose: true }; }
+    if (r && "ax0" in r && r.ax0 && r.bot - r.top > 12) { const len = r.bot - r.top, cut = r.top + 0.6 * len; return { o: r.ax0.o, dir: r.ax0.dir, cut, room: 0.35 * len, loose: true }; }
     // ostatnia deska: wydłużony element bez rozpoznanej linii środka. Oś biegnie wzdłuż dłuższego boku, a dół jest tam, gdzie element jest szerszy
     if (role !== 'S') {
       const pts = []; for (const q of pc.prims) if (q.pts && q.s === 'cut') for (const p of q.pts) pts.push(p); if (pts.length < 6) return null;
@@ -2494,12 +2537,14 @@
   // elementy po zmianie długości oraz to, co panel ma pokazać: czy korpus i rękaw dają się zmieniać i w jakich granicach
   function impAdj(imp, planAx, m) { // planAx: osie elementów sięgających dołu, gdy ubranie jest szyte według planu z analizy
     const pcs = (imp && imp.pieces) || [], adj = (imp && imp.adj) || {}, out = { pieces: pcs, body: null, sleeve: null, fn: {} };
+    const circle = circleFitDraft(imp, m);
+    if (circle) return circle;
     const grp = (roles) => { const g = pcs.map((pc, i) => ({ i, pc, r: swRoleOf(pc) })).filter((x) => roles.includes(x.r)).map((x) => Object.assign(x, { ax: swAxis(x.pc, x.r) })); return g.length && g.every((x) => x.ax) ? g : null; };
     const res = pcs.slice();
     for (const [key, roles, val] of /** @type {any[][]} */ ([['body', ['F', 'B'], +adj.b || 0], ['sleeve', ['S'], +adj.s || 0]])) {
       const viaPlan = key === 'body' && planAx && planAx.length, g = viaPlan ? planAx.filter((q) => pcs[q.pi]).map((q) => ({ i: q.pi, pc: pcs[q.pi], r: 'P', ax: q })) : grp(roles); if (!g || !g.length || (key === 'body' && !viaPlan && !(g.some((x) => x.r === 'F') && g.some((x) => x.r === 'B')))) continue;
-      /* długość idzie za wzrostem modelki: wykrój jest liczony na wzrost z tabeli, a gdy tabela go nie podaje, na 168 cm */
-      let auto = 0, H0 = 0; if (key === 'body' && m && m.wzrost && imp.an) { const bd = imp.an.body || {}, fr = g.find((x) => x.r === 'F') || g[0], L = bd.dl || (fr.pc.box ? Math.min(90, fr.pc.box.y1 - fr.pc.box.y0) : 0); H0 = bd.wz > 120 && bd.wz < 200 ? bd.wz : 168; auto = Math.round(L * (m.wzrost / H0 - 1) * 2) / 2; if (Math.abs(auto) < 1) auto = 0; }
+      /* długość idzie za wzrostem modelki: wykrój jest liczony na wzrost z tabeli, gdy tabela go podaje */
+      let auto = 0, H0 = 0; if (key === 'body' && m && m.wzrost && imp.an && imp.an.body && imp.an.body.wz > 120 && imp.an.body.wz < 200) { const bd = imp.an.body || {}, fr = g.find((x) => x.r === 'F') || g[0], L = bd.dl || (fr.pc.box ? Math.min(90, fr.pc.box.y1 - fr.pc.box.y0) : 0); H0 = bd.wz; auto = Math.round(L * (m.wzrost / H0 - 1) * 2) / 2; if (Math.abs(auto) < 1) auto = 0; }
       const lim = -Math.floor(Math.min(...g.map((x) => x.ax.room)) * 0.85 * 2) / 2; auto = Math.max(lim, auto); const min = lim - auto, user = Math.max(min, val), d = user + auto;
       out[key] = { min, d: user, auto, H0, loose: g.some((x) => x.ax.loose), n: g.length, plan: !!viaPlan };
       if (d) for (const x of g) { res[x.i] = swStretch(x.pc, x.ax, d); out.fn[x.i] = swMove(x.ax, d); }
@@ -2521,8 +2566,14 @@
     C.sort((a, b) => a - b); let raw;
     if (C.length < 2) raw = [pts.concat([pts[0]])]; else raw = C.map((c, k) => swSub(pts, c, C[(k + 1) % C.length]));
     // krótkie odcinki doklejam do poprzedniej długiej krawędzi, żeby obrys został zamknięty
-    const out = []; for (const e of raw) { if (swLen(e) >= PL_MIN || !out.length) out.push(e.slice()); else out[out.length - 1] = out[out.length - 1].concat(e.slice(1)); }
-    if (out.length > 1 && swLen(out[0]) < PL_MIN) { const f = out.shift(); out[out.length - 1] = out[out.length - 1].concat(f.slice(1)); }
+    const out = []; const keep = raw.map((e,i) => {
+      const len=swLen(e), first=e[0], last=e[e.length-1];
+      const chord=Math.hypot(last[0]-first[0],last[1]-first[1]);
+      return len>=PL_MIN || (len>=1.5 && chord>=.98*len && raw.length>=4 &&
+        swLen(raw[(i+raw.length-1)%raw.length])>=8 && swLen(raw[(i+1)%raw.length])>=8);
+    });
+    for (const [i,e] of raw.entries()) { if (keep[i] || !out.length) out.push(e.slice()); else out[out.length - 1] = out[out.length - 1].concat(e.slice(1)); }
+    if (out.length > 1 && !keep[0] && swLen(out[0]) < PL_MIN) { const f = out.shift(); out[out.length - 1] = out[out.length - 1].concat(f.slice(1)); }
     return out.map((e, k) => { const L = swLen(e); let acc = 0, mid = e[0]; for (let i = 1; i < e.length; i++) { const d = Math.hypot(e[i][0] - e[i - 1][0], e[i][1] - e[i - 1][1]); if (acc + d >= L / 2) { const t = (L / 2 - acc) / (d || 1); mid = [e[i - 1][0] + (e[i][0] - e[i - 1][0]) * t, e[i - 1][1] + (e[i][1] - e[i - 1][1]) * t]; break; } acc += d; } return { k, id: String.fromCharCode(97 + (k % 26)), pts: e, len: L, mid }; });
   }
   // wszystkie nazwane krawędzie wykroju: do opisania obrazów dla analizy i do odnalezienia krawędzi po zapisanym punkcie
@@ -2554,7 +2605,8 @@
       if (!best || err < best.err) best = { err, d, mir }; }
     if (!best || best.err > 2.5) return null;
     const nrm = [-best.d[1], best.d[0]], sd = (p) => (p[0] - c[0]) * nrm[0] + (p[1] - c[1]) * nrm[1], cross = (a, b) => { const sa = sd(a), sb = sd(b), t = sa / (sa - sb); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
-    const kept = [], alias = {}; // połowa po dodatniej stronie osi
+    /** @type {{id:string, pts:number[][], len:number, center?:boolean, cutA?:boolean, cutB?:boolean}[]} */
+    const kept = []; const alias = {}; // połowa po dodatniej stronie osi
     for (const e of edges) { let cur = null; const runs = []; for (let k = 0; k < e.pts.length; k++) { const p = e.pts[k], ins = sd(p) >= 0; if (k > 0) { const pv = e.pts[k - 1], pin = sd(pv) >= 0; if (pin !== ins) { const x = cross(pv, p); if (ins) cur = [x]; else { cur.push(x); runs.push(cur); cur = null; } } } if (ins) { if (!cur) cur = []; cur.push(p); } } if (cur && cur.length > 1) runs.push(cur);
       if (runs.length) { const pts = runs.sort((a, b) => swLen(b) - swLen(a))[0]; if (swLen(pts) > 0.5) kept.push({ id: e.id, pts, len: swLen(pts), cutA: sd(e.pts[0]) < 0, cutB: sd(e.pts[e.pts.length - 1]) < 0 }); } }
     if (kept.length < 2) return null;
@@ -2575,8 +2627,11 @@
   const plRef = (r) => (Array.isArray(r) ? { at: r, i: 1, m: false } : r && r.at ? { at: r.at, i: r.i || 1, m: !!r.m, w: !!r.w, r: Array.isArray(r.r) && r.r[1] > r.r[0] ? [Math.max(0, r.r[0]), Math.min(1, r.r[1])] : null } : null);
   // odcinek łamanej między ułamkami jej długości
   function plSub(pts, t0, t1) { const L = swLen(pts), out = [ptOn(pts, t0)]; let acc = 0; for (let i = 1; i < pts.length - 1; i++) { acc += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); const f = acc / (L || 1); if (f > t0 + 1e-6 && f < t1 - 1e-6) out.push(pts[i]); } out.push(ptOn(pts, t1)); return out; }
-  function impPlan(imp, m, fn) { // fn: przesunięcia punktów elementów po zmianie długości; krawędzie rozpoznaję na oryginale, żeby wskazania z analizy trafiały w to samo miejsce
-    const an = imp && imp.an, pcs = (imp && imp.pieces) || []; if (!an || !an.szwy || !an.szwy.length || !an.srodek || !an.srodek.p) return null;
+  function impPlan(imp, m, fn, adjustedPieces) { // fn: przesunięcia punktów elementów po zmianie długości; krawędzie rozpoznaję na oryginale, żeby wskazania z analizy trafiały w to samo miejsce
+    const an = imp && imp.an, pcs = (imp && imp.pieces) || [];
+    const circle = an && circleDressPlan(adjustedPieces ? Object.assign({}, imp, {pieces: adjustedPieces}) : imp);
+    if (circle) return circle;
+    if (!an || !an.szwy || !an.szwy.length || !an.srodek || !an.srodek.p) return null;
     const a = W.full(m), all = plAll(pcs); if (fn) for (const e of all) if (fn[e.pi]) { e.pts = e.pts.map((p) => fn[e.pi](p[0], p[1])); e.len = swLen(e.pts); }
     const near = (r) => plNear(all, r && r.at), L1 = (v) => (v == null ? [] : Array.isArray(v) && (typeof v[0] === 'number') ? [plRef(v)] : (Array.isArray(v) ? v : [v]).map(plRef).filter(Boolean));
     const cfL = L1(an.srodek.p), cbL = L1(an.srodek.t), cfR = cfL.find((r) => !r.w), cbR = cbL.find((r) => !r.w), cf0 = cfR ? near(cfR) : null, cb0 = cbR ? near(cbR) : null;
@@ -2683,6 +2738,378 @@
   // punkt na łamanej w ułamku jej długości
   function ptOn(pts, f) { const L = swLen(pts); let acc = 0; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (acc + d >= f * L - 1e-9) { const t = (f * L - acc) / (d || 1); return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t]; } acc += d; } return pts[pts.length - 1]; }
   if (TEST) window.__pl = { plEdges, plAll, impPlan, plHalve, plUnfold }; // tylko do testów
+  // Dopasowany korpus z pełnym symetrycznym przodem, dwuczęściowym tyłem
+  // i marszczonym kołem. Każdy wymiar i każda zaszewka pochodzą z wybranej warstwy.
+  function circleOutline(pc) {
+    const ring = swRing(pc);
+    if (!ring || !ring.sa) return [];
+    const corners = swCorners(ring.pts).idx;
+    return corners.map((i, k) => swSub(ring.pts, i, corners[(k + 1) % corners.length]));
+  }
+
+  function circleSector(pc, sweep) {
+    const edges = circleOutline(pc);
+    if (edges.length !== 4) return null;
+    const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const curve = edges.filter(e => swLen(e) > 1.035 * dist(e[0], e[e.length - 1])).sort((a, b) => swLen(a) - swLen(b));
+    if (curve.length !== 2) return null;
+    const radius = curve.map(e => swLen(e) / sweep);
+    const straight = edges.filter(e => !curve.includes(e));
+    if (radius[0] < 4 || radius[1] - radius[0] < 16 || straight.some(e => Math.abs(swLen(e) - (radius[1] - radius[0])) > 0.6)) return null;
+    // Sprawdź także punkty pośrednie: zgodne długości czterech krawędzi nie wystarczą, by uznać klin za wycinek koła.
+    for (let i = 0; i < 2; i++) {
+      const e = curve[i], a = e[0], b = e[e.length - 1], c = ptOn(e, .5);
+      const sag = dist(c, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+      if (Math.abs(sag - radius[i] * (1 - Math.cos(sweep / 2))) > .45) return null;
+    }
+    return radius;
+  }
+
+  function circleBodice(pc, full) {
+    const edges = circleOutline(pc), n = edges.length;
+    if (n !== (full ? 8 : 6)) return null;
+    const shoulder = edges.map((e, i) => ({i, len: swLen(e)})).sort((a, b) => a.len - b.len)[0];
+    if (shoulder.len < 1.4 || shoulder.len > 11) return null;
+    for (const step of [1, -1]) {
+      const edge = offset => {
+        const e = edges[(shoulder.i + step * offset + n) % n];
+        return step === 1 ? e : e.slice().reverse();
+      };
+      const sh = edge(0), arm = edge(1), side = edge(2);
+      let neck = edge(-1), waist = edge(3);
+      if (full) {
+        if (Math.abs(swLen(edge(-2)) - shoulder.len) > .45 || Math.abs(swLen(edge(-3)) - swLen(arm)) > .8) continue;
+        neck = plSub(neck, .5, 1); waist = plSub(waist, 0, .5);
+      }
+      if (swLen(arm) < 13 || swLen(arm) < swLen(neck) * 1.10) continue;
+      const origin = waist[waist.length - 1], top = neck[0], L = Math.hypot(top[0]-origin[0],top[1]-origin[1]);
+      if (L < 18 || L > 70) continue;
+      const dy = [(origin[0]-top[0])/L,(origin[1]-top[1])/L], ux = [dy[1],-dy[0]];
+      const dot = (p,v) => (p[0]-origin[0])*v[0]+(p[1]-origin[1])*v[1];
+      const sign = Math.sign(dot(waist[0],ux));
+      const point = p => [sign*dot(p,ux),dot(p,dy)];
+      if (Math.abs(point(waist[0])[1]) > .25*swLen(waist)) continue;
+      const outline = [neck,sh,arm,side,waist,full ? [origin,top] : edge(4)];
+      return {ed: outline.map((e,i) => ({tag:['neck','shoulder','arm','side','waist','center'][i],pts:e.map(point)})),point, paper:p=>[origin[0]+sign*p[0]*ux[0]+p[1]*dy[0],origin[1]+sign*p[0]*ux[1]+p[1]*dy[1]]};
+    }
+    return null;
+  }
+
+  // Pozycja wejścia ramienia zaszewki na linii szycia, a nie na zewnętrznej linii cięcia.
+  function circleProject(p, pts) {
+    let best = {dist: Infinity, f: 0}, at = 0;
+    const L = swLen(pts);
+    for (let i=1;i<pts.length;i++) {
+      const a=pts[i-1], b=pts[i], dx=b[0]-a[0], dy=b[1]-a[1], len=Math.hypot(dx,dy);
+      if (!len) continue;
+      const t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(len*len)));
+      const dist=Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);
+      if(dist<best.dist) best={dist, f:(at+t*len)/L};
+      at+=len;
+    }
+    return best;
+  }
+
+  function circleDart(edge, prims, point, full) {
+    const groups=[];
+    for(const q of prims) {
+      if(!q.pts || q.pts.length<2 || swLen(q.pts)>30 || swLen(q.pts)<4) continue;
+      const ends=[point(q.pts[0]),point(q.pts[q.pts.length-1])];
+      // Pozostałe ramię symetrycznej zaszewki bywa zapisane jako osobny kontur.
+      if(full) for(const p of ends) p[0]=Math.abs(p[0]);
+      const feet=ends.map(p=>circleProject(p,edge.pts));
+      const i=feet[0].dist<feet[1].dist ? 0 : 1, foot=feet[i], tip=ends[1-i];
+      if(foot.dist>1.65 || feet[1-i].dist<4 || foot.f<=.02 || foot.f>=.98) continue;
+      let g=groups.find(q=>Math.hypot(q.tip[0]-tip[0],q.tip[1]-tip[1])<.35);
+      if(!g){g={tip,feet:[]};groups.push(g);} g.feet.push(foot.f);
+    }
+    for(const g of groups) {
+      const lo=Math.min(...g.feet),hi=Math.max(...g.feet),intake=(hi-lo)*swLen(edge.pts);
+      if(intake<1.1 || intake>8) continue;
+      const left=plSub(edge.pts,0,lo),right=plSub(edge.pts,hi,1);
+      return [{tag:edge.tag,pts:left},{tag:edge.tag+'-1',pts:[left[left.length-1],g.tip]},{tag:edge.tag+'-2',pts:[g.tip,right[0]]},{tag:edge.tag,pts:right}];
+    }
+    return null;
+  }
+
+  function circleDressPlan(imp) {
+    const an=imp.an, pcs=imp.pieces, sy=an && an.syl;
+    if(!sy || an.typ!=='sukienka' || sy.dol!=='kolo' || sy.rekaw!=='brak' || sy.talia!=='odcieta' || sy.kopertowa || (an.trzym && an.trzym!=='ramiona')) return null;
+    const A=pcs.find(p=>swRoleOf(p)==='F'),B=pcs.find(p=>swRoleOf(p)==='B');
+    const skirts=pcs.filter(p=>/sp[oó]dnic|skirt/i.test(p.name) && !/odszy|facing|podszew|lining/i.test(p.name));
+    const E=skirts.find(p=>apxCopies(p)===1),F=skirts.find(p=>apxCopies(p)===2);
+    if(!A || !B || skirts.length!==2 || !E || !F || apxCopies(A)!==1 || apxCopies(B)!==2) return null;
+    const front=circleBodice(A,true),back=circleBodice(B,false),er=circleSector(E,Math.PI),fr=circleSector(F,Math.PI/2);
+    if(!front || !back || !er || !fr || er.some((r,i)=>Math.abs(r-fr[i])>.5)) return null;
+    const len=(b,t)=>b.ed.filter(e=>e.tag===t).reduce((s,e)=>s+swLen(e.pts),0);
+    const seams=[], pair=(k1,t1,k2,t2,rev=false)=>seams.push({a:{key:k1,tag:t1},b:{key:k2,tag:t2},rev});
+    // Osobne, otwarte oznaczenia zaszewek mogą nie należeć do grupy obrysu w PDF-ie.
+    const marks=pcs.flatMap(pc=>pc.prims.filter(q=>q.pts && q.pts.length>1 && Math.hypot(q.pts[0][0]-q.pts[q.pts.length-1][0],q.pts[0][1]-q.pts[q.pts.length-1][1])>3));
+    for(const {bod,key,full} of [{bod:front,key:'A',full:true},{bod:back,key:'B',full:false}]) {
+      const ed=[];
+      for(const e of bod.ed) {
+        const d=(e.tag==='waist' || e.tag==='side') && circleDart(e,marks,bod.point,full);
+        if(d) {ed.push(...d);pair(key,e.tag+'-1',key,e.tag+'-2',true);}
+        else ed.push(e);
+      }
+      bod.ed=ed;
+    }
+    if(Math.abs(len(front,'shoulder')-len(back,'shoulder'))>.8 || Math.abs(len(front,'side')-len(back,'side'))>1.65) return null;
+    const ri=(er[0]+fr[0])/2,ro=(er[1]+fr[1])/2,dl=ro-ri;
+    const waist=2*(len(front,'waist')+len(back,'waist'));
+    if(waist<=0 || ri*2*Math.PI<waist*.98 || ri*2*Math.PI>waist*2.5) return null;
+    const sector=(key,r) => {
+      const arc=(radius,rev)=>Array.from({length:49},(_,i)=>{const a=(rev?48-i:i)*Math.PI/96;return [radius*Math.sin(a),radius*Math.cos(a)];});
+      const w=arc(r[0],true),h=arc(r[1],false);
+      return {key,ed:[{tag:'waist',pts:w},{tag:'center',pts:[w[48],h[0]]},{tag:'hem',pts:h},{tag:'side',pts:[h[48],w[0]]}]};
+    };
+    pair('A','shoulder','B','shoulder');pair('A','side','B','side');
+    pair('A','waist','E','waist');pair('B','waist','F','waist');pair('E','side','F','side');
+    const parts=[{key:'A',ed:front.ed},{key:'B',ed:back.ed},sector('E',er),sector('F',fr)];
+    const used=[A,B,E,F];
+    return {plan:{parts,seams,hold:[front,back].map((b,i)=>({key:i?'B':'A',at:ptOn(b.ed.find(e=>e.tag==='shoulder').pts,.5)})),area:Math.PI*(ro*ro-ri*ri),circle:{ri,ro,waist,frontWidth:front.ed.find(e=>e.tag==='arm').pts.slice(-1)[0][0],backWidth:back.ed.find(e=>e.tag==='arm').pts.slice(-1)[0][0],frontTop:-Math.min(...front.ed.flatMap(e=>e.pts.map(p=>p[1]))),backTop:-Math.min(...back.ed.flatMap(e=>e.pts.map(p=>p[1]))) }},
+      used:used.map(p=>p.name),skip:pcs.filter(p=>!used.includes(p)).map(p=>p.name),partial:false,lenAx:[],dl,hemC:2*Math.PI*ro,strap:false};
+  }
+
+  // Przed symulacją rozłóż sektor według promienia i kąta. Owinięcie płaskiej ćwiartki
+  // jak prostokąt ściąga oba brzegi do środka pleców i odwraca część trójkątów.
+  function circleDressPosition(c, mt, shoulderY, section, shoulderSurface) {
+    const back=mt.pk==='B' || mt.pk==='F',skirt=mt.pk==='E' || mt.pk==='F';
+    let f,y,rho=0;
+    if(skirt) {
+      const r=Math.hypot(mt.u,mt.v), d=Math.max(0,r-c.ri);
+      f=Math.atan2(Math.max(0,mt.u),Math.max(0,mt.v))/(Math.PI/2);
+      const phi=(back?Math.PI-f*Math.PI/2:f*Math.PI/2)*mt.sx;
+      rho=d*(.275+.126*Math.cos(12*phi+.62*Math.sin(3*phi))+.028*Math.cos(7*phi+.46));
+      y=-d*.93;
+    } else {
+      const width=back?c.backWidth:c.frontWidth, height=back?c.backTop:c.frontTop;
+      f=Math.max(0,Math.min(1,mt.u/Math.max(1,width)));
+      y=Math.min(shoulderY,-mt.v*shoulderY/height);
+    }
+    const a=(back?-Math.PI/2:Math.PI/2)+(back?1:-1)*mt.sx*f*Math.PI/2;
+    const q=section(skirt?0:y,a);
+    if (skirt) return [q[0]+rho*Math.cos(a),y,q[2]+rho*Math.sin(a)];
+    if (shoulderSurface && y>shoulderY-4.5) {
+      const x=mt.sx*mt.u, z=q[2]*.12, top=shoulderSurface(x,z);
+      if(top>shoulderY-10 && top<shoulderY+3) {
+        const t=Math.min(1,(y-shoulderY+4.5)/3.4);
+        return [q[0]+(x-q[0])*t,q[1]+(top+.45-q[1])*t,q[2]+(z-q[2])*t];
+      }
+    }
+    return q;
+  }
+  
+  // Kilka promieni z jednego wierzchołka to zapis zaszewki, jeśli ich podstawy
+  // trafiają w obrzeże rozpoznanego korpusu, a wierzchołek leży wewnątrz.
+  function swMergeDartMarks(pieces) {
+    const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+    const result=pieces.slice();
+    for (const pc of pieces) {
+      if(pc.role || !/^element [0-9]+$/i.test(pc.name || '')) continue;
+      const rays=pc.prims.filter(q=>q.pts);
+      if(rays.length<2 || rays.length>4 || rays.some(q=>q.pts.length!==2)) continue;
+      const end=rays[0].pts.find(t=>rays.every(q=>q.pts.some(p=>dist(t,p)<.2)));
+      if(!end) continue;
+      const feet=rays.map(q=>dist(q.pts[0],end)>.2?q.pts[0]:q.pts[1]);
+      const spread=Math.max(...feet.flatMap(a=>feet.map(b=>dist(a,b))));
+      if(spread<1.1 || spread>8) continue;
+      const host=result.find(p=>{
+        if(!p || !['F','B'].includes(p.role)) return false;
+        const b=p.box;
+        if(end[0]<=b.x0 || end[0]>=b.x1 || end[1]<=b.y0 || end[1]>=b.y1) return false;
+        const ring=swRing(p); if(!ring) return false;
+        const closed=ring.pts.concat([ring.pts[0]]);
+        let inside=false;
+        for(let i=1;i<closed.length;i++) {
+          const a=closed[i-1],z=closed[i];
+          if((a[1]>end[1])!==(z[1]>end[1]) && end[0]<(z[0]-a[0])*(end[1]-a[1])/(z[1]-a[1])+a[0]) inside=!inside;
+        }
+        return inside && feet.every(q=>circleProject(q,closed).dist<1.65);
+      });
+      if(host) {result[result.indexOf(host)]=Object.assign({},host,{prims:host.prims.concat(rays.map(q=>Object.assign({},q,{s:'aux'})))});result[result.indexOf(pc)]=null;}
+    }
+    return result.includes(null)?result.filter(Boolean):pieces;
+  }
+  // Te same przekształcenia linii szycia zasilają druk i plan układania tkaniny.
+  function fitPath(points, move) {
+    const line = [move(points[0])];
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1], b = points[i], n = Math.ceil(Math.hypot(b[0]-a[0], b[1]-a[1]) / 1.5) || 1;
+      for (let j = 1; j <= n; j++) line.push(move([a[0] + (b[0]-a[0])*j/n, a[1] + (b[1]-a[1])*j/n]));
+    }
+    return line;
+  }
+
+  function fitPaper(pc, move) {
+    const ring = swRing(pc).pts, closed = ring.concat([ring[0]]);
+    // Zapas przenosimy względem stycznej do linii szycia. Wartość zapasu i nacięcia
+    // na brzegu nie skalują się razem z obwodem ubrania.
+    function moveCut(p) {
+      let best = Infinity, base = p, tangent = [1, 0];
+      for (let i = 1; i < closed.length; i++) {
+        const a = closed[i-1], b = closed[i], dx = b[0]-a[0], dy = b[1]-a[1], l = Math.hypot(dx,dy);
+        if (l < .0001) continue;
+        const t = Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(l*l)));
+        const foot = [a[0]+t*dx,a[1]+t*dy], distance = Math.hypot(p[0]-foot[0],p[1]-foot[1]);
+        if (distance < best) { best = distance; base = foot; tangent = [dx/l,dy/l]; }
+      }
+      if (best < .03 || best > 1.9) return move(p);
+      const b = move(base), t = move([base[0]+.01*tangent[0],base[1]+.01*tangent[1]]);
+      const dx=t[0]-b[0],dy=t[1]-b[1],l=Math.hypot(dx,dy)||1;
+      const cs=(dx*tangent[0]+dy*tangent[1])/l,sn=(dy*tangent[0]-dx*tangent[1])/l;
+      const u=p[0]-base[0],v=p[1]-base[1]; return [b[0]+cs*u-sn*v,b[1]+sn*u+cs*v];
+    }
+    const prims = pc.prims.map(q => {
+      if (q.pts && q.pts.length) {
+        const boundary = q.s==='cut' && q.pts.length>3 && Math.abs(swArea(q.pts))>Math.abs(swArea(ring))*1.015;
+        const stitch=q.s==='cut' && !boundary && swLen(q.pts)>1 && q.pts.every(p=>circleProject(p,closed).dist<.04);
+        return Object.assign({},q,{s:stitch?'sew':q.s,pts:fitPath(q.pts,boundary?moveCut:move)});
+      }
+      if (Number.isFinite(q.x)) { const p=move([q.x,q.y]); return Object.assign({},q,{x:p[0],y:p[1]}); }
+      return q;
+    });
+    const pts = prims.filter(p=>p.s==='cut').flatMap(p=>p.pts);
+    const box = { x0:Math.min(...pts.map(p=>p[0])), x1:Math.max(...pts.map(p=>p[0])),
+      y0:Math.min(...pts.map(p=>p[1])), y1:Math.max(...pts.map(p=>p[1])) };
+    return Object.assign({},pc,{prims,box,w:box.x1-box.x0,h:box.y1-box.y0});
+  }
+
+  // Rejestracja odszycia z korpusem na podstawie ramienia i końca pachy,
+  // niezależnie od obrotu oraz odbicia części w układzie arkusza.
+  function fitFacingFrame(pc, panel) {
+    const outline=circleOutline(pc), shoulder=panel.ed.find(e=>e.tag==='shoulder').pts;
+    const arm=panel.ed.find(e=>e.tag==='arm').pts, target=arm[arm.length-1];
+    let best=null, error=Infinity;
+    for(let i=0;i<outline.length;i++) for(const step of [-1,1]) {
+      const e=step===1?outline[i]:outline[i].slice().reverse();
+      if(Math.abs(swLen(e)-swLen(shoulder))>.3) continue;
+      const next=outline[(i+step+outline.length)%outline.length], end=next[step===1?next.length-1:0];
+      const unit=(a,b)=>{const x=b[0]-a[0],y=b[1]-a[1],l=Math.hypot(x,y);return [x/l,y/l];};
+      const a=e[0],b=shoulder[0],s=unit(a,e[e.length-1]),t=unit(b,shoulder[shoulder.length-1]);
+      for(const flip of [-1,1]) {
+        const map=(p,o,z,v,w)=>{const x=p[0]-o[0],y=p[1]-o[1],u=x*v[0]+y*v[1],n=flip*(y*v[0]-x*v[1]);return [z[0]+u*w[0]-n*w[1],z[1]+u*w[1]+n*w[0]];};
+        const point=p=>map(p,a,b,s,t), paper=p=>map(p,b,a,t,s);
+        const q=point(end),diff=Math.hypot(q[0]-target[0],q[1]-target[1])+Math.abs(swLen(next)-swLen(arm));
+        if(diff<error){error=diff;best={point,paper};}
+      }
+    }
+    return error<.6?best:null;
+  }
+
+  function fitSectorOrigin(pc) {
+    const rays=circleOutline(pc).filter(e=>swLen(e)<1.01*Math.hypot(e[0][0]-e[e.length-1][0],e[0][1]-e[e.length-1][1]));
+    if(rays.length!==2) return null;
+    const inner=circleOutline(pc).filter(e=>swLen(e)>1.035*Math.hypot(e[0][0]-e[e.length-1][0],e[0][1]-e[e.length-1][1])).sort((a,b)=>swLen(a)-swLen(b))[0];
+    // Dla półkola końce łuku talii są końcami średnicy. Dla ćwiartki promienie przecinają się w środku.
+    const a=rays[0][0],b=rays[0][rays[0].length-1],c=rays[1][0],d=rays[1][rays[1].length-1];
+    const dx=b[0]-a[0],dy=b[1]-a[1],ex=d[0]-c[0],ey=d[1]-c[1],det=dx*ey-dy*ex;
+    if(Math.abs(det)<.01*Math.hypot(dx,dy)*Math.hypot(ex,ey)) {
+      const end=inner[inner.length-1];return [(inner[0][0]+end[0])/2,(inner[0][1]+end[1])/2];
+    }
+    const t=((c[0]-a[0])*ey-(c[1]-a[1])*ex)/det;return [a[0]+t*dx,a[1]+t*dy];
+  }
+
+  function circleFitDraft(imp,m) {
+    if(!imp || !m || !imp.an || !imp.an.syl || imp.an.syl.dol!=='kolo') return null;
+    const src=circleDressPlan(imp);
+    if(!src) return null;
+    const body=W.full(m),chart=imp.an.body || {}, c=src.plan.circle, pcs=imp.pieces;
+    const raw=src.plan.parts, lengths=[body.Dps,body.Dts], heights=[c.frontTop,c.backTop];
+    const extra=Number(imp.adj && imp.adj.b)||0;
+    // Dps i Dts zaczynają się przy szyi. W łódce szew ramienia zaczyna się
+    // niżej i dalej od osi ciała. Odejmij spadek na tej odległości po linii barku.
+    const shoulderDrop=raw.slice(0,2).map(panel=>{
+      const points=panel.ed.find(e=>e.tag==='shoulder').pts, a=points[0], b=points[points.length-1];
+      const slope=Math.max(0,(b[1]-a[1])/(b[0]-a[0] || 1));
+      return Math.max(0,a[0]-body.os/6)*slope;
+    });
+    const goals=lengths.map((x,i)=>x-shoulderDrop[i]+extra);
+    const diffs=goals.map((x,i)=>x-heights[i]);
+    const common=(diffs[0]+diffs[1])/2;
+    const bustWidth=2*(c.frontWidth+c.backWidth);
+    const bustScale=chart.b>0 ? 1+(m.og-chart.b)/bustWidth : 1;
+    const waistScale=chart.t>0 ? 1+(m.ot-chart.t)/c.waist : 1;
+    const pieces=pcs.slice(), parts=[], changes=[];
+    const clamp=x=>Math.max(0,Math.min(1,x));
+    const edge=(p,tag)=>p.ed.find(e=>e.tag===tag).pts;
+    const edgeLen=(p,tag)=>p.ed.filter(e=>e.tag===tag).reduce((s,e)=>s+swLen(e.pts),0);
+    function place(pc,frame,transform) {
+      pieces[pcs.indexOf(pc)]=fitPaper(pc,p=>frame.paper(transform(frame.point(p))));
+    }
+    for(let i=0;i<2;i++) {
+      const pc=pcs.find(p=>p.name===src.used[i]), panel=raw[i], frame=circleBodice(pc,i===0);
+      const arm=edge(panel,'arm'), pit=-arm[arm.length-1][1], shoulder=-edge(panel,'shoulder')[0][1];
+      function transform(p,balance) {
+        const y=-p[1], below=clamp(y/pit), above=clamp((y-pit)/(shoulder-pit-1.8));
+        const bust=clamp(y/Math.max(5,pit*.8)), scale=waistScale+(bustScale-waistScale)*bust;
+        // Rozmiar biustu zanika na wysokości barku, zachowując szerokość dekoltu i szew ramienia.
+        const width=1+(scale-1)*(1-above);
+        return [p[0]*width,p[1]-(common+balance)*below-(diffs[i]-common-balance)*above];
+      }
+      const edges=balance=>panel.ed.map(e=>({tag:e.tag,pts:fitPath(e.pts,p=>transform(p,balance))}));
+      let balance=0;
+      if(i===1) {
+        const target=edgeLen(parts[0],'side');
+        let lo=-pit*.65,hi=pit*.65;
+        for(let j=0;j<18;j++){const mid=(lo+hi)/2; if(edgeLen({ed:edges(mid)},'side')>target) hi=mid;else lo=mid;}
+        balance=(lo+hi)/2;
+      }
+      const part={key:panel.key,ed:edges(balance)};parts.push(part);
+      const move=p=>transform(p,balance);
+      place(pc,frame,move);
+      const facing=pcs.find(p=>/odszy|facing/i.test(p.name) && apxCopies(p)===(i?2:1));
+      if(facing) {
+        const registration=fitFacingFrame(facing,frame);
+        if(!registration) return null;
+        place(facing,registration,move);
+      }
+      changes.push(Math.max(...part.ed.flatMap(e=>e.pts.map(p=>-p[1])))-heights[i]);
+    }
+    const waist=2*(edgeLen(parts[0],'waist')+edgeLen(parts[1],'waist'));
+    const ratio=waist/c.waist, delta=c.ri*(ratio-1);
+    const radial=(p,origin)=>{const dx=p[0]-origin[0],dy=p[1]-origin[1],r=Math.hypot(dx,dy);
+      return r>.001?[p[0]+delta*dx/r,p[1]+delta*dy/r]:p.slice();};
+    for(let i=2;i<4;i++) {
+      const pc=pcs.find(p=>p.name===src.used[i]),origin=fitSectorOrigin(pc);
+      if(!origin) return null;
+      pieces[pcs.indexOf(pc)]=fitPaper(pc,p=>radial(p,origin));
+      parts.push({key:raw[i].key,ed:raw[i].ed.map(e=>({tag:e.tag,pts:e.pts.map(p=>radial(p,[0,0]))}))});
+    }
+    const high=p=>Math.max(...p.ed.flatMap(e=>e.pts.map(q=>-q[1])));
+    const wide=p=>{const ar=edge(p,'arm');return ar[ar.length-1][0];};
+    const circle={...c,waist,fitAtWaist:Math.abs(extra)<.001,ri:c.ri+delta,ro:c.ro+delta,frontTop:high(parts[0]),backTop:high(parts[1]),frontWidth:wide(parts[0]),backWidth:wide(parts[1])};
+    const plan={...src.plan,parts,circle,area:Math.PI*(circle.ro**2-circle.ri**2),hold:parts.slice(0,2).map(p=>({key:p.key,at:ptOn(edge(p,'shoulder'),.5)}))};
+    const fit={hipRoom:2*Math.PI*(circle.ri+m.wb)-m.ob,front:changes[0],back:changes[1],waist,before:c.waist,measuredFront:!!(m.adv && m.adv.Dps>0),measuredBack:!!(m.adv && m.adv.Dts>0),chartBust:chart.b||null,chartWaist:chart.t||null,waistToHip:m.wb};
+    return {pieces,fit,circle:{...src,plan,hemC:2*Math.PI*circle.ro},fn:{},body:{min:-Math.floor(Math.min(...lengths)*.25),d:extra,auto:0,H0:0,plan:false},sleeve:null};
+  }
+
+  function circleFitNote(fit) {
+    const change=v=>(v>0?'+':'')+f1(v)+' cm';
+    const source=measured=>measured?'pomiar':'oszacowanie';
+    return 'Korpus do naturalnej talii. Zmiana długości przodu '+change(fit.front)+' ('+source(fit.measuredFront)+'), tyłu '+change(fit.back)+' ('+source(fit.measuredBack)+'). Obwód po zszyciu zaszewek '+f1(fit.waist)+' cm. Podgląd i wydruk korzystają z tych samych poprawek.'+
+      (fit.hipRoom<0?' Obwód wykroju na wysokości bioder jest mniejszy od obwodu modelki.':'')+
+      (!fit.chartWaist || !fit.chartBust?' Brak odpowiednich obwodów ciała w tabeli producenta ogranicza dopasowanie szerokości.':'');
+  }
+
+  // Linia przymiarki na rzeczywistym przekroju manekina. Podział według długości
+  // zszytych odcinków pozwala zostawić inny udział przodu i tyłu w obwodzie talii.
+  function fitWaistSection(circumference, centerZ, fitSurface) {
+    const points=[], distance=[0], n=128;
+    for (let i=0;i<=n;i++) {
+      const angle=i*2*Math.PI/n, q=fitSurface([Math.sin(angle)*10,0,centerZ+Math.cos(angle)*10],0,1);
+      points.push(q);
+      if(i) distance.push(distance[i-1]+Math.hypot(q[0]-points[i-1][0],q[2]-points[i-1][2]));
+    }
+    const per=distance[n], scale=circumference/per;
+    return f=>{
+      const s=(((f%1)+1)%1)*per;
+      let i=1;while(i<n && distance[i]<s)i++;
+      const t=(s-distance[i-1])/(distance[i]-distance[i-1]||1);
+      const a=points[i-1],b=points[i];
+      return [(a[0]+t*(b[0]-a[0]))*scale,0,centerZ+(a[2]+t*(b[2]-a[2])-centerZ)*scale];
+    };
+  }
   // ---------- przybliżona bryła wczytanego wykroju ----------
   // Bazą jest sylwetka odczytana przez analizę z ilustracji w instrukcji (dekolt, rękaw, kształt dołu, długość), a wymiary z elementów wykroju ją doprecyzowują.
   // Gdy elementów nie da się zszyć, podgląd 3D nie odmawia: pokazuje bryłę o długości, obwodzie dołu, górze i rękawach zmierzonych z elementów wykroju.
@@ -3070,11 +3497,15 @@
     'def shoot(out):',
     '    sc = bpy.context.scene; sc.render.filepath = out',
     '    if os.path.exists(out): os.remove(out)',
+    '    if sc.render.engine != "CYCLES":',
+    '        try: bpy.ops.render.render(write_still=True)',
+    '        except RuntimeError: pass',
+    '        if os.path.isfile(out): return',
+    '        sc.render.engine = "CYCLES"; cyc(sc)',
     '    try: bpy.ops.render.render(write_still=True)',
-    '    except Exception:',
-    '        if sc.render.engine == "CYCLES": raise',
-    '    if not os.path.exists(out) and sc.render.engine != "CYCLES":',
-    '        sc.render.engine = "CYCLES"; cyc(sc); bpy.ops.render.render(write_still=True)',
+    '    except RuntimeError as err:',
+    '        if not sc.cycles.use_denoising or "denois" not in str(err).lower(): raise',
+    '        sc.cycles.use_denoising = False; bpy.ops.render.render(write_still=True)',
     'def base():',
     '    sc = bpy.context.scene; engine(sc)',
     '    if sc.render.engine == "CYCLES": cyc(sc)',
@@ -3273,7 +3704,7 @@
     tp.bl = 'run'; blStat('Układanie tkaniny…');
     try {
       const g = tp.g, body = blBody(); if (!body.idx.length) { tp.bl = 'fail'; blStat(''); return; }
-      const r = await (await srvCall('POST', '/jobs', JSON.stringify({ kind: 'cloth', key: tp.key + '|c1|' + g.ns, data: blClothData(tp, body) }), 'application/json')).json();
+      const r = await (await srvCall('POST', '/jobs', JSON.stringify({ kind: 'cloth', key: tp.key + '|c2|' + g.ns, data: blClothData(tp, body) }), 'application/json')).json();
       if (!r.id) throw new Error('Usługa renderująca nie przyjęła zadania.');
       const out = await srvWait('cj', r.id, () => g3 && g3.top === tp, (t) => blStat(t || 'Układanie tkaniny…'));
       blStat(''); if (!out) { if (tp.bl === 'run') tp.bl = 'fail'; return; }
@@ -3298,7 +3729,7 @@
   async function anCopyData() {
     const d = model && model.d, imp = state.imp; if (!imp) return;
     const kd = (() => { const a = DIAG.key1 || '', b = DIAG.key2 || ''; if (!b || a === b) return ''; let i = 0; while (i < a.length && a[i] === b[i]) i++; return a.slice(Math.max(0, i - 30), i + 40) + ' <> ' + b.slice(Math.max(0, i - 30), i + 40); })();
-    const out = { wersja: BUILD.v, diag: { blad: DIAG.err, ukladanie: g3 && g3.sim ? [g3.sim.steps, !!g3.sim.done, DIAG.sim] : null, roznica: kd, aplikacja: !!(desktop && desktop.fs), pliki: typeof fileOk !== 'undefined' ? !!fileOk : null, blender: !!BL.on }, rozmiar: imp.size || '', szycie: d && d.sewn ? (d.sewn.plan ? 'plan' : 'kroj') : d && d.approx ? 'przyblizenie' : 'brak', powod: (d && d.sewErr) || '', analiza: imp.an || null, elementy: ((d && d.pieces) || []).map((q) => ({ nazwa: q.name, rola: q.role || '', ciecie: q.cut || '', w: Math.round(q.w), h: Math.round(q.h), x: Math.round(q.box.x0), y: Math.round(q.box.y0) })) }, text = JSON.stringify(out);
+    const out = { wersja: BUILD.v, diag: { blad: DIAG.err, ukladanie: g3 && g3.sim ? [g3.sim.steps, !!g3.sim.done, DIAG.sim] : null, roznica: kd, aplikacja: !!(desktop && desktop.fs), pliki: typeof fileOk !== 'undefined' ? !!fileOk : null, blender: !!BL.on }, rozmiar: imp.size || '', dopasowanie: (d && d.fit) || null, manekin: {taliaDoBioder:cur().wb,wzrost:cur().wzrost, biust:cur().og, talia:cur().ot, biodra:cur().ob}, szycie: d && d.sewn ? (d.sewn.plan ? 'plan' : 'kroj') : d && d.approx ? 'przyblizenie' : 'brak', powod: (d && d.sewErr) || '', analiza: imp.an || null, elementy: ((d && d.pieces) || []).map((q) => ({ nazwa: q.name, rola: q.role || '', ciecie: q.cut || '', w: Math.round(q.w), h: Math.round(q.h), x: Math.round(q.box.x0), y: Math.round(q.box.y0) })) }, text = JSON.stringify(out);
     try { await navigator.clipboard.writeText(text); say('Dane analizy są w schowku. Wklej je tam, gdzie chcesz je przekazać.'); }
     catch (e) { try { await saveFile('wykrojnik-analiza.json', new TextEncoder().encode(text), 'application/json', false, 'Schowek jest niedostępny, więc dane analizy zapisałam w pliku wykrojnik-analiza.json w folderze Wykrojnika.', 'Schowek jest niedostępny, więc dane analizy pobrały się jako plik wykrojnik-analiza.json.'); } catch (e2) { say('Nie udało się skopiować ani zapisać danych analizy.'); } }
   }
@@ -3360,9 +3791,9 @@
     return { pos, idx };
   }
   function blClothData(tp, body) {
-    const g = tp.g, pin = []; if (tp.holdOn && g.hold) for (const i of g.hold) pin.push(i); if (tp.pinned) for (let i = 0; i < g.ns; i++) if (g.pin[i] >= 0 && g.meta[i].pk !== 'S') pin.push(i);
+    const g = tp.g, pin = (g.waistFit || []).map(q=>q[0]); if (tp.holdOn && g.hold) for (const i of g.hold) pin.push(i); if (tp.pinned) for (let i = 0; i < g.ns; i++) if (g.pin[i] >= 0 && g.meta[i].pk !== 'S') pin.push(i);
     const r2 = (a) => Array.from(a, (x) => +x.toFixed(3));
-    return { ns: g.ns, rmap: Array.from(g.rmap), uv: r2(g.ruv), tri: Array.from(g.tri), X: r2(tp.S.X), pin, body, floor: g3.floorY == null ? -110 : g3.floorY, st: tp.fab ? tp.fab.st : 0.3, knit: !!(tp.fab && tp.fab.knit), frames: 45 };
+    return { ns: g.ns, rmap: Array.from(g.rmap), uv: r2(g.restUV || g.ruv), tri: Array.from(g.tri), X: r2(tp.S.X), pin, body, floor: g3.floorY == null ? -110 : g3.floorY, st: tp.fab ? tp.fab.st : 0.3, knit: !!(tp.fab && tp.fab.knit), frames: 45 };
   }
   function blClothApply(tp, u8) {
     const g = tp.g; if (!u8 || u8.byteLength !== g.ns * 12) return false; const f = new Float32Array(u8.slice().buffer), lo = (g3.floorY == null ? -200 : g3.floorY) - 6;
@@ -3371,7 +3802,7 @@
   }
   async function blCloth(tp) {
     if (BL.mode === 'server') return srvCloth(tp);
-    tp.bl = 'run'; const file = BL.dir + '/tk-' + blHash(tp.key + '|c1|' + tp.g.ns) + '.bin';
+    tp.bl = 'run'; const file = BL.dir + '/tk-' + blHash(tp.key + '|c2|' + tp.g.ns) + '.bin';
     if (await desktop.fs.exists(file).catch(() => false)) { const u8 = await desktop.fs.readFile(file).catch(() => null); if (blClothApply(tp, u8)) { BL.last = 'tkanina z zapisu'; if (g3 && g3.top === tp) render3d(); return; } }
     BL.clothQ = { tp, file }; blStat('Układanie tkaniny…'); blPump();
   }

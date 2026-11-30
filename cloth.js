@@ -52,6 +52,7 @@
   }
 
   // obrys elementu jako pierścień łańcuchów; każdy łańcuch ma rolę (tag)
+  /** @returns {{pts:number[][],tag:string,len?:number,segs?:any[]}[]} */
   function ringOf(pc) {
     const ch = []; for (const e of pc.ed) { const pts = e.pts.map((p) => [p[0], p[1]]); if (plen(pts) > 1e-6) ch.push({ pts, tag: e.tag }); }
     return ch;
@@ -206,10 +207,25 @@
     if (S1) { sew(S1, F1, 'cf'); sew(S1, B1, 'cb'); sew(S1, S1, 'un'); sew(S2, F2, 'cf'); sew(S2, B2, 'cb'); sew(S2, S2, 'un'); } }
     const sid = new Int32Array(ng).fill(-1); let ns = 0; for (let i = 0; i < ng; i++) { const r = find(i); if (sid[r] < 0) sid[r] = ns++; sid[i] = sid[r]; }
     // siatka do rysowania zachowuje osobne wierzchołki po obu stronach szwu (każdy element ma własny układ nitek), symulacja liczy na zszytych
-    const rmap = [], ruv = [], tri = [], grp = [], meta = new Array(ns), pin = new Float32Array(ns).fill(-1), E = new Map(), TE = new Map();
+    const rmap = [], ruv = [], restUV = [], tri = [], grp = [], meta = new Array(ns), pin = new Float32Array(ns).fill(-1), E = new Map(), TE = new Map();
     for (const I of inst) {
       const off = rmap.length, P = I.P;
-      for (let i = 0; i < P.pts.length; i++) { const s = sid[I.map[i]]; rmap.push(s); ruv.push(P.pts[i][0] * I.sx, P.pts[i][1]); if (!meta[s]) meta[s] = { pk: I.pk, sx: I.sx, u: P.pts[i][0], v: P.pts[i][1] }; }
+      if (!P.rest) {
+        P.rest=P.pts;
+        if (plan && plan.circle && (I.pk==='E' || I.pk==='F')) {
+          const top=parts[I.pk==='E'?'A':'B'];
+          const seamLength=block=>block.ch.filter(c=>c.tag==='waist').reduce((sum,c)=>sum+c.len,0);
+          const gathered=Math.min(1,seamLength(top)/seamLength(P));
+          // Przed zszyciem zbiera się brzeg koła. Efektywny kąt między
+          // ściegami jest mniejszy w talii i wraca do kąta wykroju poniżej marszczenia.
+          P.rest=P.pts.map(([u,v])=>{
+            const r=Math.hypot(u,v), a=Math.atan2(u,v), d=Math.max(0,r-plan.circle.ri);
+            const angle=Math.PI/4+(a-Math.PI/4)*(1-(1-gathered)*Math.exp(-d/8));
+            return [r*Math.sin(angle),r*Math.cos(angle)];
+          });
+        }
+      }
+      for (let i = 0; i < P.pts.length; i++) { const s = sid[I.map[i]]; rmap.push(s); restUV.push(P.rest[i][0]*I.sx,P.rest[i][1]); ruv.push(P.pts[i][0] * I.sx, P.pts[i][1]); if (!meta[s]) meta[s] = { pk: I.pk, sx: I.sx, u: P.pts[i][0], v: P.pts[i][1] }; }
       for (const b of P.bot) pin[sid[I.map[b[0]]]] = b[1];
       const t0 = tri.length / 3;
       for (const t of P.tris) {
@@ -217,9 +233,9 @@
         const loc = I.sx > 0 ? [t[0], t[1], t[2]] : [t[0], t[2], t[1]];
         for (let k = 0; k < 3; k++) {
           const i0 = loc[k], i1 = loc[(k + 1) % 3], s0 = sid[I.map[i0]], s1 = sid[I.map[i1]]; if (s0 === s1) continue;
-          const key = s0 < s1 ? s0 * 65536 + s1 : s1 * 65536 + s0, len = dist(P.pts[i0], P.pts[i1]), e = E.get(key);
+          const key = s0 < s1 ? s0 * 65536 + s1 : s1 * 65536 + s0, len = dist(P.rest[i0], P.rest[i1]), e = E.get(key);
           if (e) { e[2] = (e[2] * e[3] + len) / (e[3] + 1); e[3]++; } else E.set(key, [Math.min(s0, s1), Math.max(s0, s1), len, 1]);
-          const opp = loc[(k + 2) % 3], A = P.pts[i0], Bp = P.pts[i1], O = P.pts[opp], hgt = Math.abs((Bp[0] - A[0]) * (O[1] - A[1]) - (Bp[1] - A[1]) * (O[0] - A[0])) / (len || 1), te = TE.get(key); if (te) te.push([I, opp, hgt]); else TE.set(key, [[I, opp, hgt]]);
+          const opp = loc[(k + 2) % 3], A = P.rest[i0], Bp = P.rest[i1], O = P.rest[opp], hgt = Math.abs((Bp[0] - A[0]) * (O[1] - A[1]) - (Bp[1] - A[1]) * (O[0] - A[0])) / (len || 1), te = TE.get(key); if (te) te.push([I, opp, hgt]); else TE.set(key, [[I, opp, hgt]]);
         }
       }
       grp.push({ pk: I.pk, sx: I.sx, t0, t1: tri.length / 3, v0: off, v1: rmap.length });
@@ -235,15 +251,36 @@
         if (k < 0.97) { const ss = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, win = (v) => ss((v - va) / 3 + 0.5) * ss((vb - v) / 3 + 0.5), inB = (mt) => (mt.pk === 'F' || mt.pk === 'B') && parts[mt.pk].sideX && Math.abs(mt.u) <= parts[mt.pk].sideX(Math.max(mt.v, parts[mt.pk].sideTop)) + 0.6;
           sgZone = (a, b, L) => { const A = meta[a], Bm = meta[b]; if (!A || !Bm || !inB(A) || !inB(Bm)) return L; const kk = 1 - (1 - k) * win((A.v + Bm.v) / 2), dv = Math.min(L, Math.abs(A.v - Bm.v)); return Math.sqrt(Math.max(0, L * L - dv * dv) + kk * kk * dv * dv); };
           E.forEach((e) => { e[2] = sgZone(e[0], e[1], e[2]); }); } } }
+    // W marszczeniu obwód gotowego szwu wyznacza krótsza krawędź korpusu.
+    // Zachowaj identyfikatory tych samych węzłów do pomiaru w przymiarce.
+    const waistLines = [], waistFit = new Map();
+    if (plan && plan.circle) for (const I of inst) {
+      if (I.pk !== 'A' && I.pk !== 'B') continue;
+      const spans=I.P.ch.filter(c => c.tag === 'waist'), length=spans.reduce((s,c)=>s+c.len,0);
+      let sewn=0;
+      for (const span of spans) {
+        const row = span.ids.map(i => sid[I.map[i]]);
+        waistLines.push(row);
+        if (plan.circle.fitAtWaist) for (let k=0; k<row.length; k++) {
+          if (k) sewn+=dist(I.P.pts[span.ids[k-1]],I.P.pts[span.ids[k]]);
+          const arc=I.pk==='A'?(length-sewn)/plan.circle.waist : .5-(length-sewn)/plan.circle.waist;
+          waistFit.set(row[k],I.sx>0?arc:1-arc);
+        }
+        for (let k=1; k<row.length; k++) {
+          const a=row[k-1], b=row[k], e=E.get(Math.min(a,b)*65536+Math.max(a,b));
+          if (e) e[2]=dist(I.P.pts[span.ids[k-1]],I.P.pts[span.ids[k]]);
+        }
+      }
+    }
     const edges = Array.from(E.values()).map((e) => [e[0], e[1], Math.max(0.05, e[2])]), bends = [];
     // zgięcie przez krawędź: odległość wierzchołków naprzeciw niej po rozłożeniu na płasko; przez szew liczona z wysokości obu trójkątów, bo elementy leżą w wykroju osobno
-    TE.forEach((l) => { if (l.length !== 2) return; const s0 = sid[l[0][0].map[l[0][1]]], s1 = sid[l[1][0].map[l[1][1]]]; if (s0 === s1) return; const flat = l[0][2] + l[1][2], same = l[0][0] === l[1][0] ? dist(l[0][0].P.pts[l[0][1]], l[1][0].P.pts[l[1][1]]) : 1e9; const br = same < flat * 1.25 ? same : flat * 0.97; bends.push([s0, s1, sgZone ? sgZone(s0, s1, br) : br]); });
+    TE.forEach((l) => { if (l.length !== 2) return; const s0 = sid[l[0][0].map[l[0][1]]], s1 = sid[l[1][0].map[l[1][1]]]; if (s0 === s1) return; const flat = l[0][2] + l[1][2], same = l[0][0] === l[1][0] ? dist(l[0][0].P.rest[l[0][1]], l[1][0].P.rest[l[1][1]]) : 1e9; const br = same < flat * 1.25 ? same : flat * 0.97; bends.push([s0, s1, sgZone ? sgZone(s0, s1, br) : br]); });
     // linie szwów do narysowania
     const seams = [], chain = (I, ids) => ids.map((i) => sid[I.map[i]]);
     if (plan) { // plan szycia: linie wszystkich szwów, bez pętli dekoltu; przytrzymane są punkty wskazane w planie
       for (const I of inst) for (const k in I.P.seam) if (/a$/.test(k)) seams.push(chain(I, I.P.seam[k]));
       const hold = []; for (const hp of plan.hold || []) for (const sx of [1, -1]) { const I = inst.find((q) => q.pk === hp.key && q.sx === sx); if (!I) continue; let bi = -1, bd = 1e9; for (let i = 0; i < I.P.nb; i++) { const dd = Math.hypot(I.P.pts[i][0] - hp.at[0], I.P.pts[i][1] - hp.at[1]); if (dd < bd) { bd = dd; bi = i; } } if (bi >= 0) hold.push(sid[I.map[bi]]); }
-      return { h, hold, neck: [], ns, nr: rmap.length, rmap: Int32Array.from(rmap), ruv: Float32Array.from(ruv), tri: Int32Array.from(tri), grp, meta, pin, edges, bends, seams, info: {}, plan: true };
+      return { h, hold, waistFit:Array.from(waistFit), restUV:plan.circle?Float32Array.from(restUV):null, waistLines, neck: [], ns, nr: rmap.length, rmap: Int32Array.from(rmap), ruv: Float32Array.from(ruv), tri: Int32Array.from(tri), grp, meta, pin, edges, bends, seams, info: {}, plan: true };
     }
     for (const I of [F1, F2]) { for (const k in I.P.seam) if (/^(sh|sd|us):/.test(k)) seams.push(chain(I, I.P.seam[k])); for (const c of I.P.ch) if (/^dL/.test(c.tag)) seams.push(chain(I, c.ids)); }
     for (const I of [B1, B2]) for (const c of I.P.ch) if (/^dL/.test(c.tag)) seams.push(chain(I, c.ids));
@@ -268,6 +305,9 @@
     const n = g.ns, X = new Float32Array(n * 3), Pv = new Float32Array(n * 3), V = new Float32Array(n * 3), w = new Uint8Array(n).fill(1), kind = new Uint8Array(n), holdY = new Float32Array(n).fill(-1e9), CN = new Float32Array(n * 3), hitF = new Uint8Array(n);
     for (let i = 0; i < n; i++) { const m = g.meta[i], p = o.init(m, g.pin[i]); X[i * 3] = p[0]; X[i * 3 + 1] = p[1]; X[i * 3 + 2] = p[2]; kind[i] = m.pk === 'S' ? 1 : 0;
       if (o.pinned && g.pin[i] >= 0 && m.pk !== 'S') { const q = o.pinPos(m, g.pin[i]); if (q) { X[i * 3] = q[0]; X[i * 3 + 1] = q[1]; X[i * 3 + 2] = q[2]; w[i] = 0; } } }
+    if (o.waistPos && g.waistFit) for (const [i,f] of g.waistFit) {
+      X.set(o.waistPos(f),i*3); w[i]=0;
+    }
     if (o.hold && g.hold) for (const i of g.hold) holdY[i] = X[i * 3 + 1] - (o.holdSlack || 0);
     const E = g.edges, B = g.bends, ne = E.length, nb = B.length, ei = new Int32Array(ne * 2), er = new Float32Array(ne), bi = new Int32Array(nb * 2), br = new Float32Array(nb);
     for (let k = 0; k < ne; k++) { ei[k * 2] = E[k][0]; ei[k * 2 + 1] = E[k][1]; er[k] = E[k][2]; } for (let k = 0; k < nb; k++) { bi[k * 2] = B[k][0]; bi[k * 2 + 1] = B[k][1]; br[k] = B[k][2]; }
@@ -407,5 +447,5 @@
 
   const api = { build, sim, delaunay, sdf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  root.Cloth = api;
+  Object.assign(root, { Cloth: api });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

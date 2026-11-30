@@ -15,11 +15,15 @@ def cyc(sc):
 def shoot(out):
     sc = bpy.context.scene; sc.render.filepath = out
     if os.path.exists(out): os.remove(out)
+    if sc.render.engine != "CYCLES":
+        try: bpy.ops.render.render(write_still=True)
+        except RuntimeError: pass
+        if os.path.isfile(out): return
+        sc.render.engine = "CYCLES"; cyc(sc)
     try: bpy.ops.render.render(write_still=True)
-    except Exception:
-        if sc.render.engine == "CYCLES": raise
-    if not os.path.exists(out) and sc.render.engine != "CYCLES":
-        sc.render.engine = "CYCLES"; cyc(sc); bpy.ops.render.render(write_still=True)
+    except RuntimeError as err:
+        if not sc.cycles.use_denoising or "denois" not in str(err).lower(): raise
+        sc.cycles.use_denoising = False; bpy.ops.render.render(write_still=True)
 def base():
     sc = bpy.context.scene; engine(sc)
     if sc.render.engine == "CYCLES": cyc(sc)

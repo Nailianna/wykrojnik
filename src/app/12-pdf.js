@@ -5,7 +5,15 @@
     const { d, lay, tl } = compute(), m = cur(), p = state.p, fl = flags(); lyFix(d);
     const part = d.pieces.filter((pc) => state.sel && state.sel[pc.id]).length > 0, inFile = d.pieces.filter((pc) => !(state.sel && state.sel[pc.id])).map((pc) => pc.name.toLowerCase());
     const rows = [['Modelka', 'biust ' + f1(m.og) + ', talia ' + f1(m.ot) + ', biodra ' + f1(m.ob) + ', wysokość bioder ' + f1(m.wb) + ' cm']];
-    if (d.cover) for (const r of d.cover) rows.push(r); else {
+    if (d.fit) {
+      const fit=d.fit, sa=state.imp.an.sa;
+      const value=(x,measured)=>f1(x)+' cm ('+(measured?'pomiar':'oszacowanie')+')';
+      rows.push(['Baza i wzrost',state.imp.size+' / '+f1(m.wzrost)+' cm'],
+        ['Korekta długości przodu / tyłu',value(fit.front,fit.measuredFront)+' / '+value(fit.back,fit.measuredBack)],
+        ['Talia po zamknięciu zaszewek',f1(fit.waist)+' cm'],
+        ['Spódnica od talii',f1(d.sil.impDl)+' cm'],
+        ['Zapasy na szwy',sa && sa.inc && sa.cm ? 'Wliczone według arkusza, '+f1(sa.cm)+' cm'+(sa.ex && sa.ex.length?' (wyjątki w instrukcji).':'.') : 'Według arkusza źródłowego.']);
+    } else if (d.cover) for (const r of d.cover) rows.push(r); else {
     rows.push(['Długość od talii', f1(p.dl) + ' cm']);
     rows.push(['Luz', (fl.dress ? 'biust ' + f1(p.luzG) + ', ' : '') + 'talia ' + f1(p.luzT) + (fl.hip ? ', biodra ' + f1(p.luzB) : '') + ' cm']);
     rows.push(['Zapasy na szwy', 'szwy ' + f1(p.saSzew) + ', talia i wykończenia ' + f1(p.saTalia) + ', dół ' + f1(p.saDol) + ' cm']);

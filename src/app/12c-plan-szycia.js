@@ -12,8 +12,14 @@
     C.sort((a, b) => a - b); let raw;
     if (C.length < 2) raw = [pts.concat([pts[0]])]; else raw = C.map((c, k) => swSub(pts, c, C[(k + 1) % C.length]));
     // krótkie odcinki doklejam do poprzedniej długiej krawędzi, żeby obrys został zamknięty
-    const out = []; for (const e of raw) { if (swLen(e) >= PL_MIN || !out.length) out.push(e.slice()); else out[out.length - 1] = out[out.length - 1].concat(e.slice(1)); }
-    if (out.length > 1 && swLen(out[0]) < PL_MIN) { const f = out.shift(); out[out.length - 1] = out[out.length - 1].concat(f.slice(1)); }
+    const out = []; const keep = raw.map((e,i) => {
+      const len=swLen(e), first=e[0], last=e[e.length-1];
+      const chord=Math.hypot(last[0]-first[0],last[1]-first[1]);
+      return len>=PL_MIN || (len>=1.5 && chord>=.98*len && raw.length>=4 &&
+        swLen(raw[(i+raw.length-1)%raw.length])>=8 && swLen(raw[(i+1)%raw.length])>=8);
+    });
+    for (const [i,e] of raw.entries()) { if (keep[i] || !out.length) out.push(e.slice()); else out[out.length - 1] = out[out.length - 1].concat(e.slice(1)); }
+    if (out.length > 1 && !keep[0] && swLen(out[0]) < PL_MIN) { const f = out.shift(); out[out.length - 1] = out[out.length - 1].concat(f.slice(1)); }
     return out.map((e, k) => { const L = swLen(e); let acc = 0, mid = e[0]; for (let i = 1; i < e.length; i++) { const d = Math.hypot(e[i][0] - e[i - 1][0], e[i][1] - e[i - 1][1]); if (acc + d >= L / 2) { const t = (L / 2 - acc) / (d || 1); mid = [e[i - 1][0] + (e[i][0] - e[i - 1][0]) * t, e[i - 1][1] + (e[i][1] - e[i - 1][1]) * t]; break; } acc += d; } return { k, id: String.fromCharCode(97 + (k % 26)), pts: e, len: L, mid }; });
   }
   // wszystkie nazwane krawędzie wykroju: do opisania obrazów dla analizy i do odnalezienia krawędzi po zapisanym punkcie
@@ -45,7 +51,8 @@
       if (!best || err < best.err) best = { err, d, mir }; }
     if (!best || best.err > 2.5) return null;
     const nrm = [-best.d[1], best.d[0]], sd = (p) => (p[0] - c[0]) * nrm[0] + (p[1] - c[1]) * nrm[1], cross = (a, b) => { const sa = sd(a), sb = sd(b), t = sa / (sa - sb); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
-    const kept = [], alias = {}; // połowa po dodatniej stronie osi
+    /** @type {{id:string, pts:number[][], len:number, center?:boolean, cutA?:boolean, cutB?:boolean}[]} */
+    const kept = []; const alias = {}; // połowa po dodatniej stronie osi
     for (const e of edges) { let cur = null; const runs = []; for (let k = 0; k < e.pts.length; k++) { const p = e.pts[k], ins = sd(p) >= 0; if (k > 0) { const pv = e.pts[k - 1], pin = sd(pv) >= 0; if (pin !== ins) { const x = cross(pv, p); if (ins) cur = [x]; else { cur.push(x); runs.push(cur); cur = null; } } } if (ins) { if (!cur) cur = []; cur.push(p); } } if (cur && cur.length > 1) runs.push(cur);
       if (runs.length) { const pts = runs.sort((a, b) => swLen(b) - swLen(a))[0]; if (swLen(pts) > 0.5) kept.push({ id: e.id, pts, len: swLen(pts), cutA: sd(e.pts[0]) < 0, cutB: sd(e.pts[e.pts.length - 1]) < 0 }); } }
     if (kept.length < 2) return null;
@@ -66,8 +73,11 @@
   const plRef = (r) => (Array.isArray(r) ? { at: r, i: 1, m: false } : r && r.at ? { at: r.at, i: r.i || 1, m: !!r.m, w: !!r.w, r: Array.isArray(r.r) && r.r[1] > r.r[0] ? [Math.max(0, r.r[0]), Math.min(1, r.r[1])] : null } : null);
   // odcinek łamanej między ułamkami jej długości
   function plSub(pts, t0, t1) { const L = swLen(pts), out = [ptOn(pts, t0)]; let acc = 0; for (let i = 1; i < pts.length - 1; i++) { acc += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); const f = acc / (L || 1); if (f > t0 + 1e-6 && f < t1 - 1e-6) out.push(pts[i]); } out.push(ptOn(pts, t1)); return out; }
-  function impPlan(imp, m, fn) { // fn: przesunięcia punktów elementów po zmianie długości; krawędzie rozpoznaję na oryginale, żeby wskazania z analizy trafiały w to samo miejsce
-    const an = imp && imp.an, pcs = (imp && imp.pieces) || []; if (!an || !an.szwy || !an.szwy.length || !an.srodek || !an.srodek.p) return null;
+  function impPlan(imp, m, fn, adjustedPieces) { // fn: przesunięcia punktów elementów po zmianie długości; krawędzie rozpoznaję na oryginale, żeby wskazania z analizy trafiały w to samo miejsce
+    const an = imp && imp.an, pcs = (imp && imp.pieces) || [];
+    const circle = an && circleDressPlan(adjustedPieces ? Object.assign({}, imp, {pieces: adjustedPieces}) : imp);
+    if (circle) return circle;
+    if (!an || !an.szwy || !an.szwy.length || !an.srodek || !an.srodek.p) return null;
     const a = W.full(m), all = plAll(pcs); if (fn) for (const e of all) if (fn[e.pi]) { e.pts = e.pts.map((p) => fn[e.pi](p[0], p[1])); e.len = swLen(e.pts); }
     const near = (r) => plNear(all, r && r.at), L1 = (v) => (v == null ? [] : Array.isArray(v) && (typeof v[0] === 'number') ? [plRef(v)] : (Array.isArray(v) ? v : [v]).map(plRef).filter(Boolean));
     const cfL = L1(an.srodek.p), cbL = L1(an.srodek.t), cfR = cfL.find((r) => !r.w), cbR = cbL.find((r) => !r.w), cf0 = cfR ? near(cfR) : null, cb0 = cbR ? near(cbR) : null;

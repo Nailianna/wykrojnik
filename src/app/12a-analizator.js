@@ -130,7 +130,7 @@
       syl: sy ? { src: src(sy.zrodla), gora: E(sy.gora, ['dopasowana', 'luzna']), dekolt: E(sy.dekolt, ['okragly', 'v', 'karo', 'lodka', 'serce', 'prosty']), gleboki: B(sy.dekolt_gleboki), rekaw: E(String(sy.rekaw || ''), ['brak', 'krotki', '34', 'dlugi', 'bufka']), talia: E(sy.talia, ['odcieta', 'bez_odciecia', 'empire']), dol: E(sy.dol, ['brak', 'prosty', 'trapez', 'polkole', 'kolo', 'rybka']), kopertowa: B(sy.kopertowa), dlugosc: E(sy.dlugosc, ['biodra', 'mini', 'kolano', 'midi', 'maxi', 'ziemia']), rozciecie: B(sy.rozciecie), boki: E(sy.boki, ['gladkie', 'marszczone']) } : null,
       nazwa: S(r.nazwa, 60), marka: S(r.marka, 40), typ: S(r.typ, 20), opis: S(r.opis, 240), ze_skosu: B(r.ze_skosu), czytelnosc: ['dobra', 'czesciowa', 'slaba'].includes(r.czytelnosc) ? r.czytelnosc : 'czesciowa',
       zapas: { wliczony: z.wliczony === true ? true : z.wliczony === false ? false : null, cm: N(z.cm), wyjatki: (Array.isArray(z.wyjatki) ? z.wyjatki : []).map((w) => ({ gdzie: S(w && w.gdzie, 60), cm: N(w && w.cm) })).filter((w) => w.gdzie && w.cm !== null).slice(0, 6), src: src(z.zrodla) },
-      rozmiary: (Array.isArray(r.rozmiary) ? r.rozmiary : []).map((x) => ({ nazwa: S(x && x.nazwa, 12), biust: N(x && x.biust), talia: N(x && x.talia), biodra: N(x && x.biodra), wzrost: N(x && x.wzrost), dl: N(x && x.dlugosc), warstwa: layers.includes(x && x.warstwa) ? x.warstwa : null, src: src(x && x.zrodla) })).filter((x) => x.nazwa).slice(0, 30),
+      rozmiary: (Array.isArray(r.rozmiary) ? r.rozmiary : []).map((x) => ({ nazwa: S(x && x.nazwa, 40), biust: N(x && x.biust), talia: N(x && x.talia), biodra: N(x && x.biodra), wzrost: N(x && x.wzrost), dl: N(x && x.dlugosc), warstwa: layers.includes(x && x.warstwa) ? x.warstwa : null, src: src(x && x.zrodla) })).filter((x) => x.nazwa).slice(0, 30),
       material: r.material && typeof r.material === 'object' ? { id: S(r.material.id, 12), kolor: S(r.material.kolor, 7), nazwa: S(r.material.nazwa, 80) } : null,
       elementy: [], skip: [], pasmanteria: L(r.pasmanteria, 80, 10), instrukcja: { potrzebna: B(ins.potrzebna), po_co: L(ins.po_co, 80, 8) },
       uwagi: (Array.isArray(r.uwagi) ? r.uwagi : []).map((u) => ({ k: CAT[u && u.kategoria] || 'spr', t: S(u && u.tekst, 420), src: src(u && u.zrodla) })).filter((u) => u.t).concat(L(r.niepewne, 200, 10).map((x) => ({ k: 'spr', t: x, src: [] }))).slice(0, 24),
@@ -173,13 +173,14 @@
     // punkt elementu wskazuje kontur, którego środek leży najbliżej w stosunku do jego wielkości. Sam prostokąt otaczający nie wystarcza: duży element (spódnica rozrysowana na kilka arkuszy) obejmuje nim mniejsze elementy leżące obok.
     const hit = pieces.map(() => null), near = pieces.map(() => 1e9);
     an.el.forEach((e) => (e.at || []).forEach((a) => { let k = -1, bd = 0.4; pieces.forEach((pc, i) => { const b = pc.box; if (!(a[0] > b.x0 - 2 && a[0] < b.x1 + 2 && a[1] > b.y0 - 2 && a[1] < b.y1 + 2)) return; const dd = Math.hypot(a[0] - (b.x0 + b.x1) / 2, a[1] - (b.y0 + b.y1) / 2) / Math.max(8, Math.hypot(b.x1 - b.x0, b.y1 - b.y0)); if (dd < bd) { bd = dd; k = i; } }); if (k >= 0 && bd < near[k]) { near[k] = bd; hit[k] = e; } }));
-    return pieces.map((pc, i) => {
+    const labelled = pieces.map((pc, i) => {
       const e = hit[i]; if (!e) return pc;
       const parts = hit.filter((h) => h === e).length, idx = hit.slice(0, i + 1).filter((h) => h === e).length, name = e.pl.toUpperCase() + (parts > 1 ? ' (część ' + idx + ' z ' + parts + ')' : '');
       const prims = pc.prims.filter((q) => q.t !== 'text'), cx = (pc.box.x0 + pc.box.x1) / 2, cy = (pc.box.y0 + pc.box.y1) / 2;
       prims.push({ t: 'text', x: cx, y: cy, text: name, size: 'M', anchor: 'middle' }, { t: 'text', x: cx, y: cy + 1.6, text: e.cut, size: 'S', anchor: 'middle' });
       return Object.assign({}, pc, { name, cut: e.cut, prims }, e.role ? { role: e.role } : {});
     });
+    return swMergeDartMarks(labelled);
   }
   const AN_ROLES = [['arkusz', 'Arkusz wykroju'], ['instrukcja', 'Instrukcja szycia'], ['inne', 'Inny plik, np. wersja A4']];
   const AN_ROLES_IMG = [['arkusz', 'Arkusz wykroju'], ['ilustracja', 'Zdjęcie albo rysunek ubrania'], ['instrukcja', 'Strona instrukcji']];
@@ -294,7 +295,7 @@
     const need = $('anNeed'); need.textContent = r.instrukcja.potrzebna ? (hasI ? 'Mimo instrukcji nie udało się ustalić: ' : 'Z samego arkusza nie da się odczytać: ') + (r.instrukcja.po_co.join(', ') || 'części opisów') + '. ' + (hasI ? 'Uzupełnij te pola ręcznie.' : 'Dołącz instrukcję szycia i przeanalizuj jeszcze raz albo uzupełnij te pola ręcznie.') : '';
     // rozmiar
     const sel = $('anSize'); sel.textContent = ''; const rec = anSize(r.rozmiary, m), recL = anLayer(rec, st.data.sizes);
-    for (const z of st.data.sizes) { const o = mkEl('option'); o.value = z; o.textContent = z; sel.appendChild(o); } sel.disabled = !st.data.sizes.length; sel.value = recL || st.size || '';
+    for (const z of st.data.sizes) { const o = mkEl('option'); o.value = z; const row = r.rozmiary.find(x => anLayer(x, st.data.sizes) === z); o.textContent = row ? row.nazwa : z; sel.appendChild(o); } sel.disabled = !st.data.sizes.length; sel.value = recL || st.size || '';
     const dif = rec ? /** @type {any[][]} */ ([['biust modelki jest', rec.biust, m.og, 'większy', 'mniejszy'], ['talia jest', rec.talia, m.ot, 'większa', 'mniejsza'], ['biodra są', rec.biodra, m.ob, 'większe', 'mniejsze']]).filter((x) => x[1] && x[2] && Math.abs(x[1] - x[2]) >= 3).map((x) => x[0] + ' o ' + f1(Math.abs(x[1] - x[2])) + ' cm ' + (x[2] > x[1] ? x[3] : x[4])) : [];
     const one = !st.data.sizes.length; $('anSizeRow').hidden = one;
     $('anSizeN').textContent = (st.data.raster ? 'Z obrazu czytam zewnętrzny obrys każdego elementu. Jeśli na arkuszu jest kilka rozmiarów, jest to największy z nich. ' : one ? 'Ten plik zawiera jeden rozmiar. ' : '') + (rec ? (one ? 'Według tabeli dla modelki „' : 'Dla modelki „') + m.name + '” najbliżej jest rozmiar ' + rec.nazwa + (dif.length ? ', ale ' + dif.join(', ') + '.' : '.') + (recL || one ? '' : ' Nie umiem wskazać jego warstwy w pliku, wybierz ją z listy.') : r.rozmiary.length ? '' : 'Nie znalazłam tabeli rozmiarów.') + (rec && rec.src.length ? ' Tabela: ' + anSrc(rec.src) + '.' : '');
@@ -338,7 +339,7 @@
       sa: { inc: $('anSaIn').checked, cm: isFinite(cmv) && cmv >= 0 && cmv < 10 ? cmv : null, ex: r.zapas.wyjatki }, skos: r.ze_skosu, pasm: r.pasmanteria, marka: r.marka, uw: r.uwagi.map((u) => ({ k: u.k, t: u.t, s: anSrc(u.src) })),
       typ: r.typ || '', syl: r.syl && (r.syl.dol || r.syl.dlugosc || r.syl.dekolt || r.syl.rekaw) ? r.syl : null,
       szwy: (r.szwy || []).map((x) => ({ a: x.a.map(eAt).filter(Boolean), b: x.b.map(eAt).filter(Boolean), g: x.g })).filter((x) => x.a.length && x.b.length), srodek: { p: (r.cf || []).map(eAt).filter(Boolean), t: (r.cb || []).map(eAt).filter(Boolean) }, diag: anSt.sent || null, rozloz: (r.unf || []).map(eAt).filter(Boolean).map((x) => x.at), dol: (r.dol || []).map(eAt).filter(Boolean).map((x) => x.at), trzym: r.trzym || '', mat: r.material && typeof r.material === 'object' ? { id: String(r.material.id || ''), kolor: r.material.kolor || '', nazwa: String(r.material.nazwa || '').slice(0, 80) } : null,
-      rozm: r.rozmiary.map((x) => ({ w: anLayer(x, d.sizes), n: x.nazwa, b: x.biust, t: x.talia, h: x.biodra })).filter((x) => x.w), body: rs ? { n: rs.nazwa, b: rs.biust, t: rs.talia, h: rs.biodra, wz: rs.wzrost || null, dl: rs.dl || null } : null,
+      rozm: r.rozmiary.map((x) => ({ w: anLayer(x, d.sizes), n: x.nazwa, b: x.biust, t: x.talia, h: x.biodra, wz: x.wzrost || null, dl: x.dl || null })).filter((x) => x.w), body: rs ? { n: rs.nazwa, b: rs.biust, t: rs.talia, h: rs.biodra, wz: rs.wzrost || null, dl: rs.dl || null } : null,
     };
     if (TEST && window['__anRaw']) Object.assign(an, window['__anRaw']);
     const name = ($('anName').value.trim() || d.name).slice(0, 60), pieces = anApply(window.PatImport.pick(d, size), an);

@@ -6,7 +6,7 @@
     const p = sil.imported ? Object.assign({}, state.p, { gora: sil.strap ? 'bez' : 'ramiona', dl: sil.impDl, kn: 0, gf: 0, ff: 1, flare: 0, tren: 0, rozp: 0, pasek: 0, pasT: 0, zakK: 0, crop: 0, bok: 0, ram: 'brak', ramW: 0, rek: sil.sleeve ? 'dlugi' : 'brak', mank: false, kol: 'brak', kolW: 0, kop: false, falN: false, falR: false, marsz: false, sciag: false, nk: 'okragly', nkb: 'okragly', nd: 0, nw: 0, nb: 0, bk: 'prosta', luzG: 4, luzT: 4, luzB: 4, fac: 'brak', extras: [] }) : sil.approxP || state.p; // przybliżona bryła wczytanego wykroju ma własne parametry, zmierzone z elementów
     if (g3.group) { g3.scene.remove(g3.group); g3.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
     const FG = figData(), fs = FG ? m.wzrost / FG.H : 0, headLen = FG ? (FG.H - FG.lv.neck) * fs : m.wzrost * 0.165;
-    const grp = new T3.Group(), floor = -(m.wzrost - a.Dts - headLen); g3.floorY = floor;
+    const grp = new T3.Group(); let floor = -(m.wzrost - a.Dts - headLen); g3.floorY = floor;
     // manekin
     /* jasna tkanina (biel, krem) zlewa się z jasnym ciałem, więc sylwetka i manekin robią się wtedy szare */
     const paleCloth = (() => { const mm = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(state.color || ''); if (!mm) return false; const r = parseInt(mm[1], 16), g = parseInt(mm[2], 16), b = parseInt(mm[3], 16); return 0.2126 * r + 0.7152 * g + 0.0722 * b > 180 && Math.max(r, g, b) - Math.min(r, g, b) < 70; })();
@@ -22,14 +22,16 @@
       return [x, y, z];
     }, bm));
     // proporcje orientacyjne: talia 62% wzrostu, kolano 28,5%, kostka 4%
-    const H = m.wzrost, legH = -m.wb - floor, kneeY = floor + legH * (FG ? FG.lv.knee / FG.lv.hip : 0.58), ankleY = floor + legH * (FG ? FG.lv.ankle / FG.lv.hip : 0.09), hemY = -p.dl;
+    const H = m.wzrost, hemY = -p.dl;
+    const legLevel = f => floor + (-m.wb - floor)*f;
+    let kneeY=legLevel(FG ? FG.lv.knee/FG.lv.hip : .58), ankleY=legLevel(FG ? FG.lv.ankle/FG.lv.hip : .09);
     let figArm = null; // przy sylwetce: czy punkt ubrania leży już w ramieniu (wtedy jest wycinany, żeby ręka nie szarpała krawędzi pachy)
     let figArmAt = null; // przy sylwetce: oś i promień ręki w odległości t od barku, po niej układa się rękaw
     let figFit = null, figDrape = null, figShX = 0, figTop = null, figCol = null, figArmP = null, figClear = null; // przy włączonej sylwetce ubranie jest wypychane na zewnątrz ciała, żeby siatka nie przebijała przez tkaninę
     if (useFig) {
       const lv = FG.lv, hipA = body(-m.wb).a, yb1 = a.Dps - a.Wg;
       let nkF = a.Dts, yMap = pw([[0, floor], [lv.hip, -m.wb], [lv.waist, 0], [lv.bust, yb1], [lv.neck, nkF], [FG.H, nkF + headLen]]);
-      const rH = (m.ob * 0.97) / (lv.gH * fs), rW = (m.ot * 0.97) / (lv.gW * fs), rB = (m.og * 0.97) / (lv.gB * fs), rL = Math.max(0.85, Math.min(1.25, Math.sqrt(rH)));
+      const rH = m.ob / (lv.gH * fs), rW = m.ot / (lv.gW * fs), rB = m.og / (lv.gB * fs), rL = Math.max(0.85, Math.min(1.25, Math.sqrt(rH)));
       const ratio = pw([[0, rL], [lv.knee, rL], [lv.hip, rH], [lv.waist, rW], [lv.bust, rB], [lv.bust + 0.7, (rB + 1) / 2 * 0.98], [lv.neck - 0.4, 0.94], [lv.neck + 0.35, 1], [FG.H, 1]]);
       const tab = (arr, y) => { const t = Math.max(0, Math.min(FG.n - 1.001, (y / FG.H) * (FG.n - 1))), i = Math.floor(t); return arr[i] + (arr[i + 1] - arr[i]) * (t - i); };
       const zModel = (Y) => { const yy = Math.max(-m.wb, Math.min(a.Dts, Y)), s = body(yy); return s.z + 0.5 * body.bump(a.Rg / 2, yy, 1, false) - 0.5 * body.butt(hipA * 0.42, yy, -1, hipA); };
@@ -57,7 +59,10 @@
         if (okc) {
           const loop = (sc) => { let L = 0; for (let b = 1; b <= nT; b++) { const dy = b > yb1 ? sc : 1; L += Math.hypot(dy, zl[b] - zl[b - 1]) + Math.hypot(dy, zh[b] - zh[b - 1]); } return L + Math.max(0, zh[nT] - zl[nT]); };
           const target = a.Dts + a.Dps - 1.5; let lo = 0.82, hi = 1.1; for (let it = 0; it < 24; it++) { const mid = (lo + hi) / 2; if (loop(mid) > target) hi = mid; else lo = mid; }
-          const sc = (lo + hi) / 2; if (Math.abs(sc - 1) > 0.008) { nkF = yb1 + (a.Dts - yb1) * sc; yMap = pw([[0, floor], [lv.hip, -m.wb], [lv.waist, 0], [lv.bust, yb1], [lv.neck, nkF], [FG.H, nkF + headLen]]); mkPos(); }
+          const sc = (lo + hi) / 2; if (Math.abs(sc - 1) > 0.008) { nkF = yb1 + (a.Dts - yb1) * sc;
+            floor = nkF + headLen - H; g3.floorY = floor;
+            kneeY=legLevel(lv.knee/lv.hip); ankleY=legLevel(lv.ankle/lv.hip);
+            yMap = pw([[0, floor], [lv.hip, -m.wb], [lv.waist, 0], [lv.bust, yb1], [lv.neck, nkF], [FG.H, nkF + headLen]]); mkPos(); }
         }
       }
       const geo = new T3.BufferGeometry(); geo.setAttribute('position', new T3.BufferAttribute(pos, 3)); geo.setIndex(new T3.BufferAttribute(FG.T, 1)); geo.computeVertexNormals();
@@ -337,18 +342,19 @@
         const toHip = sil.lower !== 'circle' && sil.lower !== 'none' && sil.lower !== 'empire', longEnough = p.dl >= m.wb + 1;
         const cutY = toHip && longEnough && !topFull ? m.wb : null, pinned = topFull ? false : toHip ? longEnough : !(sil.crop > 0), yPinW = cutY != null ? -cutY : 0, hasSl = !!sil.sleeve && !!figArmP;
         const pk = Object.assign({}, p, { extras: 0, saSzew: 0, saDol: 0, saTalia: 0, fac: 0, facW: 0, kol: 0, kolW: 0, falN: 0, falR: 0, sciag: 0 }); if (!topFull && cutY == null && pinned) Object.assign(pk, { dl: 0, flare: 0, kn: 0, gf: 0, ff: 0, zakK: 0, tren: 0, rozp: 0, pasT: 0, luzB: 0 }); else if (cutY != null) Object.assign(pk, { dl: 0, flare: 0, kn: 0, gf: 0, ff: 0, tren: 0, rozp: 0 });
-        const key = 'top' + JSON.stringify([state.style, pk, m, state.fabric, sil.imported ? [state.proj, state.imp && state.imp.size, sil.hemC, sil.impDl, sil.gather, sil.partial ? sil.frac : 0, impSideG()] : 0]);
+        const key = 'top' + JSON.stringify([state.style, pk, m, state.fabric, sil.imported ? [state.proj, state.imp && state.imp.size, state.imp && state.imp.adj, model.d.fit, sil.hemC, sil.impDl, sil.gather, sil.partial ? sil.frac : 0, impSideG()] : 0]);
         if (!g3.top || g3.top.key !== key) {
           const hh = topFull ? Math.max(1.7, Math.min(3, Math.sqrt(((m.ob + 8) * (a.Dts + p.dl) + (hasSl ? 70 * sil.sleeve.L : 0)) / 3300))) : 1.6; // gęstość siatki dobrana do wielkości ubrania
           const hP = D.plan && D.plan.area ? Math.max(1.7, Math.min(4, Math.sqrt((2 * D.plan.area) / 3300))) : 0; // plan szycia: gęstość siatki z łącznej powierzchni elementów
-          let g = null; try { g = window.Cloth.build(D, { h: hP || hh, sleeve: hasSl, cutY, gather: sil.gather || null, sideGather: sil.imported ? impSideG() : null, holdAt: sil.strap ? { F: sil.strap.F, B: sil.strap.B } : null }); } catch (e) { g = null; }
+          let g = null; try { g = window.Cloth.build(D, { h: D.plan && D.plan.circle ? Math.min(2.55, hP) : (hP || hh), sleeve: hasSl, cutY, gather: sil.gather || null, sideGather: sil.imported ? impSideG() : null, holdAt: sil.strap ? { F: sil.strap.F, B: sil.strap.B } : null }); } catch (e) { g = null; }
           if (!g) g3.top = { key, fail: true };
           else {
-            const stl = p.gora === 'bez', yTopW = sil.strap && sil.strap.yMax > 0 ? Math.min(a.Dts - 0.3, sil.strap.yMax) : a.Dts - 0.3, FI = g.info.F, BI = g.info.B, SB = g.info.S ? g.info.S.box : null, SL = sil.sleeve, rr = SB ? (SB[2] - SB[0]) / TAU : 0;
+            const stl = p.gora === 'bez' || !!(D.plan && D.plan.circle), yTopW = sil.strap && sil.strap.yMax > 0 ? Math.min(a.Dts - 0.3, sil.strap.yMax) : a.Dts - 0.3, FI = g.info.F, BI = g.info.B, SB = g.info.S ? g.info.S.box : null, SL = sil.sleeve, rr = SB ? (SB[2] - SB[0]) / TAU : 0;
             const phiOf = (mt, sFr) => (mt.pk === 'F' ? Math.PI / 2 - mt.sx * sFr * Math.PI / 2 : 1.5 * Math.PI + mt.sx * sFr * Math.PI / 2);
             const halfG = (y) => { let s = 0, pv = sectRaw(y, Math.PI / 2); for (let k = 1; k <= 12; k++) { const q = sectRaw(y, Math.PI / 2 - (k / 12) * Math.PI); s += Math.hypot(q[0] - pv[0], q[2] - pv[2]); pv = q; } return s; };
             const planFin = {}; if (D.plan) for (const pt of D.plan.parts) if (pt.fin) planFin[pt.key] = pt.fin;
             const init = (mt) => {
+              if (D.plan && D.plan.circle) return circleDressPosition(D.plan.circle, mt, yTopW, sectRaw, figTop);
               if (g.plan) { // plan szycia: arkusz od środka przodu (u = 0) do środka tyłu owinięty wokół połowy sylwetki
                 const fin = planFin[mt.pk]; let fu = mt.u, fv = mt.v, rho = 0;
                 if (fin) { // wstawka: punkt trafia na szew, a odległość od szwu staje się odstawaniem od ciała
@@ -377,7 +383,10 @@
             const eB = 0.5 + 0.25 * F.st, collide = (q, kind) => figCol(q, kind ? eB + 0.1 : eB, true);
             // tkanina: sztywność steruje oporem przy zginaniu (skala logarytmiczna jak w seamer-studio), dżersej jest rozciągliwy
             const bendC = Math.exp(Math.log(6e-5) + (Math.log(2e-7) - Math.log(6e-5)) * F.st), knit = state.fabric === 'dzersej';
-            const S = window.Cloth.sim(g, { selfContact: !(TEST && window['__noSelf']), init, pinPos, pinned, collide, hold: stl, holdSlack: 0.4, steps: 150, subSteps: 14, stretchCompliance: knit ? 4e-7 : 2e-8, compressCompliance: 4e-7, bendCompliance: bendC, friction: 0.4, damping: 0.03 });
+            const waistPos = D.plan && D.plan.circle && D.plan.circle.fitAtWaist
+              ? fitWaistSection(D.plan.circle.waist, body(0).z, figFit)
+              : null;
+            const S = window.Cloth.sim(g, { waistPos, selfContact: !(TEST && window['__noSelf']), init, pinPos, pinned, collide, hold: stl, holdSlack: 0.4, steps: 150, subSteps: 14, stretchCompliance: knit ? 4e-7 : 2e-8, compressCompliance: 4e-7, bendCompliance: bendC, friction: 0.4, damping: 0.03 });
             // lico na zewnątrz: orientacja trójkątów każdego elementu względem środka bryły, którą okrywa
             const X = S.X, cen = (pred) => { let cx = 0, cy = 0, cz2 = 0, c = 0; for (let i = 0; i < g.ns; i++) if (pred(g.meta[i])) { cx += X[i * 3]; cy += X[i * 3 + 1]; cz2 += X[i * 3 + 2]; c++; } return [cx / c, cy / c, cz2 / c]; };
             const cb = cen((mt) => mt.pk !== 'S');

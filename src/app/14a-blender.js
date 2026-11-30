@@ -20,11 +20,15 @@
     'def shoot(out):',
     '    sc = bpy.context.scene; sc.render.filepath = out',
     '    if os.path.exists(out): os.remove(out)',
+    '    if sc.render.engine != "CYCLES":',
+    '        try: bpy.ops.render.render(write_still=True)',
+    '        except RuntimeError: pass',
+    '        if os.path.isfile(out): return',
+    '        sc.render.engine = "CYCLES"; cyc(sc)',
     '    try: bpy.ops.render.render(write_still=True)',
-    '    except Exception:',
-    '        if sc.render.engine == "CYCLES": raise',
-    '    if not os.path.exists(out) and sc.render.engine != "CYCLES":',
-    '        sc.render.engine = "CYCLES"; cyc(sc); bpy.ops.render.render(write_still=True)',
+    '    except RuntimeError as err:',
+    '        if not sc.cycles.use_denoising or "denois" not in str(err).lower(): raise',
+    '        sc.cycles.use_denoising = False; bpy.ops.render.render(write_still=True)',
     'def base():',
     '    sc = bpy.context.scene; engine(sc)',
     '    if sc.render.engine == "CYCLES": cyc(sc)',
@@ -223,7 +227,7 @@
     tp.bl = 'run'; blStat('Układanie tkaniny…');
     try {
       const g = tp.g, body = blBody(); if (!body.idx.length) { tp.bl = 'fail'; blStat(''); return; }
-      const r = await (await srvCall('POST', '/jobs', JSON.stringify({ kind: 'cloth', key: tp.key + '|c1|' + g.ns, data: blClothData(tp, body) }), 'application/json')).json();
+      const r = await (await srvCall('POST', '/jobs', JSON.stringify({ kind: 'cloth', key: tp.key + '|c2|' + g.ns, data: blClothData(tp, body) }), 'application/json')).json();
       if (!r.id) throw new Error('Usługa renderująca nie przyjęła zadania.');
       const out = await srvWait('cj', r.id, () => g3 && g3.top === tp, (t) => blStat(t || 'Układanie tkaniny…'));
       blStat(''); if (!out) { if (tp.bl === 'run') tp.bl = 'fail'; return; }
@@ -248,7 +252,7 @@
   async function anCopyData() {
     const d = model && model.d, imp = state.imp; if (!imp) return;
     const kd = (() => { const a = DIAG.key1 || '', b = DIAG.key2 || ''; if (!b || a === b) return ''; let i = 0; while (i < a.length && a[i] === b[i]) i++; return a.slice(Math.max(0, i - 30), i + 40) + ' <> ' + b.slice(Math.max(0, i - 30), i + 40); })();
-    const out = { wersja: BUILD.v, diag: { blad: DIAG.err, ukladanie: g3 && g3.sim ? [g3.sim.steps, !!g3.sim.done, DIAG.sim] : null, roznica: kd, aplikacja: !!(desktop && desktop.fs), pliki: typeof fileOk !== 'undefined' ? !!fileOk : null, blender: !!BL.on }, rozmiar: imp.size || '', szycie: d && d.sewn ? (d.sewn.plan ? 'plan' : 'kroj') : d && d.approx ? 'przyblizenie' : 'brak', powod: (d && d.sewErr) || '', analiza: imp.an || null, elementy: ((d && d.pieces) || []).map((q) => ({ nazwa: q.name, rola: q.role || '', ciecie: q.cut || '', w: Math.round(q.w), h: Math.round(q.h), x: Math.round(q.box.x0), y: Math.round(q.box.y0) })) }, text = JSON.stringify(out);
+    const out = { wersja: BUILD.v, diag: { blad: DIAG.err, ukladanie: g3 && g3.sim ? [g3.sim.steps, !!g3.sim.done, DIAG.sim] : null, roznica: kd, aplikacja: !!(desktop && desktop.fs), pliki: typeof fileOk !== 'undefined' ? !!fileOk : null, blender: !!BL.on }, rozmiar: imp.size || '', dopasowanie: (d && d.fit) || null, manekin: {taliaDoBioder:cur().wb,wzrost:cur().wzrost, biust:cur().og, talia:cur().ot, biodra:cur().ob}, szycie: d && d.sewn ? (d.sewn.plan ? 'plan' : 'kroj') : d && d.approx ? 'przyblizenie' : 'brak', powod: (d && d.sewErr) || '', analiza: imp.an || null, elementy: ((d && d.pieces) || []).map((q) => ({ nazwa: q.name, rola: q.role || '', ciecie: q.cut || '', w: Math.round(q.w), h: Math.round(q.h), x: Math.round(q.box.x0), y: Math.round(q.box.y0) })) }, text = JSON.stringify(out);
     try { await navigator.clipboard.writeText(text); say('Dane analizy są w schowku. Wklej je tam, gdzie chcesz je przekazać.'); }
     catch (e) { try { await saveFile('wykrojnik-analiza.json', new TextEncoder().encode(text), 'application/json', false, 'Schowek jest niedostępny, więc dane analizy zapisałam w pliku wykrojnik-analiza.json w folderze Wykrojnika.', 'Schowek jest niedostępny, więc dane analizy pobrały się jako plik wykrojnik-analiza.json.'); } catch (e2) { say('Nie udało się skopiować ani zapisać danych analizy.'); } }
   }
@@ -310,9 +314,9 @@
     return { pos, idx };
   }
   function blClothData(tp, body) {
-    const g = tp.g, pin = []; if (tp.holdOn && g.hold) for (const i of g.hold) pin.push(i); if (tp.pinned) for (let i = 0; i < g.ns; i++) if (g.pin[i] >= 0 && g.meta[i].pk !== 'S') pin.push(i);
+    const g = tp.g, pin = (g.waistFit || []).map(q=>q[0]); if (tp.holdOn && g.hold) for (const i of g.hold) pin.push(i); if (tp.pinned) for (let i = 0; i < g.ns; i++) if (g.pin[i] >= 0 && g.meta[i].pk !== 'S') pin.push(i);
     const r2 = (a) => Array.from(a, (x) => +x.toFixed(3));
-    return { ns: g.ns, rmap: Array.from(g.rmap), uv: r2(g.ruv), tri: Array.from(g.tri), X: r2(tp.S.X), pin, body, floor: g3.floorY == null ? -110 : g3.floorY, st: tp.fab ? tp.fab.st : 0.3, knit: !!(tp.fab && tp.fab.knit), frames: 45 };
+    return { ns: g.ns, rmap: Array.from(g.rmap), uv: r2(g.restUV || g.ruv), tri: Array.from(g.tri), X: r2(tp.S.X), pin, body, floor: g3.floorY == null ? -110 : g3.floorY, st: tp.fab ? tp.fab.st : 0.3, knit: !!(tp.fab && tp.fab.knit), frames: 45 };
   }
   function blClothApply(tp, u8) {
     const g = tp.g; if (!u8 || u8.byteLength !== g.ns * 12) return false; const f = new Float32Array(u8.slice().buffer), lo = (g3.floorY == null ? -200 : g3.floorY) - 6;
@@ -321,7 +325,7 @@
   }
   async function blCloth(tp) {
     if (BL.mode === 'server') return srvCloth(tp);
-    tp.bl = 'run'; const file = BL.dir + '/tk-' + blHash(tp.key + '|c1|' + tp.g.ns) + '.bin';
+    tp.bl = 'run'; const file = BL.dir + '/tk-' + blHash(tp.key + '|c2|' + tp.g.ns) + '.bin';
     if (await desktop.fs.exists(file).catch(() => false)) { const u8 = await desktop.fs.readFile(file).catch(() => null); if (blClothApply(tp, u8)) { BL.last = 'tkanina z zapisu'; if (g3 && g3.top === tp) render3d(); return; } }
     BL.clothQ = { tp, file }; blStat('Układanie tkaniny…'); blPump();
   }

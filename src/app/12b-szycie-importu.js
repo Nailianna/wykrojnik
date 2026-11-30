@@ -26,7 +26,29 @@
       return { pts: chain, sa: false };
     }
     const out = cl[0], inn = cl.find((c) => c !== out && c.ar > out.ar * 0.6 && c.ar < out.ar * 0.995);
-    return { pts: (inn || out).pts, sa: !!inn };
+    if (inn) return {pts:inn.pts, sa:true};
+    // W PDF-ie linia szycia bywa zapisana jako osobne łuki i proste, mimo zamkniętej linii cięcia.
+    // Odtwarzamy tylko pętlę wewnątrz zewnętrznego obrysu, o porównywalnej powierzchni.
+    const dist = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1]);
+    const open = pc.prims.filter(q=>q.t==='poly' && q.s==='cut' && q.pts.length>1 && dist(q.pts[0],q.pts[q.pts.length-1])>.3)
+      .map(q=>q.pts).sort((a,b)=>swLen(b)-swLen(a));
+    for (const first of open) {
+      if (swLen(first)<swLen(out.pts)*.35) break;
+      const chain=first.slice(), used=new Set([first]);
+      while(used.size<open.length) {
+        const tip=chain[chain.length-1]; let next=null, reverse=false, best=.26;
+        for(const seg of open) if(!used.has(seg)) {
+          for(const rev of [false,true]) {const d=dist(tip,seg[rev?seg.length-1:0]); if(d<best){best=d;next=seg;reverse=rev;}}
+        }
+        if(!next) break;
+        used.add(next);chain.push(...(reverse?next.slice().reverse():next).slice(1));
+        if(dist(chain[0],chain[chain.length-1])>.26) continue;
+        chain.pop(); const area=Math.abs(swArea(chain));
+        if(area>out.ar*.6 && area<out.ar*.995 && chain.every(q=>q[0]>=pc.box.x0 && q[0]<=pc.box.x1 && q[1]>=pc.box.y0 && q[1]<=pc.box.y1)) return {pts:chain,sa:true};
+        break;
+      }
+    }
+    return {pts:out.pts, sa:false};
   }
   // narożniki: wierzchołki, w których kierunek linii zmienia się skokowo (łuk pachy czy główki zmienia go stopniowo)
   function swCorners(pts) {
@@ -213,7 +235,7 @@
     let r; try { r = role === 'S' ? swSleeve(pc) : swBodice(pc, 0); } catch (e) { return null; }
     if (r && r.ax) { const cut = r.ax.ua + 0.15 * (r.ax.hem - r.ax.ua), room = r.ax.hem - cut; return room > 2 ? { o: r.ax.o, dir: r.ax.dir, cut, room } : null; }
     // fason bez ramienia i pachy (np. na ramiączkach): wystarczy linia środka; tnę w dolnej połowie
-    if (r && r.ax0 && r.bot - r.top > 12) { const len = r.bot - r.top, cut = r.top + 0.6 * len; return { o: r.ax0.o, dir: r.ax0.dir, cut, room: 0.35 * len, loose: true }; }
+    if (r && "ax0" in r && r.ax0 && r.bot - r.top > 12) { const len = r.bot - r.top, cut = r.top + 0.6 * len; return { o: r.ax0.o, dir: r.ax0.dir, cut, room: 0.35 * len, loose: true }; }
     // ostatnia deska: wydłużony element bez rozpoznanej linii środka. Oś biegnie wzdłuż dłuższego boku, a dół jest tam, gdzie element jest szerszy
     if (role !== 'S') {
       const pts = []; for (const q of pc.prims) if (q.pts && q.s === 'cut') for (const p of q.pts) pts.push(p); if (pts.length < 6) return null;
@@ -241,12 +263,14 @@
   // elementy po zmianie długości oraz to, co panel ma pokazać: czy korpus i rękaw dają się zmieniać i w jakich granicach
   function impAdj(imp, planAx, m) { // planAx: osie elementów sięgających dołu, gdy ubranie jest szyte według planu z analizy
     const pcs = (imp && imp.pieces) || [], adj = (imp && imp.adj) || {}, out = { pieces: pcs, body: null, sleeve: null, fn: {} };
+    const circle = circleFitDraft(imp, m);
+    if (circle) return circle;
     const grp = (roles) => { const g = pcs.map((pc, i) => ({ i, pc, r: swRoleOf(pc) })).filter((x) => roles.includes(x.r)).map((x) => Object.assign(x, { ax: swAxis(x.pc, x.r) })); return g.length && g.every((x) => x.ax) ? g : null; };
     const res = pcs.slice();
     for (const [key, roles, val] of /** @type {any[][]} */ ([['body', ['F', 'B'], +adj.b || 0], ['sleeve', ['S'], +adj.s || 0]])) {
       const viaPlan = key === 'body' && planAx && planAx.length, g = viaPlan ? planAx.filter((q) => pcs[q.pi]).map((q) => ({ i: q.pi, pc: pcs[q.pi], r: 'P', ax: q })) : grp(roles); if (!g || !g.length || (key === 'body' && !viaPlan && !(g.some((x) => x.r === 'F') && g.some((x) => x.r === 'B')))) continue;
-      /* długość idzie za wzrostem modelki: wykrój jest liczony na wzrost z tabeli, a gdy tabela go nie podaje, na 168 cm */
-      let auto = 0, H0 = 0; if (key === 'body' && m && m.wzrost && imp.an) { const bd = imp.an.body || {}, fr = g.find((x) => x.r === 'F') || g[0], L = bd.dl || (fr.pc.box ? Math.min(90, fr.pc.box.y1 - fr.pc.box.y0) : 0); H0 = bd.wz > 120 && bd.wz < 200 ? bd.wz : 168; auto = Math.round(L * (m.wzrost / H0 - 1) * 2) / 2; if (Math.abs(auto) < 1) auto = 0; }
+      /* długość idzie za wzrostem modelki: wykrój jest liczony na wzrost z tabeli, gdy tabela go podaje */
+      let auto = 0, H0 = 0; if (key === 'body' && m && m.wzrost && imp.an && imp.an.body && imp.an.body.wz > 120 && imp.an.body.wz < 200) { const bd = imp.an.body || {}, fr = g.find((x) => x.r === 'F') || g[0], L = bd.dl || (fr.pc.box ? Math.min(90, fr.pc.box.y1 - fr.pc.box.y0) : 0); H0 = bd.wz; auto = Math.round(L * (m.wzrost / H0 - 1) * 2) / 2; if (Math.abs(auto) < 1) auto = 0; }
       const lim = -Math.floor(Math.min(...g.map((x) => x.ax.room)) * 0.85 * 2) / 2; auto = Math.max(lim, auto); const min = lim - auto, user = Math.max(min, val), d = user + auto;
       out[key] = { min, d: user, auto, H0, loose: g.some((x) => x.ax.loose), n: g.length, plan: !!viaPlan };
       if (d) for (const x of g) { res[x.i] = swStretch(x.pc, x.ax, d); out.fn[x.i] = swMove(x.ax, d); }
