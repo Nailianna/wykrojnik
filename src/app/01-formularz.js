@@ -2,7 +2,7 @@
   const MF = ['og', 'ot', 'ob', 'wb', 'wzrost'], PF = ['rekL', 'tren', 'pasT', 'bok', 'kolW', 'rozp', 'ramW', 'gr', 'gh', 'gd', 'gg', 'bh', 'dl', 'kn', 'gf', 'facW', 'flare', 'nd', 'nw', 'nb', 'luzG', 'luzB', 'luzT', 'saSzew', 'saTalia', 'saDol', 'pasek'];
   const ADVL = { os: 'Obwód szyi', Dt: 'Długość tyłu od 7. kręgu', Dts: 'Od nasady szyi przy ramieniu do talii z tyłu', Dps: 'Od nasady szyi przy ramieniu przez biust do talii', Wg: 'Wysokość biustu', Rg: 'Rozstaw biustu', Gp: 'Głębokość pachy', Sb: 'Szerokość barków', St: 'Szerokość tyłu', Sp: 'Szerokość przodu' };
   (function buildStatic() {
-    const NK = [['okragly', 'Okrągły', 'M4 8L13 4Q20 21 27 4L36 8'], ['v', 'V', 'M4 8L13 4L20 19L27 4L36 8'], ['karo', 'Karo', 'M4 8L13 4L14.5 16L25.5 16L27 4L36 8'],
+    const NK = [['okragly', 'Okrągły', 'M4 8L13 4Q20 21 27 4L36 8'], ['v', 'V', 'M4 8L13 4L20 19L27 4L36 8'], ['kwadrat','Kwadratowy','M4 8L13 4L13 16L27 16L27 4L36 8'],['karo_luk','Karo zaokrąglone','M4 8L13 4L14 13Q14 16 17 16H23Q26 16 26 13L27 4L36 8'],['karo', 'Karo', 'M4 8L13 4L14.5 16L25.5 16L27 4L36 8'],
       ['serce', 'Serce', 'M4 8L13 4C13 15 18 9 20 16C22 9 27 15 27 4L36 8'], ['lodka', 'Łódka', 'M4 8L8 5Q20 12 32 5L36 8']];
     for (const [id, name, d] of NK) {
       const b = document.createElement('button'); b.dataset.nk = id;
@@ -10,7 +10,7 @@
       b.addEventListener('click', () => {
         const p = state.p, was = p.nk; p.nk = id;
         if (id === 'lodka') { p.nd = -3; p.nw = 6; }
-        else { if (was === 'lodka' || p.nd < 0) { p.nd = 0; p.nw = 0; } if (id === 'v') p.nd = Math.max(p.nd, 8); if (id === 'karo') { p.nd = Math.max(p.nd, 5); p.nw = Math.max(p.nw, 2); } if (id === 'serce') { p.nd = Math.max(p.nd, 7); p.nw = Math.max(p.nw, 3); } }
+        else { if (was === 'lodka' || p.nd < 0) { p.nd = 0; p.nw = 0; } if (id === 'v') p.nd = Math.max(p.nd, 8); if (['karo','kwadrat','karo_luk'].includes(id)) { p.nd = Math.max(p.nd, 5); p.nw = Math.max(p.nw, 2); } if (id === 'serce') { p.nd = Math.max(p.nd, 7); p.nw = Math.max(p.nw, 3); } }
         fillForm(); persist(); draw();
       });
       $('nk').appendChild(b);
@@ -98,7 +98,7 @@
     $('nkb').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v2 === state.p.nkb));
     $('fac').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v3 === state.p.fac));
     { // konfigurator fasonu: zakładka, opcje góry i dołu tylko przy pasującym fasonie
-      const tb = ['gory', 'doly', 'suk'].includes(state.fTab) ? state.fTab : tabOf(state.style); state.fTab = tb;
+      const tb = ['gory', 'doly', 'suk','spodnie','okrycia','gorsety'].includes(state.fTab) ? state.fTab : tabOf(state.style); state.fTab = tb;
       $('fTab').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.t === tb));
       document.querySelectorAll('[data-ft]').forEach((el) => (el.hidden = el.dataset.ft !== tb));
       $('fOpts').hidden = state.style === 'pusty' || state.style === 'import';
@@ -108,6 +108,7 @@
       $('dolZ').hidden = ryb || emp || pri; $('dolP').hidden = ryb || emp; $('dolT').hidden = ryb || pri; $('dolP').textContent = pri ? 'Z paneli' : 'Prosty'; $('dolH').textContent = ryb ? 'Krój falbany' : 'Krój dołu';
       { const DOL = { p: 'su_dopasowana', t: 'su_trapez', '0.5': 'su_polkole', '1': 'su_kolo', '2': 'su_2kola', z: 'su_zakl' }; $('dolK').querySelectorAll('button').forEach((b) => { const off = ODC.includes(s) && !BASE.includes(DOL[b.dataset.f]); if (off) b.hidden = true; else if (!b.id) b.hidden = false; }); } // dół, którego Marta nie odebrała, nie jest do wyboru
     }
+    studioForm();
     impFill(); // na końcu: wykrój z pliku chowa galerie fasonów, które blok wyżej właśnie pokazał
     document.querySelectorAll('[data-pb]').forEach((c) => (c.checked = !!state.p[c.dataset.pb]));
     { // ściągacz pod biustem ma sens tylko w topie na ramiączkach; rozporek jest przełącznikiem z długością

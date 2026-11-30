@@ -1,7 +1,7 @@
 /* Wykrojnik: interfejs */
 (function () {
   'use strict';
-  const BUILD = { v: '0.120.0', n: 150, date: '2026-11-30' };
+  const BUILD = { v: '0.121.0', n: 151, date: '2026-11-30' };
   const DIAG = { err: '', sim: 0 }; window.addEventListener('error', (e) => { DIAG.err = String((e && e.message) || e).slice(0, 200) + (e && e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno : ''); });
   /* warstwa samych opisów i oznaczeń bywa w pliku obok warstw rozmiarów: nie jest rozmiarem i nie można jej wybrać */
   const realSizes = (zs) => (zs || []).filter((z) => !/indicat|instruc|annot|notes?\b|guide|oznacz|wskaz/i.test(z));
@@ -13,12 +13,8 @@
   const CALICO = '#e4dccb'; /* wykrój z pliku bez wskazanego koloru pokazuję w kolorze surówki, a nie w kolorze ostatniego projektu */
   let wzFit = ''; /* co dopasowałam w wykroju z bazy przy ostatnim przeliczeniu */ // wersja: główna.funkcje.poprawki; build rośnie przy każdej publikacji
   // katalog ograniczony do sprawdzonych fasonów podstawowych; kolejne wracają pojedynczo, po przejściu audytu
-  const BASE = ['sk_prosta', 'sk_olowkowa', 'sk_kolo', 'su_2kola', 'to_ramiaczka', 'to_tshirt_k', 'to_tshirt'];
-  window.Wykroj.STYLES.splice(0, window.Wykroj.STYLES.length, ...window.Wykroj.STYLES.filter((x) => BASE.includes(x.id)));
-  // fason odebrany tylko w jednym wariancie: silnik umie więcej, ale pozostałe opcje czekają na odbiór Marty
-  // su_2kola: sukienka odcinana w talii, dół z dwóch kół, góra jak top na cienkich ramiączkach (bez ramion, bez paska w talii)
-  const LOCK = { su_2kola: { set: { gora: 'bez', pasT: 0 }, hide: ['#fOpts [data-g=ramiona]', '#p_pasT'] } };
-  { const st = window.Wykroj.STYLES.find((x) => x.id === 'su_2kola'); if (st) st.preset = { gora: 'bez', bk: 'prosta', bh: 8, ram: 'cienkie', ramW: 1, pasT: 0, luzG: 0 }; } // luz w biuście 0 jak po kliknięciu „Bez ramiączek”
+  const BASE = window.Wykroj.STYLES.map(x=>x.id);
+  const LOCK = {}; // w pełnym katalogu żaden fason nie jest przycięty do jednego wariantu
   const W = window.Wykroj, $ = /** @type {(id: string) => any} */ ((id) => document.getElementById(id));
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const mkEl = /** @type {(tag: string) => any} */ ((tag) => document.createElement(tag));
@@ -31,6 +27,7 @@
   const plN = (n, one, few, many) => n + ' ' + (n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many); // furtki do testów działają tylko wtedy, gdy strona została otwarta z tą flagą
 
   const FAB = {
+    satyna:{name:'Satyna',st:.26,wt:.48}, neopren:{name:'Neopren',st:.92,wt:.8}, jedwab:{name:'Jedwab gładki',st:.09,wt:.22}, krepa:{name:'Krepa',st:.32,wt:.58},
     szyfon: { name: 'Szyfon, jedwab', st: 0.05, wt: 0.2 }, wiskoza: { name: 'Wiskoza, krepa', st: 0.2, wt: 0.55 }, dzersej: { name: 'Dżersej', st: 0.15, wt: 0.75 },
     bawelna: { name: 'Bawełna, popelina', st: 0.5, wt: 0.5 }, welna: { name: 'Wełna, dżins', st: 0.7, wt: 0.9 }, tafta: { name: 'Tafta, satyna duchesse', st: 0.82, wt: 0.4 }, tiul: { name: 'Tiul, organza', st: 0.95, wt: 0.05 },
   };
@@ -41,14 +38,14 @@
     active: 'p1', style: 'sk_prosta',
     p: /** @type {WParams} */ ({ dl: 58, kn: 55, gf: 9, fac: 'laczone', facW: 5, flare: 0, gora: 'ramiona', bk: 'prosta', bh: 6, gr: 5, gh: 9, gd: 11, gg: 5, gp: 6, ram: 'brak', ramW: 1, rekL: 0, dol: '', fit: 'regular', baza: 'wlasna', extras: [], falN: false, falR: false, marsz: false, sciag: false, tren: 0, kop: false, pasT: 0, zakK: 2.5, rek: 'brak', mank: false, bok: 0, ff: 1, zp: 'bok', kol: 'brak', kolW: 3, rozp: 0, nk: 'okragly', nkb: 'okragly', nd: 0, nw: 0, nb: 0, luzG: 4, luzB: 2, luzT: 1, saSzew: 1.5, saTalia: 1, saDol: 4, pasek: 3 }),
     grid: false, tiles: true, view: '2d', color: '#d9447d', fabric: 'bawelna', bust: true, seams: true, figure: false, labels: true, layers: [{ role: 'wierzch' }], print: 'gladka', color2: '#fff4e2', pscale: 100, panel: 'fason', card: true, theme: 'dark',
-    inspH: [], wish: [], sim: true, sel: {}, paper: 'a4', pack: true, fabW: 140, printImg: null, projects: [], proj: null,
+    fabricSample:null, inspH: [], wish: [], sim: true, sel: {}, paper: 'a4', pack: true, fabW: 140, printImg: null, projects: [], proj: null,
   };
   const DEF_P = JSON.parse(JSON.stringify(state.p));
   // projekt = fason, parametry, modelka, tkanina i ustawienia druku; modelki są wspólne dla wszystkich projektów
-  const PK = ['ref', 'imp', 'style', 'p', 'active', 'fabric', 'color', 'color2', 'print', 'pscale', 'layers', 'printImg', 'sel', 'paper', 'pack', 'fabW'];
+  const PK = ['fabricSample','ref', 'imp', 'style', 'p', 'active', 'fabric', 'color', 'color2', 'print', 'pscale', 'layers', 'printImg', 'sel', 'paper', 'pack', 'fabW'];
   // nowy projekt nie dziedziczy tkaniny, koloru ani wzoru po poprzednim; look: materiał i kolor odczytane z plików wykroju
-  const LOOK0 = { fabric: 'bawelna', color: '#d9447d', color2: '#fff4e2', print: 'gladka', pscale: 100 };
-  const freshLook = (sn, look) => { Object.assign(sn, LOOK0); sn.printImg = null; if (look && look.id && FAB[look.id]) sn.fabric = look.id; if (look && typeof look.kolor === 'string' && /^#[0-9a-f]{6}$/i.test(look.kolor)) sn.color = look.kolor.toLowerCase(); return sn; };
+  const LOOK0 = { fabricSample:null, fabric: 'bawelna', color: '#d9447d', color2: '#fff4e2', print: 'gladka', pscale: 100 };
+  const freshLook = (sn, look) => { Object.assign(sn, LOOK0); sn.p={...sn.p,seamEdits:{}}; sn.printImg = null; if (look && look.id && FAB[look.id]) sn.fabric = look.id; if (look && typeof look.kolor === 'string' && /^#[0-9a-f]{6}$/i.test(look.kolor)) {sn.color = look.kolor.toLowerCase();sn.fabricSample={color:sn.color,source:look.zrodlo?'Analiza · '+look.zrodlo+(look.obszar?' · '+look.obszar:''):'Kolor z analizy plików'};} return sn; };
   const snap = () => { const o = {}; for (const k of PK) o[k] = state[k]; return JSON.parse(JSON.stringify(o)); };
   const projCur = () => state.projects.find((x) => x.id === state.proj);
   // rozmiary standardowe są wbudowane i stałe: biust, talia i biodra rosną co 4 cm, wzrost 168
@@ -59,10 +56,7 @@
     ensureStd(); state.sim = true; state.grid = true; state.tiles = true; state.labels = true; // symulacja, siatka, strony i opisy są zawsze włączone
     if (!Array.isArray(state.projects)) state.projects = [];
     state.projects = state.projects.filter((x) => x && x.id && x.snap && x.snap.p);
-    { // projekty z wyłączonych fasonów, z biblioteki, z inspiracji bez fasonu i z modelu 3D znikają z listy; ich kopia zostaje w pamięci przeglądarki
-      const live = (q) => { const sn = q.snap; if (sn.ref) return false; if (sn.style === 'import') return !!(sn.imp && sn.imp.pieces && (!sn.imp.lib || sn.imp.wz)); return sn.style === 'pusty' || BASE.includes(sn.style); }, gone = state.projects.filter((q) => !live(q));
-      if (gone.length) { try { const old = JSON.parse(localStorage.getItem('wykrojnik.usuniete') || '[]'); localStorage.setItem('wykrojnik.usuniete', JSON.stringify(old.concat(gone))); } catch (e) { /* bez kopii, lista i tak ma być czysta */ } state.projects = state.projects.filter(live); droppedN = gone.length; } }
-    if (!BASE.includes(state.style) && state.style !== 'pusty' && state.style !== 'import') state.style = 'sk_prosta'; if (state.ref) state.ref = null; if (state.style === 'import' && state.imp && state.imp.lib && !state.imp.wz) { state.style = 'pusty'; state.imp = null; }
+    if (!BASE.includes(state.style) && !['pusty','import'].includes(state.style)) state.style='pusty';
     if (!state.projects.length) { const id = 'j' + Date.now(); state.projects = [{ id, name: 'Pierwszy projekt', updated: Date.now(), snap: snap() }]; state.proj = id; }
     if (!projCur()) state.proj = state.projects[0].id;
     if (!state.sel || typeof state.sel !== 'object') state.sel = {};
@@ -108,12 +102,12 @@
   const UIK = 'wykrojnik.ui';
   let uiReady = false; // przed startem nie zapisujemy, żeby nie nadpisać tego, co zostało po poprzedniej sesji
   function uiMark() { if (!uiReady) return; try { localStorage.setItem(UIK, JSON.stringify({ home: !$('home').hidden, t: Date.now() })); } catch (e) {} }
-  function uiResume() { try { const u = JSON.parse(localStorage.getItem(UIK) || 'null'); return !!u && u.home === false && Date.now() - u.t < 30 * 60e3; } catch (e) { return false; } }
+  function uiResume() { try { const u = JSON.parse(localStorage.getItem(UIK) || 'null'); return !!u && u.home === false ; } catch (e) { return false; } }
   let saveBad = false;
   function saveState(ok) { if (saveBad === !ok) return; saveBad = !ok; const w = document.getElementById('saveWarn'); if (w) w.hidden = ok; }
   window.addEventListener('beforeunload', (e) => { if (saveBad) { e.preventDefault(); e.returnValue = ''; } });
   function persist(noHist) {
-    const pr = projCur(); if (pr) { const ns = snap(), k = snapKey(ns); if (pr.key === undefined) pr.key = k; else if (pr.key !== k) { pr.key = k; pr.updated = Date.now(); } pr.snap = ns; }
+    const pr = projCur(); if (pr) { if(pr.tmp&&state.style!=='pusty')pr.tmp=false; const ns = snap(), k = snapKey(ns); if (pr.key === undefined) pr.key = k; else if (pr.key !== k) { pr.key = k; pr.updated = Date.now(); } pr.snap = ns; }
     if (!noHist) histPush();
     const json = JSON.stringify(state);
     let lsOk = true; try { localStorage.setItem(KEY, json); } catch (e) { lsOk = false; }
@@ -121,19 +115,19 @@
     // zapis uznaję za udany dopiero wtedy, gdy przyjęło go trwałe miejsce: plik w Dokumentach albo pamięć przeglądarki
     if (fileOk) { clearTimeout(saveT); saveT = setTimeout(() => desktop.fs.writeFile(FILE, json, 'utf8').then(() => saveState(true), () => saveState(lsOk)), 400); } else saveState(lsOk);
   }
-  const GRP = { 'Spódnice': 'Spódnica: ', 'Sukienki': 'Sukienka: ', 'Gorsety': 'Gorset: ', 'Topy': 'Top: ' };
-  const tabOf = (s) => (s.indexOf('su_') === 0 ? 'suk' : s.indexOf('sk_') === 0 ? 'doly' : 'gory'), ODC = ['su_polkole', 'su_kolo', 'su_2kola', 'su_zakl'];
+  const GRP = { 'Spódnice': 'Spódnica: ', 'Sukienki': 'Sukienka: ', 'Gorsety': 'Gorset: ', 'Topy': 'Góra · ', 'Spodnie':'Spodnie · ', 'Okrycia':'Okrycie · ' };
+  const tabOf = (s) => s.startsWith('su_') ? 'suk' : s.startsWith('sk_') ? 'doly' : s.startsWith('sp_') ? 'spodnie' : s.startsWith('go_') ? 'gorsety' : ['to_sweat','to_hood','to_jacket'].includes(s) ? 'okrycia' : 'gory', ODC = ['su_polkole', 'su_kolo', 'su_2kola', 'su_zakl'];
   const cur = () => state.profiles.find((x) => x.id === state.active) || state.profiles[0];
   const flags = () => {
     const s = state.style, top = s === 'to_stanik', dress = s.indexOf('su_') === 0 || s.indexOf('to_') === 0, circ = /kol|polkole|zakl/.test(s), corset = s.indexOf('go_') === 0;
-    const kliny = s === 'su_rybka_kliny', bez = dress && state.p.gora === 'bez', dolC = (s === 'su_empire' || s === 'su_princeska') && ['polkole', 'kolo', 'kolo2'].includes(state.p.dol); return { rekOn: dress && !bez && !!state.p.rek && state.p.rek !== 'brak' && !(state.p.bok > 0), tren: ['su_dopasowana', 'su_trapez', 'su_zakl'].includes(s), odcTop: dress && !bez && (ODC.includes(s) || s === 'to_stanik'), odc: ODC.includes(s), zakl: s === 'su_zakl', rek34: dress && !bez && state.p.rek === '34', dolsel: s.indexOf('su_') === 0 && !kliny, kol: dress && !bez && (state.p.kol === 'stojka' || state.p.kol === 'bebe'), zpok: dress && !bez && !/princeska|kliny|tshirt/.test(s), corsetU: s === 'go_pod', luz: !corset, bez, tee: s.indexOf('to_tshirt') === 0 && s !== 'to_tshirt_s', rozp: ['sk_prosta', 'sk_olowkowa', 'sk_trapez', 'su_dopasowana', 'su_trapez'].includes(s), ram: bez && (state.p.ram === 'cienkie' || state.p.ram === 'szyja'), rekLen: dress && !bez && !!state.p.rek && state.p.rek !== 'brak' && state.p.rek !== 'bufka' && !(state.p.bok > 0), corset, len: !corset && !top, waist: !corset && !(s.indexOf('to_tshirt') === 0 && state.p.fit !== 'slim'), facw: dress && !bez && state.p.fac === 'osobne', straps: dress && !bez, nostraps: bez || s === 'go_nad', dress, circ, flare: !circ && !kliny && !corset && !top && !dolC, hip: !circ && !corset && !top && !dolC, pasek: !dress && !corset, rybka: s === 'su_rybka' || kliny, kliny };
+    const kliny = s === 'su_rybka_kliny', bez = dress && state.p.gora === 'bez', dolC = (s === 'su_empire' || s === 'su_princeska') && ['polkole', 'kolo', 'kolo2'].includes(state.p.dol); return { rekOn: dress && !bez && !!state.p.rek && state.p.rek !== 'brak' && !(state.p.bok > 0), tren: ['su_dopasowana', 'su_trapez', 'su_zakl'].includes(s), odcTop: dress && !bez && (ODC.includes(s) || s === 'to_stanik'), odc: ODC.includes(s), zakl: s === 'su_zakl', rek34: dress && !bez && state.p.rek === '34', dolsel: ['su_empire','su_princeska','su_rybka','su_kolo','su_2kola','su_zakl'].includes(s), kol: dress && !bez && (state.p.kol === 'stojka' || state.p.kol === 'bebe'), zpok: dress && !bez && !/princeska|kliny|tshirt/.test(s), corsetU: s === 'go_pod', luz: !corset, bez, tee: s.indexOf('to_tshirt') === 0 && s !== 'to_tshirt_s', rozp: ['sk_prosta', 'sk_olowkowa', 'sk_trapez', 'su_dopasowana', 'su_trapez'].includes(s), ram: bez && (state.p.ram === 'cienkie' || state.p.ram === 'szyja'), rekLen: dress && !bez && !!state.p.rek && state.p.rek !== 'brak' && state.p.rek !== 'bufka' && !(state.p.bok > 0), corset, len: !corset && !top, waist: !corset && !(s.indexOf('to_tshirt') === 0 && state.p.fit !== 'slim'), facw: dress && !bez && state.p.fac === 'osobne', straps: dress && !bez, nostraps: bez || s === 'go_nad', dress, circ, flare: !circ && !kliny && !corset && !top && !dolC, hip: !circ && !corset && !top && !dolC, pasek: !dress && !corset, rybka: s === 'su_rybka' || kliny, kliny };
   };
 
   // ---------- formularz ----------
   const MF = ['og', 'ot', 'ob', 'wb', 'wzrost'], PF = ['rekL', 'tren', 'pasT', 'bok', 'kolW', 'rozp', 'ramW', 'gr', 'gh', 'gd', 'gg', 'bh', 'dl', 'kn', 'gf', 'facW', 'flare', 'nd', 'nw', 'nb', 'luzG', 'luzB', 'luzT', 'saSzew', 'saTalia', 'saDol', 'pasek'];
   const ADVL = { os: 'Obwód szyi', Dt: 'Długość tyłu od 7. kręgu', Dts: 'Od nasady szyi przy ramieniu do talii z tyłu', Dps: 'Od nasady szyi przy ramieniu przez biust do talii', Wg: 'Wysokość biustu', Rg: 'Rozstaw biustu', Gp: 'Głębokość pachy', Sb: 'Szerokość barków', St: 'Szerokość tyłu', Sp: 'Szerokość przodu' };
   (function buildStatic() {
-    const NK = [['okragly', 'Okrągły', 'M4 8L13 4Q20 21 27 4L36 8'], ['v', 'V', 'M4 8L13 4L20 19L27 4L36 8'], ['karo', 'Karo', 'M4 8L13 4L14.5 16L25.5 16L27 4L36 8'],
+    const NK = [['okragly', 'Okrągły', 'M4 8L13 4Q20 21 27 4L36 8'], ['v', 'V', 'M4 8L13 4L20 19L27 4L36 8'], ['kwadrat','Kwadratowy','M4 8L13 4L13 16L27 16L27 4L36 8'],['karo_luk','Karo zaokrąglone','M4 8L13 4L14 13Q14 16 17 16H23Q26 16 26 13L27 4L36 8'],['karo', 'Karo', 'M4 8L13 4L14.5 16L25.5 16L27 4L36 8'],
       ['serce', 'Serce', 'M4 8L13 4C13 15 18 9 20 16C22 9 27 15 27 4L36 8'], ['lodka', 'Łódka', 'M4 8L8 5Q20 12 32 5L36 8']];
     for (const [id, name, d] of NK) {
       const b = document.createElement('button'); b.dataset.nk = id;
@@ -141,7 +135,7 @@
       b.addEventListener('click', () => {
         const p = state.p, was = p.nk; p.nk = id;
         if (id === 'lodka') { p.nd = -3; p.nw = 6; }
-        else { if (was === 'lodka' || p.nd < 0) { p.nd = 0; p.nw = 0; } if (id === 'v') p.nd = Math.max(p.nd, 8); if (id === 'karo') { p.nd = Math.max(p.nd, 5); p.nw = Math.max(p.nw, 2); } if (id === 'serce') { p.nd = Math.max(p.nd, 7); p.nw = Math.max(p.nw, 3); } }
+        else { if (was === 'lodka' || p.nd < 0) { p.nd = 0; p.nw = 0; } if (id === 'v') p.nd = Math.max(p.nd, 8); if (['karo','kwadrat','karo_luk'].includes(id)) { p.nd = Math.max(p.nd, 5); p.nw = Math.max(p.nw, 2); } if (id === 'serce') { p.nd = Math.max(p.nd, 7); p.nw = Math.max(p.nw, 3); } }
         fillForm(); persist(); draw();
       });
       $('nk').appendChild(b);
@@ -229,7 +223,7 @@
     $('nkb').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v2 === state.p.nkb));
     $('fac').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v3 === state.p.fac));
     { // konfigurator fasonu: zakładka, opcje góry i dołu tylko przy pasującym fasonie
-      const tb = ['gory', 'doly', 'suk'].includes(state.fTab) ? state.fTab : tabOf(state.style); state.fTab = tb;
+      const tb = ['gory', 'doly', 'suk','spodnie','okrycia','gorsety'].includes(state.fTab) ? state.fTab : tabOf(state.style); state.fTab = tb;
       $('fTab').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.t === tb));
       document.querySelectorAll('[data-ft]').forEach((el) => (el.hidden = el.dataset.ft !== tb));
       $('fOpts').hidden = state.style === 'pusty' || state.style === 'import';
@@ -239,6 +233,7 @@
       $('dolZ').hidden = ryb || emp || pri; $('dolP').hidden = ryb || emp; $('dolT').hidden = ryb || pri; $('dolP').textContent = pri ? 'Z paneli' : 'Prosty'; $('dolH').textContent = ryb ? 'Krój falbany' : 'Krój dołu';
       { const DOL = { p: 'su_dopasowana', t: 'su_trapez', '0.5': 'su_polkole', '1': 'su_kolo', '2': 'su_2kola', z: 'su_zakl' }; $('dolK').querySelectorAll('button').forEach((b) => { const off = ODC.includes(s) && !BASE.includes(DOL[b.dataset.f]); if (off) b.hidden = true; else if (!b.id) b.hidden = false; }); } // dół, którego Marta nie odebrała, nie jest do wyboru
     }
+    studioForm();
     impFill(); // na końcu: wykrój z pliku chowa galerie fasonów, które blok wyżej właśnie pokazał
     document.querySelectorAll('[data-pb]').forEach((c) => (c.checked = !!state.p[c.dataset.pb]));
     { // ściągacz pod biustem ma sens tylko w topie na ramiączkach; rozporek jest przełącznikiem z długością
@@ -323,13 +318,13 @@
     if (document.activeElement !== $('prName')) $('prName').value = projCur().name;
   }
   function loadSnap(sn) {
-    const o = JSON.parse(JSON.stringify(sn)); o.p = Object.assign({}, DEF_P, o.p); if (!o.ref) o.ref = null;
+    const o = JSON.parse(JSON.stringify(sn)); o.p = Object.assign({}, DEF_P, o.p); o.fabricSample=o.fabricSample||null; if (!o.ref) o.ref = null;
     if (o.style === 'import' && o.imp && o.imp.an && Array.isArray(o.imp.pieces)) o.imp.pieces = swMergeDartMarks(o.imp.pieces);
     Object.assign(state, o);
     if (state.style !== 'pusty' && !(state.style === 'import' && state.imp && state.imp.pieces) && !W.STYLES.some((x) => x.id === state.style)) state.style = 'sk_prosta';
     if (!state.profiles.some((x) => x.id === state.active)) state.active = state.profiles[0].id;
     if (!state.sel || typeof state.sel !== 'object') state.sel = {};
-    loadPrintImg();
+    resetSample();loadPrintImg();
   }
   function openProj(id) {
     persist(true); state.proj = id; loadSnap(projCur().snap); histReset();
@@ -391,29 +386,28 @@
   $('m_name').addEventListener('input', () => { cur().name = $('m_name').value; $('prof').selectedOptions[0].textContent = cur().name || 'Bez imienia'; persist(); draw(); });
   $('prof').addEventListener('change', () => { state.active = $('prof').value; fillForm(); persist(); draw(true); });
   const TINTS = ['#f7e3ee', '#e6ebfb', '#e9f4e1', '#fbefd9', '#efe6fa'];
-  let galT = 0;
+  let galT = 0; const galleryIcons=new Map();
   function fillGallery() {
     setTimeout(wzFill, 0);
-    const boxes = { 'Spódnice': $('galSk'), 'Sukienki': $('galSu'), 'Gorsety': $('galGo'), 'Topy': $('galGo') };
+    const boxes = {'Spodnie':$('galSp'),'Okrycia':$('galOk'), 'Spódnice': $('galSk'), 'Sukienki': $('galSu'), 'Gorsety': $('galCor'), 'Topy': $('galGo') };
     for (const k in boxes) boxes[k].textContent = '';
-    W.STYLES.forEach((st, i) => {
-      // jedna kafelka „Odcinana w talii” dla pierwszego odebranego dołu z tej rodziny, rodzaj dołu wybiera się niżej
-      const odcId = (W.STYLES.find((x) => ODC.includes(x.id)) || {}).id;
-      if (ODC.includes(st.id) && st.id !== odcId) return;
-      const odc = st.id === odcId, b = document.createElement('button'); b.setAttribute('aria-pressed', odc ? ODC.includes(state.style) : st.id === state.style);
-      let svg = '';
-      try {
-        const d = W.draft(cur(), Object.assign({}, state.p, { flare: st.flare || 0, dl: st.dl ? 95 : 58, kn: 55, gf: 9, fac: 'brak', kol: 'brak', layers: null, extras: [] }, st.preset ? Object.assign({ dl: st.dl || 58 }, st.preset) : { bok: 0 }), st.id), lay = W.layout(d.pieces, 3);
+    W.catalog.forEach((st, i) => {
+      if (st.id === 'su_kolo' || st.id === 'su_2kola' || st.id === 'su_zakl') return; // jedna kafelka „Odcinana w talii”, rodzaj koła wybiera się niżej
+      const odc = st.id === 'su_polkole', b = document.createElement('button'); b.setAttribute('aria-pressed', odc ? ODC.includes(state.style) : st.id === state.style);
+      let svg = galleryIcons.get(st.id)||'';
+      if(!svg)try {
+        const d = W.draft({name:'',og:88,ot:70,ob:94,wb:20,wzrost:168}, Object.assign({}, DEF_P, { flare: st.flare || 0, dl: st.dl ? 95 : 58, kn: 55, gf: 9, fac: 'brak', kol: 'brak', layers: null, extras: [] }, st.preset ? Object.assign({ dl: st.dl || 58 }, st.preset) : { bok: 0 }), st.id), lay = W.layout(d.pieces, 3);
         svg = `<svg viewBox="0 0 ${lay.w} ${lay.h}" aria-hidden="true">` + lay.prims.filter((q) => q.t === 'poly' && q.s === 'cut').map((q) => `<path d="M${q.pts.map((a) => a[0].toFixed(1) + ' ' + a[1].toFixed(1)).join('L')}Z"/>`).join('') + '</svg>';
+        galleryIcons.set(st.id,svg);
       } catch (e) {}
       const th = document.createElement('span'); th.className = 'th'; th.style.setProperty('--tint', TINTS[i % TINTS.length]); th.innerHTML = svg;
-      const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = odc ? 'Odcinana w talii' : st.group === 'Gorsety' ? 'Gorset ' + st.name.toLowerCase() : st.id === 'to_stanik' ? 'Top do talii' : st.group === 'Topy' ? 'Top: ' + st.name.toLowerCase() : st.name;
+      const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = odc ? 'Odcinana w talii' : st.group === 'Gorsety' ? 'Gorset ' + st.name.toLowerCase() : st.id === 'to_stanik' ? 'Top do talii' : st.name;
       b.append(th, nm);
       b.addEventListener('click', () => { if (!(odc && ODC.includes(state.style))) pickStyle(st); });
       boxes[st.group].appendChild(b);
     });
   }
-  function pickStyle(st) { if (state.ref) { say('Ten projekt pokazuje gotowy model 3D. Fason wybierzesz w nowym projekcie.'); return; } if (state.style === 'import') { newProj(); say('Założyłam nowy projekt z tym fasonem. Wgrany wykrój został w swoim projekcie.'); } if (st.id !== state.style) state.sel = {}; state.fTab = tabOf(st.id); if (st.preset) { Object.assign(state.p, st.preset); if (st.preset.rek) state.p.rekL = ['krotki', '34', 'dlugi'].includes(st.preset.rek) ? rekDef(st.preset.rek) : 0; if (st.id.indexOf('to_tshirt') === 0) state.fabric = 'dzersej'; } else state.p.bok = 0; if (st.id.indexOf('to_tshirt') !== 0 && state.style.indexOf('to_tshirt') === 0 && state.fabric === 'dzersej') state.fabric = 'bawelna'; const was = W.STYLES.find((s) => s.id === state.style); state.style = st.id; state.p.flare = st.flare || 0; state.p.dol = ''; if (st.dl) state.p.dl = st.dl; else if (was && was.dl && state.p.dl === was.dl) state.p.dl = 58; fillForm(); persist(); draw(true); }
+  function pickStyle(st) { if (state.ref) { say('Ten projekt pokazuje gotowy model 3D. Fason wybierzesz w nowym projekcie.'); return; } if (state.style === 'import') { newProj(); say('Założyłam nowy projekt z tym fasonem. Wgrany wykrój został w swoim projekcie.'); } if (st.id !== state.style) {state.sel = {}; const old=state.p;state.p={...DEF_P,saSzew:old.saSzew,saTalia:old.saTalia,saDol:old.saDol,baza:old.baza};} state.fTab = tabOf(st.id); if (st.preset) { Object.assign(state.p, st.preset); if (st.preset.rek) state.p.rekL = ['krotki', '34', 'dlugi'].includes(st.preset.rek) ? rekDef(st.preset.rek) : 0; if (['to_raglan','to_sweat','to_hood','sp_knit','to_tshirt','to_tshirt_k'].includes(st.id)) state.fabric='dzersej'; } else state.p.bok = 0; if (!['to_raglan','to_sweat','to_hood','sp_knit','to_tshirt','to_tshirt_k'].includes(st.id) && state.style.indexOf('to_tshirt') === 0 && state.fabric === 'dzersej') state.fabric = 'bawelna'; const was = W.STYLES.find((s) => s.id === state.style); state.style = st.id; state.p.flare = st.flare || 0; state.p.dol = ''; if (st.dl) state.p.dl = st.dl; else if (was && was.dl && state.p.dl === was.dl) state.p.dl = 58; fillForm(); persist(); draw(true); }
   $('addP').addEventListener('click', () => {
     const c = cur(), id = 'p' + Date.now();
     state.profiles.push({ id, name: 'Nowa modelka', og: c.og, ot: c.ot, ob: c.ob, wb: c.wb, wzrost: c.wzrost, adv: {} }); say('Dodałam własną modelkę z wymiarami „' + (c.name || 'bez imienia') + '”. Wpisz jej imię i popraw wymiary.');
@@ -448,9 +442,11 @@
   $('v3d').addEventListener('click', () => setView('3d'));
   const P = window.WykrojPrints; let customImg = null, swT = 0;
   function fillFabricPanel() {
+    skirtLookUi();
     { const q = $('fabQ'); if (!q.options.length) for (const k in FAB) { const o = document.createElement('option'); o.value = k; o.textContent = FAB[k].name; q.appendChild(o); } q.value = state.fabric; $('colQ').value = state.color; $('tFig').textContent = state.figure ? 'Pokaż manekin' : 'Pokaż sylwetkę'; }
     $('fabC').textContent = '';
     for (const k in FAB) { const b = document.createElement('button'); b.textContent = FAB[k].name; b.setAttribute('aria-pressed', k === state.fabric); b.addEventListener('click', () => { state.fabric = k; persist(); fillFabricPanel(); draw(); }); $('fabC').appendChild(b); }
+    $('sampleNote').textContent=state.fabricSample ? state.fabricSample.source+' · '+state.color : '';
     $('colA').value = state.color; $('colB').value = state.color2; $('pscale').value = state.pscale; $('o_pscale').textContent = state.pscale + '%';
     const plain = state.print === 'gladka'; $('colBrow').hidden = plain || state.print === 'wlasny'; $('pscaleRow').hidden = plain;
     const box = $('prints'); box.textContent = '';
@@ -466,7 +462,7 @@
     img.src = src;
   }
   const swatchesSoon = () => { clearTimeout(swT); swT = setTimeout(fillFabricPanel, 250); };
-  $('colA').addEventListener('input', () => { state.color = $('colA').value; persist(); draw(); swatchesSoon(); });
+  $('colA').addEventListener('input', () => { state.color = $('colA').value; state.fabricSample=null; persist(); draw(); swatchesSoon(); });
   $('colB').addEventListener('input', () => { state.color2 = $('colB').value; persist(); draw(); swatchesSoon(); });
   $('pscale').addEventListener('input', () => { state.pscale = +$('pscale').value; $('o_pscale').textContent = state.pscale + '%'; persist(); draw(); });
   $('upImg').addEventListener('change', () => {
@@ -475,10 +471,151 @@
     img.onerror = () => say('Nie udało się wczytać tego pliku jako obrazu.'); img.src = URL.createObjectURL(f);
   });
 
+  function studioForm(){
+    const host=$('studioOptions'),id=state.style;
+    host.replaceChildren();
+    if(!W.catalog.some(x=>x.id===id))return;
+    const c=state.p.studio||{}, dress=id==='su_polkole',corset=id.startsWith('go_');
+    function control(k,title,options,value,min=0,max=0,step=1){
+      const row=mkEl('label');row.className='f2';
+      const name=mkEl('span');name.textContent=title;
+      const input=mkEl(options?'select':'input');input.id='studio-'+k;
+      if(options)for(const [key,label] of options){const o=mkEl('option');o.value=key;o.textContent=label;input.append(o);}
+      else {input.type='number';input.min=min;input.max=max;input.step=step;}
+      input.value=c[k]??value;
+      input.addEventListener('change',()=>{
+        if(!options&&(!input.value||!input.checkValidity())){input.reportValidity();return;}
+        const v=options?input.value:Number(input.value);
+        state.p.studio={...(state.p.studio||{}),[k]:v};
+        if(k==='upper'){
+          state.p.gora=v==='straps'?'bez':'ramiona';state.p.ram=v==='straps'?'cienkie':'brak';state.p.kop=v==='wrap';
+          if(v==='straps')state.p.rek='brak';
+          if(['over','under'].includes(v)&&state.p.studio.lower==='zakl')state.p.studio.lower='polkole';
+        }
+        persist();fillForm();draw(true);
+      });
+      row.append(name,input);host.append(row);
+    }
+    if(dress)control('upper','Góra sukienki',[['woven','Bluzka z zaszewkami'],['straps','Top na cienkich ramiączkach'],['wrap','Kopertowa'],['over','Gorset overbust'],['under','Gorset underbust']],'woven');
+    if(corset||dress){
+      const hem=[['polkole','Półkole'],['kolo','Koło'],['kolo2','Dwa pełne koła']];
+      if(dress&&!['over','under'].includes(c.upper))hem.push(['zakl','Zakładki']);
+      if(corset)hem.unshift(['','Sam gorset']);
+      control('lower','Doszywana spódnica',hem,dress?'polkole':'');
+      if(corset&&c.lower)control('skirtLength','Długość spódnicy (cm)',null,60,20,160);
+    }
+    if(!corset||c.lower)control('pocket','Kieszenie',[['brak','Bez kieszeni'],['boczna','W szwie bocznym'],['naszywana','Naszywane'],['skosna','Skośne'],['wypustka','Z wypustką'],['kangurka','Kangurka']],'brak');
+    if(id==='to_ramiaczka'||(dress&&c.upper==='straps')){control('strapShift','Przesunięcie mocowania na stronę (cm)',null,0,-4,4,.5);control('strapExtra','Korekta długości ramiączka (cm)',null,0,-8,10,.5);}
+    if(id==='sk_pleat'){
+      control('pleats','Zakładki na ćwiartkę',null,3,1,8);control('depth','Głębokość zakładki (cm)',null,2.5,1,8,.5);
+      control('foldKind','Układ zakładek',[['parallel','Jednostronne'],['box','Kontrafałdy']],'parallel');
+    }
+    if(id.startsWith('sp_')){
+      control('rise','Wysokość siedzenia (cm)',null,Math.round(.24*cur().ob+3),15,45,.5);
+      control('ankle','Obwód dołu nogawki (cm)',null,({sp_slim:33,sp_wide:58,sp_knit:21,sp_short:54})[id]||44,14,110,.5);
+      if(id==='sp_short')control('tuck','Zakładka z przodu',[['','Bez zakładki'],['on','Z zakładką']],'');
+    }
+    if((id.startsWith('sk_')&&id!=='sk_wrap')||id.startsWith('sp_'))control('finish','Wykończenie talii',[['','Według fasonu'],['sewn','Pasek wszywany'],['facing','Odszycie modelowane'],['elastic','Tunel na gumę'],['tie','Wiązany pasek']],'');
+    if(['to_klasyczny','su_shift','su_dopasowana','su_trapez'].includes(id))control('closure','Zapięcie',[['','Według fasonu'],['invisible','Zamek kryty z przodu'],['zip','Zamek rozdzielczy z przodu'],['buttons','Guziki na listwie'],['snaps','Napy na listwie']],'');
+    if(id==='to_hood')control('zip','Zapięcie bluzy',[['','Przez głowę'],['on','Zamek rozdzielczy']],'');
+    if((id.startsWith('to_')||id.startsWith('su_'))&&!(dress&&['straps','under','over'].includes(c.upper))&&!['to_ramiaczka','to_bokserka'].includes(id)){
+      if(!['to_raglan','to_jacket'].includes(id))control('sleeve','Konstrukcja rękawa',[['','Według fasonu'],['raglan','Raglan z panelami ramienia'],['bell','Rękaw dzwonowy']],'');
+      if(id!=='to_hood')control('collar','Dodatkowe wykończenie szyi',[['','Według fasonu'],['golf','Golf z dzianiny'],['hood','Kaptur']],'');
+    }
+  }
+  function setupSample(){
+    let request=0,file=null,page=1,owner=null;
+    const cv=$('sampleCanvas'),sel=$('sampleFile'),note=$('sampleNote'),palette=$('sampleSwatches');
+    const rgb=arr=>'#'+arr.map(n=>Math.round(n).toString(16).padStart(2,'0')).join('');
+    function apply(hex,xy=null){
+      if(!file||owner!==state.proj)return;
+      const target=$('sampleTargetRow').hidden?'main':$('sampleTarget').value;
+      const src={source:file.name+(/\.pdf$/i.test(file.name)?' · str. '+page:''),color:hex,position:xy,page};
+      if(target==='lower')state.p.studio={...state.p.studio,skirtLook:{...state.p.studio?.skirtLook,on:true,color:hex,sample:src}};
+      else{state.color=hex;state.fabricSample=src;}
+      persist();fillFabricPanel();draw(true);
+    }
+    function close(){request++;sel.value='';file=null;owner=null;cv.hidden=true;palette.replaceChildren();$('samplePageRow').hidden=true;}
+    async function render(){
+      const token=++request,f=file;
+      cv.hidden=true;palette.replaceChildren();if(!f)return;
+      const isPdf=/\.pdf$/i.test(f.name)||f.type==='application/pdf';
+      try{
+        let blob=f;note.textContent='Wczytuję obraz…';
+        if(isPdf){
+          await anLoadLib();const api=window.PatImport;if(!api)throw Error('moduł PDF jest niedostępny');
+          const meta=await api.info(f);if(token!==request)return;
+          $('samplePage').max=meta.n;page=Math.max(1,Math.min(meta.n,page));$('samplePage').value=page;
+          const shots=await api.shots(f,[],n=>n===page?1:0);if(!shots.length)throw Error('brak obrazu strony');blob=shots[0].blob;
+        }
+        const bitmap=await createImageBitmap(blob);
+        if(token!==request||owner!==state.proj){bitmap.close();return;}
+        const scale=Math.min(1,900/Math.max(bitmap.width,bitmap.height));
+        cv.width=Math.max(1,Math.round(bitmap.width*scale));cv.height=Math.max(1,Math.round(bitmap.height*scale));
+        const ctx=cv.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);ctx.drawImage(bitmap,0,0,cv.width,cv.height);bitmap.close();
+        cv.hidden=false;$('samplePageRow').hidden=!isPdf;
+        const px=ctx.getImageData(0,0,cv.width,cv.height).data,bins=new Map();
+        const skip=Math.max(1,Math.floor(cv.width*cv.height/14000));
+        for(let i=0;i<px.length;i+=4*skip){
+          const r=px[i],g=px[i+1],b=px[i+2],k=(r>>5)*64+(g>>5)*8+(b>>5);
+          const a=bins.get(k)||[0,0,0,0];a[0]++;a[1]+=r;a[2]+=g;a[3]+=b;bins.set(k,a);
+        }
+        const colors=Array.from(bins.values()).sort((a,b)=>b[0]-a[0]).slice(0,7);
+        for(const a of colors){const hex=rgb(a.slice(1).map(n=>n/a[0])),b=mkEl('button');b.type='button';b.style.backgroundColor=hex;b.title=hex;b.setAttribute('aria-label','Zastosuj kolor '+hex);b.onclick=()=>apply(hex);palette.append(b);}
+        note.textContent='Wybierz miejsce na materiale lub kolor z palety.';
+      }catch(e){if(token===request)note.textContent='Nie udało się odczytać pliku. '+e.message;}
+    }
+    sel.onchange=()=>{file=sel.files[0];owner=state.proj;page=1;$('samplePageRow').hidden=true;render();};
+    $('samplePage').onchange=()=>{page=Math.round(Number($('samplePage').value))||1;render();};
+    cv.onclick=e=>{
+      const r=cv.getBoundingClientRect(),x=Math.max(0,Math.min(cv.width-1,Math.floor((e.clientX-r.left)*cv.width/r.width))),y=Math.max(0,Math.min(cv.height-1,Math.floor((e.clientY-r.top)*cv.height/r.height)));
+      const ctx=cv.getContext('2d'),left=Math.max(0,x-2),top=Math.max(0,y-2),arr=ctx.getImageData(left,top,Math.min(5,cv.width-left),Math.min(5,cv.height-top)).data;
+      const channels=[[],[],[]];for(let i=0;i<arr.length;i+=4)channels.forEach((ch,k)=>ch.push(arr[i+k]));
+      apply(rgb(channels.map(ch=>ch.sort((a,b)=>a-b)[Math.floor(ch.length/2)])),[x/cv.width,y/cv.height]);
+    };
+    return close;
+  }
+  const resetSample=setupSample();
+
+  function fabricDiagram(d){
+    const out=$('cutDrawing');out.replaceChildren();
+    if(!$('cutMap').open)return;
+    const layers=d.layers?state.layers.filter(l=>l.role!=='halka').map(l=>[W.ROLES[l.role],d.pieces.filter(pc=>(d.layers.notes[pc.id]||[]).includes(W.ROLES[l.role].toLowerCase()))]):[['Tkanina wierzchnia',d.pieces]];
+    for(const [label,pcs] of layers){
+      if(!pcs.length)continue;
+      const plan=W.fabricPlan(pcs,state.fabW,state.style==='import'),caption=mkEl('p');caption.textContent=label+' · '+(plan.folded?'na złożeniu':'jedna warstwa');out.append(caption);
+      if(plan.len===null){caption.textContent+=' · '+plan.wide.join(', ');continue;}
+      const svgNode=name=>document.createElementNS('http://www.w3.org/2000/svg',name);
+      const svg=svgNode('svg');svg.setAttribute('viewBox','0 0 '+plan.width+' '+plan.length);svg.setAttribute('width','100%');svg.setAttribute('aria-label',label+' na beli '+state.fabW+' cm');svg.style.border='1px solid currentColor';
+      for(const [i,pc] of plan.placements.entries()){
+        for(const path of pc.outlines){const polygon=svgNode('polygon');polygon.setAttribute('points',path.map(pt=>[pc.x+pt[0],pc.y+pt[1]].join(',')).join(' '));polygon.setAttribute('fill',['#aacfc0','#efb798','#afbfda','#d6c19e'][i%4]);polygon.setAttribute('stroke','#263c36');polygon.setAttribute('stroke-width','.3');const title=svgNode('title');title.textContent=pc.name;polygon.append(title);svg.append(polygon);}
+        const txt=svgNode('text');txt.setAttribute('x',pc.x+pc.w/2);txt.setAttribute('y',pc.y+pc.h/2);txt.setAttribute('text-anchor','middle');txt.setAttribute('font-size','3.2');txt.setAttribute('fill','#192d30');txt.textContent=String(i+1);svg.append(txt);
+      }
+      out.append(svg);const key=mkEl('p');key.className='note';key.textContent=plan.placements.map((pc,i)=>(i+1)+'. '+pc.name).join(' · ');out.append(key);
+    }
+  }
+  $('cutMap').addEventListener('toggle',()=>{if(model)fabricDiagram(model.d);});
+
+  function skirtLookUi(){
+    const id=state.style,c=state.p.studio||{},ok=ODC.includes(id)||id.startsWith('go_')&&!!c.lower||id==='import'&&state.imp?.an?.syl?.dol==='kolo';
+    $('separateSkirt').hidden=!ok;$('sampleTargetRow').hidden=!ok;
+    const l=c.skirtLook||{},s=$('skirtFabric');
+    if(!s.options.length)for(const [k,f] of Object.entries(FAB)){const o=mkEl('option');o.value=k;o.textContent=f.name;s.append(o);}
+    $('ownSkirtLook').checked=!!l.on;s.value=l.fabric||state.fabric;$('skirtTint').value=l.color||state.color;
+    s.disabled=$('skirtTint').disabled=!l.on;
+  }
+  function updateSkirtLook(delta){
+    const c=state.p.studio||{};state.p.studio={...c,skirtLook:{color:state.color,fabric:state.fabric,...c.skirtLook,...delta}};
+    persist();skirtLookUi();draw(true);
+  }
+  $('ownSkirtLook').onchange=()=>updateSkirtLook({on:$('ownSkirtLook').checked});
+  $('skirtFabric').onchange=()=>updateSkirtLook({fabric:$('skirtFabric').value});
+  $('skirtTint').oninput=()=>updateSkirtLook({color:$('skirtTint').value});
   // ---------- rysunek 2D ----------
   // wykrój wczytany z PDF: gotowe elementy jednego rozmiaru zamiast konstrukcji z wymiarów
   function impDraft(imp, m) {
     if (imp && imp.wz) return wzDraft(imp, m); /* wykrój z bazy ma własną, pełną konstrukcję */
+    if(imp)imp=withCorrections(imp);
     const lr = /** @type {any} */ (null); // projekt z biblioteki: elementy przeliczone na bieżące wymiary modelki
     const adjK = JSON.stringify((imp && imp.adj) || {}) + JSON.stringify([m.og, m.ot, m.ob, m.wzrost, m.wb, m.opx, m.adv]) + (lr ? lr.key : ''), planAx = lr ? null : impAxes(imp, m); if (!impAdjC || impAdjC.imp !== imp || impAdjC.k !== adjK) impAdjC = { imp, k: adjK, r: impAdj(imp, planAx, m) };
     const pcs = impAdjC.r.pieces, an = imp.an || null, sa = an && an.sa, bd = an && an.body;
@@ -498,7 +635,7 @@
     const sw = impSewC.sw; let ap = null; if (!imp.lib && (sw.err || sw.partial)) { try { ap = impApprox(imp, m, pcs); }  /* konstrukcji z biblioteki nie przybliżam bryłą: zgadnięty kształt udawałby inny fason */ catch (e) { ap = null; } }
     const low = !sw.err && sw.partial && ap && ap.how === 'dol' ? ap : null; if (!sw.err) ap = null; // zszyta góra z przybliżonym dołem: bryła dołu z elementów, których nie udało się doszyć // elementów nie da się zszyć: podgląd pokaże przybliżoną bryłę zamiast odmowy
     const sew3 = low ? ' Podgląd 3D pokazuje górę zszytą według szwów z analizy' + (sw.strap ? ', na ramiączkach' : '') + (sw.used && sw.used.length ? ' (' + sw.used.map((x) => x.toLowerCase()).join(', ') + ')' : '') + '. Dołu nie udało się doszyć, więc ma przybliżoną bryłę: długość od talii ' + low.dl + ' cm' + (low.floor ? ' (sięga podłogi)' : '') + ', obwód dołu ' + low.hemC + ' cm.' : ap ? ' Elementów nie udało się zszyć, więc podgląd 3D pokazuje przybliżoną bryłę' + (ap.syl ? ' opartą na ilustracji z instrukcji' : '') + ': długość od talii ' + ap.dl + ' cm, obwód dołu ' + ap.hemC + ' cm.' : !sw.err ? (sw.byPlan ? (sw.plan && sw.plan.circle ? ' Podgląd 3D łączy korpus z marszczonym kołem według linii szycia wykroju' : ' Podgląd 3D jest zszyty według szwów z analizy') + (sw.strap ? ', na ramiączkach' : '') : ' Podgląd 3D pokazuje przód' + (sw.strap ? (sw.strap.F && sw.strap.B ? ' i tył na ramiączkach' : ' i tył z górną krawędzią przytrzymaną na miejscu') : ', tył') + (sw.kim ? ' razem z rękawami' : sw.sleeve ? ' i rękawy' + (sw.gather ? ' zmarszczone do długości mankietu' : '') : '') + '') + (impSideG() ? '. Boki są marszczone, więc zebrałam korpus' + (impSideG().fin ? ' do długości gotowej ' + f1(impSideG().fin) + ' cm' : '') + '; samych fałdek podgląd nie rysuje' : '') + (sw.used && sw.used.length ? '. Zszyte elementy: ' + sw.used.map((x) => x.toLowerCase()).join(', ') : '') + (sw.skip.length ? '; bez elementów: ' + sw.skip.join(', ').toLowerCase() : '') + '.' : '';
-    return { fit: impAdjC.r.fit || null, pieces: pcs, sewn: sw.err ? null : { pieces: sw.pieces, plan: sw.plan || null }, sewErr: sw.err || '', info: { rows: [], darts: [], cut: pcs.map((q) => [q.name, q.cut ? q.cut.replace(/^wytnij /, '') : 'według oryginału']), warn: (imp.lib ? 'Konstrukcja z biblioteki przeliczona na wymiary modelki. ' : 'Wykrój wczytany z pliku, rozmiar ' + (imp.size || 'jedyny') + '. ') + saT + (imp.lib ? '' : fit) + (impAdjC.r.fit ? ' ' + circleFitNote(impAdjC.r.fit) : '') + sew3 },
+    return { fit: impAdjC.r.fit || null, pieces: pcs, sewn: sw.err ? null : { pieces: sw.pieces, plan: sw.plan || null }, sewErr: sw.err || '', info: { rows: impAdjC.r.gradeRows||[], darts: [], cut: pcs.map((q) => [q.name, q.cut ? q.cut.replace(/^wytnij /, '') : 'według oryginału']), warn: (imp.lib ? 'Konstrukcja z biblioteki przeliczona na wymiary modelki. ' : 'Wykrój wczytany z pliku, rozmiar ' + (imp.size || 'jedyny') + '. ') + saT + (imp.lib ? '' : fit) + (impAdjC.r.fit ? ' ' + circleFitNote(impAdjC.r.fit) : '') + sew3 },
       approx: !!ap, sil: ap ? ap.sil : sw.err ? { top: 'import', lower: 'none', hemC: 0, a: W.full(m), neckGap: 99, lowerArm: 0 } : low ? { top: 'dress', lower: 'circle', imported: true, partial: true, impDl: low.dl, frac: Math.max(0.08, low.sil.frac || 0), hemC: low.hemC, pleat: false, a: W.full(m), neckGap: 99, lowerArm: 0, sleeve: null, kim: null, strap: sw.strap || null, gather: null, seams: { side: true } } : { top: 'dress', lower: 'straight', imported: true, impDl: sw.dl, frac: 0, hemC: sw.hemC, a: W.full(m), neckGap: 99, lowerArm: 0, sleeve: sw.sleeve, kim: sw.kim || null, strap: sw.strap || null, gather: sw.gather, seams: { side: true } }, title: (imp.name || 'Wykrój z pliku') + (imp.size ? ' · ' + imp.size : ''), notions: an && an.pasm ? an.pasm.map((x) => [x, '']) : [], bases: {}, imported: true };
   }
   // nowy projekt zaczyna od pustego manekina: fason wybiera się dopiero w panelu
@@ -519,13 +656,14 @@
       const data = await window.PatImport.load(file), size = midSize(data.sizes), pieces = window.PatImport.pick(data, size);
       if (!pieces.length) throw new Error('Nie znalazłam w tym pliku elementów wykroju.');
       const sn = freshLook(snap(), { id: '', kolor: nameColor(data.name) || CALICO }); sn.style = 'import'; sn.imp = Object.assign({ name: data.name, sizes: data.sizes, size, pieces }, data.raster ? { raster: true } : {}); sn.sel = {}; sn.layers = [{ role: 'wierzch' }];
-      addProj(data.name, sn); impCache[state.proj] = data; impFill(); if (state.view !== '2d') setView('2d'); goPanel('wgrane');
+      addProj(data.name, sn); storeSource(state.proj,data); impFill(); if (state.view !== '2d') setView('2d'); goPanel('wgrane');
       say('Wczytałam ' + plN(pieces.length, 'element', 'elementy', 'elementów') + (data.sizes.length ? ' w rozmiarze ' + size + '. Rozmiar zmienisz w panelu Fason.' : '.'));
     } catch (e) { say(e && e.message ? e.message : 'Nie udało się wczytać tego pliku.', true); } finally { busyOff(bz); }
   }
   function impFill() {
     const on = state.style === 'import' && !!state.imp, box = $('impBox'), gal = on && !!state.imp.wz; // projekt z biblioteki zostawia galerię fasonów, żeby dało się przejść do innego
     box.hidden = !on || gal; if (!on) $('dopImp').hidden = true; if (on) $('fOpts').hidden = true; if (!on) return;
+    restoreSource(state.proj);seamEditor();gradeForm();strokeForm();
     const sel = $('impSize'); sel.textContent = ''; for (const z of realSizes(state.imp.sizes)) { const o = document.createElement('option'); o.value = z; const row = state.imp.an && (state.imp.an.rozm || []).find(x=>x.w===z); o.textContent = row ? row.n : z; sel.appendChild(o); } sel.value = state.imp.size || ''; sel.disabled = !(state.imp.sizes || []).length; $('impSizeRow').hidden = sel.disabled;
     { const uw = (state.imp.an && state.imp.an.uw) || [], nb = $('impNotesB'); $('impNotes').hidden = !uw.length; nb.textContent = ''; for (const [k, title] of [['spr', 'Do sprawdzenia'], ['zapas', 'Zapasy na szwy'], ['druk', 'Druk'], ['material', 'Materiał']]) { const it = uw.filter((u) => u.k === k); if (!it.length) continue; const b = document.createElement('b'); b.textContent = title; nb.appendChild(b); it.forEach((u) => { const p = document.createElement('p'); p.textContent = u.t + (u.s ? ' (' + u.s + ')' : ''); nb.appendChild(p); }); } }
     $('impTitle').textContent = state.imp.lib ? 'Wykrój z bazy' : 'Wykrój z pliku';
@@ -633,8 +771,8 @@
     lyFix(d);
     const rows = [], m = (v) => (Math.ceil(v / 10) / 10).toFixed(1).replace('.', ',') + ' m';
     const one = (label, pcs) => {
-      if (!pcs.length) return; const u = W.usage(pcs, state.fabW); if (warn) warn.push(...fitWarnings(pcs, state.fabW));
-      rows.push([label, u.len == null ? 'elementy szersze niż bela' : 'około ' + m(u.len), u.len == null ? 'trzeba sztukować albo wziąć szerszą tkaninę' : u.folded ? 'tkanina złożona na pół' : 'tkanina rozłożona płasko']);
+      if (!pcs.length) return; const u = W.fabricPlan(pcs,state.fabW,state.style==='import'); if (warn) warn.push(...fitWarnings(pcs, state.fabW));
+      rows.push([label, u.len == null ? 'elementy szersze niż bela' : 'około ' + m(u.len), u.len == null ? (u.wide||[]).join(', ') : u.folded ? 'tkanina złożona na pół' : 'tkanina rozłożona płasko']);
     };
     if (d.layers) for (const L of state.layers) { const rn = W.ROLES[L.role].toLowerCase(); if (L.role === 'halka') continue; one(W.ROLES[L.role], d.pieces.filter((pc) => (d.layers.notes[pc.id] || []).includes(rn))); }
     else one('Tkanina wierzchnia', d.pieces);
@@ -662,6 +800,7 @@
       l.append(c, pc.name.charAt(0) + pc.name.slice(1).toLowerCase(), sm); box.appendChild(l);
     }
     const dl2 = (id, rows) => { const el = $(id); el.textContent = ''; for (const r of rows) { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = r[0]; b.textContent = r[1]; if (r[2]) { const s2 = document.createElement('small'); s2.textContent = r[2]; b.appendChild(s2); } el.append(a, b); } };
+    fabricDiagram(d);
     const fw = []; dl2('usage', fabricRows(d, fw)); dl2('notions', d.notions || []);
     $('fabWarn').textContent = fw.join(' '); $('fabWarn').hidden = !fw.length;
     { const t = hemNote(d, state.p.saDol); $('saDolNote').textContent = t; $('saDolNote').hidden = !t; }
@@ -876,6 +1015,8 @@
     const rnd = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
     const weave = (cell) => (x, y) => { const i = Math.floor(x / cell), j = Math.floor(y / cell), fx = (x % cell) / cell - 0.5, fy = (y % cell) / cell - 0.5, over = (i + j) % 2; return 150 + (over ? 105 * (1 - 4 * fy * fy) : 70 * (1 - 4 * fx * fx)) + rnd(x, y) * 12; };
     const D = {
+      satyna:{tile:2.4,rough:.23,metal:0,bump:.035,map:weave(3)}, neopren:{tile:2,rough:.91,metal:0,bump:.04,map:(x,y)=>224+24*rnd(x,y)},
+      jedwab:{tile:1.75,rough:.34,metal:0,bump:.025,map:weave(3)}, krepa:{tile:2.8,rough:.87,metal:0,bump:.2,map:(x,y)=>180+68*rnd(x>>1,y>>1)},
       bawelna: { tile: 3.6, rough: 0.92, metal: 0, bump: 0.16, map: weave(8) },
       szyfon: { tile: 1.6, rough: 0.55, metal: 0, bump: 0.05, opacity: 0.78, map: weave(4) },
       wiskoza: { tile: 5, rough: 0.72, metal: 0, bump: 0.1, map: (x, y) => 175 + 80 * (0.5 * rnd(x >> 1, y >> 1) + 0.5 * rnd(x >> 2, (y >> 2) + 9)) },
@@ -1249,14 +1390,14 @@
       if (figClear) { figClear(q); if (figDrape) figDrape(q, eOf(y)); }
       return q;
     };
-    const topOk = useFig && !!figCol && !!g3.sdf && state.sim && !!window.Cloth && sil.top === 'dress' && (!!(model.d.sewn && model.d.sewn.plan) || ((model.d.sewn || model.d).pieces.some((q) => q.id === 'przod' && q.ed) && (model.d.sewn || model.d).pieces.some((q) => q.id === 'tyl' && q.ed)));
+    const topOk = !sil.raglan && !sil.opening && useFig && !!figCol && !!g3.sdf && state.sim && !!window.Cloth && sil.top === 'dress' && (!!(model.d.sewn && model.d.sewn.plan) || ((model.d.sewn || model.d).pieces.some((q) => q.id === 'przod' && q.ed) && (model.d.sewn || model.d).pieces.some((q) => q.id === 'tyl' && q.ed)));
     const topFull = topOk && ((sil.imported && !sil.partial) || ((sil.lower === 'straight' || sil.lower === 'trapez') && !sil.tren && p.dl >= m.wb + 1)); // sukienka i top z jednego kawałka: całość układa się jako zszyta tkanina
     // symulacja: poniżej linii przypięcia (talia, biodra, odcięcie) położenie tkaniny bierze się z symulacji, nie z reguł
     let simRef = null; $('simS').textContent = '';
     {
       const stiffTop = sil.top === 'corset' || sil.lower === 'none' || state.style === 'su_rybka_kliny';
       let spec = null;
-      if (!state.sim || stiffTop || sil.tren || topFull) spec = null;
+      if (!state.sim || sil.pants || stiffTop || sil.tren || topFull) spec = null;
       else if (sil.lower === 'circle') spec = { yPin: 0, L: p.dl, C: sil.pleatOpen ? (d) => Tw + (sil.pleatOpen - Tw) * Math.pow(Math.min(1, d / p.dl), 0.6) /* płaskie fałdy: tkanina zostaje złożona i otwiera się stopniowo ku dołowi */ : sil.pleat ? (d) => Tw + (sil.hemC - Tw) * Math.min(1, d / 3) : (d) => Tw + TAU * sil.frac * d };
       else if (sil.lower === 'mermaid') spec = { yPin: -sil.kn, L: p.dl - sil.kn, C: (d) => sil.kneeC + (sil.grow || TAU) * d };
       else if (sil.lower === 'empire') { const Le = sil.yE + p.dl; spec = { yPin: sil.yE, L: Le, C: sil.frac ? (d) => sil.seamC + TAU * sil.frac * d : (d) => sil.seamC + ((sil.hemC - sil.seamC) * d) / Le }; }
@@ -1369,10 +1510,35 @@
     if (tx.alpha) { gm.alphaMap = tx.alpha; gm.transparent = true; gm.depthWrite = false; }
     else if (tx.opacity && tx.opacity < 1) { gm.transparent = true; gm.opacity = tx.opacity; }
     // tkaniny prześwitujące: najpierw lewa strona, potem prawa, żeby warstwy nie migotały
-    const addG = (mesh) => {
-      if (!gm.transparent) { grp.add(mesh); return; }
-      const bk = gm.clone(); bk.side = T3.BackSide; bk.depthWrite = false; const fr = gm.clone(); fr.side = T3.FrontSide; fr.depthWrite = false;
+    const look=state.p.studio?.skirtLook;
+    let lowerMat=null;
+    if(look?.on&&(sil.lower==='circle'||sil.studioSkirt)){
+      const sw=fabTex(look.fabric||state.fabric);
+      lowerMat=new T3.MeshStandardMaterial({color:new T3.Color(look.color||state.color),side:T3.DoubleSide,map:sw.map,roughness:sw.rough,metalness:sw.metal,bumpMap:sw.map,bumpScale:sw.bump,transparent:!!sw.alpha||sw.opacity<1,opacity:sw.opacity??1,alphaMap:sw.alpha||null});
+    }
+    const addMesh = (mesh) => {
+      if (!mesh.material.transparent) { grp.add(mesh); return; }
+      const bk = mesh.material.clone(); bk.side = T3.BackSide; bk.depthWrite = false; const fr = mesh.material.clone(); fr.side = T3.FrontSide; fr.depthWrite = false;
       mesh.material = bk; mesh.renderOrder = 1; const top = new T3.Mesh(mesh.geometry, fr); top.renderOrder = 2; grp.add(mesh, top);
+    };
+    const addG=(mesh,section='top',groups=null)=>{
+      if(!lowerMat||section==='top'){addMesh(mesh);return;}
+      if(section==='lower'){mesh.material=lowerMat;addMesh(mesh);return;}
+      const geo=mesh.geometry, idx=geo.index?.array, pos=geo.attributes.position;
+      if(!idx){addMesh(mesh);return;}
+      const upper=[],lower=[];
+      let gi=0;
+      for(let t=0;t<idx.length;t+=3){
+        const v=idx[t],b=idx[t+1],c=idx[t+2];
+        if(groups)while(gi+1<groups.length&&t/3>=groups[gi].t1)gi++;
+        const isLower=groups?['E','F'].includes(groups[gi].pk):(pos.getY(v)+pos.getY(b)+pos.getY(c)<0);
+        (isLower?lower:upper).push(v,b,c);
+      }
+      for(const [arr,mat] of [[upper,mesh.material],[lower,lowerMat]]){
+        if(!arr.length)continue;const g=new T3.BufferGeometry();
+        for(const k of Object.keys(geo.attributes))g.setAttribute(k,geo.attributes[k]);
+        g.setIndex(arr);addMesh(new T3.Mesh(g,mat));
+      }
     };
     const Pm = circ ? (sil.top === 'dress' ? m.og + p.luzG : Tw) : (m.ob + p.luzB), uN = Math.max(1, Math.round(Pm / tx.tile)), r0 = circ ? Tw / (TAU * sil.frac) : 0;
     const uvOf = (u, phi, y, top) => (circ && y < 0 ? [((r0 - y) * Math.cos(phi * sil.frac)) / tx.tile, ((r0 - y) * Math.sin(phi * sil.frac)) / tx.tile] : [u * uN, (top - y) / tx.tile]);
@@ -1381,6 +1547,18 @@
       // gorset: pas od górnej do dolnej krawędzi, z odstępem sznurowania na środku tyłu (ściśnięcia talii podgląd nie pokazuje)
       const C = sil.c;
       addG(surface(192, 36, (u, v) => { const phi = u * TAU, uu = uOf(phi), T = C.T(uu), y = T + (-C.B(uu) - T) * v, q = sect(y, phi); q.push(uu > 1 - C.gap ? 1 : 0, u * uN, (T - y) / tx.tile); return q; }, gm));
+      if (sil.studioSkirt) {
+        const sk=sil.studioSkirt;
+        addG(surface(160,55,(u,v)=>{const ph=u*TAU, att=-C.B(uOf(ph)), y=att-sk.L*v, t=sect(att,ph);
+          const r=v*sk.L*(.22+.12*sk.frac)+Math.sin(ph*14)*sk.frac*2*v;
+          return [t[0]+Math.cos(ph)*r,y,t[2]+Math.sin(ph)*r,0,u*uN,v*sk.L/tx.tile];
+        },gm.clone()),'lower');
+      }
+    } else if(sil.pants){
+      const tr=sil.pants, rise=tr.rise, L=tr.D, hip=fit(-m.wb);
+      const mid=hip.a/2,legRad=tr.ankle/TAU;
+      addG(surface(120,36,(u,v)=>{const ph=u*TAU,y=-rise*v,s=fit(Math.max(y,-m.wb));return [(s.a+.3)*Math.cos(ph),y,s.z+(s.b+.4)*Math.sin(ph),0,u*uN,-y/tx.tile];},gm));
+      for(const sign of [-1,1])addG(surface(80,48,(u,v)=>{const ph=u*TAU,y=-rise-(L-rise)*v,rx=(mid+.35)*(1-v)+legRad*v,rz=(hip.b+.4)*(1-v)+legRad*v;return [sign*(mid+.8*v)+rx*Math.cos(ph),y,hip.z+rz*Math.sin(ph),0,u*uN*.5,-y/tx.tile];},gm.clone()));
     } else if (sil.top !== 'dress') {
       const y0 = p.pasek > 0 ? 0.3 : 0;
       addG(surface(144, 90, (u, v) => { const y = y0 + (-p.dl - y0) * v, q = sect(y, u * TAU); const t = uvOf(u, u * TAU, y, y0); q.push(0, t[0], t[1]); return q; }, gm));
@@ -1389,7 +1567,7 @@
       const yNP = a.Dts - 0.2 - p.nw * 0.38, Xn = (a.os / 5 + p.nw * 0.9) * 0.95;
       const nkF = sil.wrap ? 'v' : p.nk; // przód kopertowy daje w podglądzie dekolt V do miejsca skrzyżowania
       const yCf = sil.wrap ? Math.min(yNP - 1, -sil.wrap.yCross) : Math.min(yNP - 1, a.Dts - a.os / 5 - p.nd - 1), yCb = Math.min(yNP - 1, a.Dt - 0.3 - p.nb);
-      const prof = (shape, t, r) => shape === 'v' ? t : shape === 'karo' ? (t < 0.8 ? 0 : (t - 0.8) / 0.2) : shape === 'lodka' ? t * t
+      const prof = (shape, t, r) => shape === 'v' ? t : shape==='kwadrat'?(t<.99?0:1):shape==='karo_luk'?(t<.65?0:Math.pow((t-.65)/.35,1.5)):shape === 'karo' ? (t < 0.8 ? 0 : (t - 0.8) / 0.2) : shape === 'lodka' ? t * t
         : shape === 'serce' ? (t < 0.8 ? r * (t + 0.4 * Math.sin((Math.PI * t) / 0.8)) : 0.8 * r + (1 - 0.8 * r) * Math.pow((t - 0.8) / 0.2, 1.5)) : Math.pow(t, 2.6);
       // przy sylwetce pacha jest wycięta odrobinę szerzej, żeby ramię nie przecinało krawędzi tkaniny
       const yArm = a.Dts - a.Gp - sil.lowerArm - (useFig ? 1.2 : 0), yTip = a.Dts - 4.8 + (useFig ? 2.2 : 0) + (sil.bok > 0 ? Math.max(0, 1 - sil.bok / 9) * 3.4 : 0), yc = (yArm + yTip) / 2, hy = (yTip - yArm) / 2, bokS = sil.bok > 0 ? Math.max(0, 1 - sil.bok / 9) : 0, wz = 5.4 + sil.lowerArm * 0.3 + (useFig ? 2 : 0) + bokS * 1.8;
@@ -1436,7 +1614,7 @@
         }
         if (over) { pt[0] += Math.cos(phi) * over * 0.9; pt[2] += Math.sin(phi) * over * 0.9; }
         const t = uvOf(u, phi, y, yNP); pt.push(cut, t[0], t[1]); return pt;
-      }, gm));
+      }, gm), 'mixed');
       // wysokość linii dekoltu dla danego kąta (ta sama reguła co wycięcie w powłoce)
       const neckY = (phi) => {
         const sn = Math.sin(phi), cs = Math.cos(phi), yC = sn > 0 ? yCf : yCb, shp = sn > 0 ? nkF : p.nkb;
@@ -1450,7 +1628,7 @@
         for (let i = 0; i < g.ns; i++) { const l = Math.hypot(nrm[i * 3], nrm[i * 3 + 1], nrm[i * 3 + 2]) || 1; nrm[i * 3] /= l; nrm[i * 3 + 1] /= l; nrm[i * 3 + 2] /= l; }
         for (let r = 0; r < g.nr; r++) { const k = g.rmap[r] * 3; nr[r * 3] = nrm[k]; nr[r * 3 + 1] = nrm[k + 1]; nr[r * 3 + 2] = nrm[k + 2]; }
         const geo = new T3.BufferGeometry(); geo.setAttribute('position', new T3.BufferAttribute(pos, 3)); geo.setAttribute('uv', new T3.BufferAttribute(uv, 2)); geo.setAttribute('normal', new T3.BufferAttribute(nr, 3)); geo.setIndex(new T3.BufferAttribute(Uint32Array.from(g.tri), 1));
-        addG(new T3.Mesh(geo, gm));
+        addG(new T3.Mesh(geo,gm),model.d.sewn?.plan?.circle?'mixed':'top',model.d.sewn?.plan?.circle?g.grp:null);
         if (sil.strap && sil.strap.F && sil.strap.B && g.hold.length === 4 && figArmAt) { // ramiączka: od punktu wszycia z przodu przez bark do punktu wszycia z tyłu
           // pary punktów wszycia wyznacza położenie, a nie kolejność na liście: po każdej stronie ciała punkt bardziej z przodu łączy się z tym bardziej z tyłu
           const hs = Array.from(g.hold), sideH = (sg) => hs.filter((i) => Math.sign(X[i * 3] || 1e-9) === sg).sort((i, j) => X[j * 3 + 2] - X[i * 3 + 2]), prs = [1, -1].map((sg) => { const l = sideH(sg); return l.length === 2 ? [l[0], l[1], sg] : null; });
@@ -1535,7 +1713,7 @@
     if (sil.strap) { // ramiączka: wąskie paski od górnej krawędzi nad biustem przez ramię do tyłu albo do szyi
       const yU2 = a.Dts - a.Gp - sil.lowerArm, yFc = a.Dps - a.Wg + Math.max(2, Math.min(12, p.bh || 6)), yB = yU2 - 1.2;
       let yF = yFc - 0.4; if (!(sil.strap || p.bk === 'luk') || p.bk === 'serce') for (let it = 0; it < 3; it++) { const wE = 1 - Math.pow(Math.min(1, (a.Rg / 2) / fit(yF).a), 2.2); yF = Math.max(yU2 + (yFc - yU2) * wE + (p.bk === 'serce' ? wE : 0), Math.min(yU2, yFc - 4.5)) - 0.4; } // początek ramiączka leży na górnej krawędzi
-      const ySh = a.Dts - 1.6, x0 = a.Rg / 2, xn = (a.os / (2 * Math.PI)) * 1.02, hal = sil.strap.type === 'szyja';
+      const ySh = a.Dts - 1.6, x0 = a.Rg / 2+(p.studio?.strapShift||0), xn = (a.os / (2 * Math.PI)) * 1.02, hal = sil.strap.type === 'szyja';
       const ang = (x, y, front, sx) => { const t = Math.acos(Math.max(-0.98, Math.min(0.98, x / fit(y).a))), f = sx > 0 ? t : Math.PI - t; return front ? f : TAU - f; };
       for (const sx of [1, -1]) addG(surface(2, 48, (u, v) => {
         let y, phi, x = x0;
@@ -1549,6 +1727,27 @@
     if (sil.band) { // pasek w talii na sukience: gładki pierścień odrobinę nad powierzchnią
       const hb = sil.band, bm2 = gm.clone(); if (!ps) bm2.color = new T3.Color(state.color).multiplyScalar(0.82);
       const ring = surface(96, 3, (u, v) => { const phi = u * TAU, y = hb / 2 - hb * v, q = sect(Math.max(y, 0.01), phi), l = Math.hypot(q[0], q[2]) || 1; return [q[0] * (1 + 0.45 / l), y, q[2] * (1 + 0.45 / l), 0, u * uN, v]; }, bm2); ring.renderOrder = 2; grp.add(ring);
+    }
+    if(sil.raglan&&state.seams){
+      const seamM=new T3.MeshStandardMaterial({color:new T3.Color(state.color).multiplyScalar(.55),roughness:.9});
+      for(const sign of [-1,1])for(const front of [-1,1]){
+        const pts=[];for(let i=0;i<=24;i++){const t=i/24,y=a.Dts-4-t*(a.Gp-4),angle=(1-t)*1.08+.12,ph=sign===1?front*angle:Math.PI-front*angle;const v=sect(y,ph);pts.push(new T3.Vector3(v[0]*1.015,y,v[2]*1.02));}
+        grp.add(new T3.Mesh(new T3.TubeGeometry(new T3.CatmullRomCurve3(pts),24,.12,4,false),seamM));
+      }
+    }
+    if(sil.hood){
+      const hh=sil.hood,base=a.Dts-2;
+      addG(surface(64,40,(u,v)=>{const ph=(.93+u*1.65)*Math.PI,w=Math.max(.45,Math.sin(Math.PI*(.18+.82*v)))*(a.os*.31);
+        return [Math.cos(ph)*w,base+hh*v*.88,-1+Math.sin(ph)*w*1.08,0,u*uN,hh*v/tx.tile];
+      },gm.clone()));
+    }
+    if(sil.opening){
+      const high=a.Dts-a.os/5-1,low=-p.dl,mat=gm.clone(),width=sil.opening==='zip'?.35:1.6;
+      addG(surface(2,52,(u,v)=>{const y=high+(low-high)*v,q=sect(y,Math.PI/2);return [(u-.5)*width,y,q[2]+.3,0,u,(high-y)/tx.tile];},mat));
+      if(!['zip','invisible'].includes(sil.opening)){
+        const bt=new T3.MeshStandardMaterial({color:new T3.Color(state.color).multiplyScalar(.42)}),num=sil.opening==='jacket'?2:Math.max(3,Math.round((high-low)/8));
+        for(let i=0;i<num;i++){const y=high-(high-low)*(.1+.8*i/(num-1)),q=sect(y,Math.PI/2),button=new T3.Mesh(new T3.SphereGeometry(.43,10,6),bt);button.scale.z=.45;button.position.set(0,y,q[2]+.62);grp.add(button);}
+      }
     }
     if (sil.top === 'waist' && p.pasek > 0) {
       addG(surface(96, 2, (u, v) => { const phi = u * TAU, y = p.pasek * (1 - v), s = fit(Math.min(y, 0)); return [(s.a + 0.25) * Math.cos(phi), y, s.z + (s.b + 0.25) * Math.sin(phi), 0, u * uN, y / tx.tile]; }, gm.clone()));
@@ -1592,6 +1791,7 @@
         el.append(bz ? 'Góra kończy się na środku ' : gpv >= 0 ? 'Dekolt kończy się ' : 'Dekolt schodzi ', Object.assign(document.createElement('b'), { textContent: f1(Math.abs(gpv)) + ' cm' }), gpv >= 0 ? ' nad linią biustu' : ' poniżej linii biustu');
       }
     }
+    $('renderKind').textContent=sil.empty?'':model.d.approx||sil.partial?'Przybliżenie · część szwów nierozpoznana':sil.pants||sil.studioSkirt||sil.hood||sil.opening||sil.raglan?'Podgląd kształtu · uproszczony model 3D':topSim?.S?.done&&model.d.sewn?.plan?'Symulacja części wykroju':topSim?'Przymiarka · zszywane części':'Podgląd konstrukcji na manekinie';
     if (sil.empty) { while (grp.children.length > nBody) { const o = grp.children[grp.children.length - 1]; grp.remove(o); if (o.geometry) o.geometry.dispose(); } $('hemGap').textContent = ''; $('gap').textContent = ''; $('simS').textContent = ''; }
     const refB = refAdd(grp, floor);
     g3.scene.add(grp); g3.group = grp;
@@ -1660,22 +1860,20 @@
     const m = cur(), H = m.wzrost;
     return [
       'Jesteś konstruktorką odzieży. Na zdjęciu jest ubranie, które użytkowniczka chce odtworzyć w programie do wykrojów. Opisuj wyłącznie ubranie, nigdy osobę.',
-      'Program umie tylko poniższe fasony (id: opis):',
-      'sk_prosta: spódnica prosta z zaszewkami; sk_olowkowa: spódnica ołówkowa, zwężana; sk_trapez: spódnica trapezowa; sk_polkole: spódnica z półkola; sk_kolo: spódnica z koła; sk_2kola: spódnica z dwóch kół, bardzo obfita;',
-      'su_dopasowana: sukienka dopasowana z zaszewkami; su_trapez: sukienka w literę A; su_princeska: sukienka z cięciami princeski; su_empire: sukienka odcinana pod biustem; su_rybka_kliny: rybka z klinów od kolan; su_rybka: rybka z falbaną z koła od kolan; su_polkole: sukienka odcinana w talii, dół z półkola; su_kolo: sukienka odcinana w talii, dół z koła; su_2kola: odcinana w talii, dół z dwóch kół; to_stanik: sam top dopasowany do talii.',
-      'Każda sukienka może być z ramionami albo bez ramiączek (parametr gora: "ramiona" albo "bez"; przy "bez" bk = "prosta", "luk" (łagodnie zaokrąglona w dół) albo "serce" to kształt górnej krawędzi, bh = jej wysokość nad linią biustu 2-12). Sukienki i topy mają zamek w szwie tyłu. go_pod: gorset pod biust z paneli, sznurowany z tyłu (parametry: gr = redukcja talii 0-15, gh = wysokość nad talią 5-14, gd = długość pod talią z przodu 5-16). go_nad: gorset nad biust z paneli, bez osobnych miseczek (bk = "prosta" albo "serce" to kształt górnej krawędzi; gr, gd oraz bh = wysokość górnej krawędzi nad linią biustu 2-12). to_tshirt i to_tshirt_k: t-shirt z dzianiny z długim albo krótkim rękawem, bez zaszewek; parametr fit = "slim", "regular" albo "oversize". su_empire i su_princeska mogą mieć dół z koła zamiast własnego: parametr dol = "polkole", "kolo" albo "kolo2" (puste = dół własny). to_tshirt_s: dopasowany top z dzianiny bez rękawów ze stójką (kol = "stojka", kolW = wysokość stójki 2-12). T-shirty też mogą mieć kol = "stojka" (półgolf). Program nie ma gorsetów z miseczkami, rękawów raglanowych i kimonowych, drapowań, asymetrii, kieszeni wszywanych ani spodni.',
+      'Katalog dostępnych form: '+W.catalog.map(s=>s.id+' = '+s.group+' / '+s.name).join(', '),
+      'Każda sukienka może być z ramionami albo bez ramiączek (parametr gora: "ramiona" albo "bez"; przy "bez" bk = "prosta", "luk" (łagodnie zaokrąglona w dół) albo "serce" to kształt górnej krawędzi, bh = jej wysokość nad linią biustu 2-12). Sukienki i topy mają zamek w szwie tyłu. go_pod: gorset pod biust z paneli, sznurowany z tyłu (parametry: gr = redukcja talii 0-15, gh = wysokość nad talią 5-14, gd = długość pod talią z przodu 5-16). go_nad: gorset nad biust z paneli, bez osobnych miseczek (bk = "prosta" albo "serce" to kształt górnej krawędzi; gr, gd oraz bh = wysokość górnej krawędzi nad linią biustu 2-12). to_tshirt i to_tshirt_k: t-shirt z dzianiny z długim albo krótkim rękawem, bez zaszewek; parametr fit = "slim", "regular" albo "oversize". su_empire i su_princeska mogą mieć dół z koła zamiast własnego: parametr dol = "polkole", "kolo" albo "kolo2" (puste = dół własny). to_tshirt_s: dopasowany top z dzianiny bez rękawów ze stójką (kol = "stojka", kolW = wysokość stójki 2-12). T-shirty też mogą mieć kol = "stojka" (półgolf). Program nie ma gorsetów z miseczkami, rękawów kimonowych ani dowolnych drapowań i asymetrii.',
       'Parametry (cm): dl = długość od talii w dół (25-130, rybki od 50); flare = poszerzenie dołu na każdym szwie, ujemne zwęża (-6 do 30, tylko fasony bez koła); kn = wysokość kolan od talii dla rybek (35-90); gf = rozkloszowanie klina na szwie dla su_rybka_kliny (2-30);',
       'nk = kształt dekoltu z przodu: okragly, v, karo, serce, lodka; nd = głębokość dekoltu z przodu poniżej podstawy szyi (-4 do 24, podstawowy to 0, linia biustu wypada około 18); nw = poszerzenie dekoltu wzdłuż ramienia (0-9); nkb = kształt z tyłu: okragly albo v; nb = głębokość dekoltu z tyłu (0-30);',
       'luzG, luzT, luzB = luz w biuście, talii, biodrach (dopasowane 2-4, luźne 6-12, elastyczna dzianina ujemny).',
       'Modelka ma ' + H + ' cm wzrostu: kolano wypada przy dl około ' + Math.round(H * 0.335) + ', połowa łydki około ' + Math.round(H * 0.46) + ', kostka około ' + Math.round(H * 0.58) + ', podłoga ' + Math.round(H * 0.62) + '.',
-      'Tkaniny (id): szyfon, wiskoza, dzersej, bawelna, welna, tafta, tiul. Wzory (id): gladka, ' + P.LIST.map((q) => q.id).join(', ') + '.',
+      'Tkaniny (id): ' + Object.keys(FAB).join(', ') + '. Wzory (id): gladka, ' + P.LIST.map((q) => q.id).join(', ') + '.',
       'Odpowiedz wyłącznie jednym obiektem JSON, po polsku, w tym kształcie:',
       '{"opis": "1-2 zdania o ubraniu ze zdjęcia", "propozycje": [{"fason": "id", "dopasowanie": 0-100, "dlaczego": "1-2 zdania", "parametry": {"gora": "", "bk": "", "bh": 0, "dl": 0, "flare": 0, "kn": 0, "gf": 0, "nk": "", "nd": 0, "nw": 0, "nkb": "", "nb": 0, "luzG": 0, "luzT": 0, "luzB": 0, "rek": "", "mank": false, "falR": false, "falN": false, "bok": 0, "ram": "", "sciag": false, "marsz": false, "tren": 0, "rozp": 0, "kop": false, "kol": "", "pasT": 0, "ff": 1}, "tkanina": "id", "wzor": "id", "kolor": "#rrggbb", "kolor2": "#rrggbb", "roznice": ["czego ten wykrój nie odda, krótko"]}], "braki": ["elementy ze zdjęcia, których program w ogóle nie obsługuje"]}',
       'Topy to_klasyczny, to_bokserka i to_ramiaczka mają dl od -10 do 70: 25 to długość do bioder, 0 to dół w talii, wartości ujemne to crop top kończący się nad talią. ' +
       'Dodatkowe parametry sukienek i topów: rek = "brak", "krotki", "34", "dlugi" albo "bufka" (rękawy wszywane, bufka to krótki bufiasty; tylko przy gora "ramiona"), mank = true (mankiet przy rękawie 3/4), falR = true (falbanka przy dole rękawa), falN = true (falbanka przy dekolcie), bok = o ile cm zwęzić ramię od strony barku, 0-12 (odsłonięte ramiona jak w bokserce, bez rękawów), ram = "brak", "cienkie" albo "szyja" (ramiączka przy gora "bez": zwykłe albo wiązane na szyi), sciag = true (ściągacz na gumce pod biustem), marsz = true (marszczony stanik zamiast zaszewek, tylko fasony odcinane w talii i to_stanik), tren = wydłużenie tyłu w cm 0-80 (tylko su_dopasowana, su_trapez, su_zakl), rozp = rozporek z tyłu w cm 0-40 (spódnice sk_prosta, sk_olowkowa, sk_trapez oraz su_dopasowana i su_trapez), ff = 0.5, 1 albo 2 (z ilu kół jest falbana w su_rybka), kop = true (przód kopertowy, tylko fasony odcinane w talii i to_stanik), kol = "brak", "stojka", "bebe" albo "szal" (szalowy tylko razem z kop), pasT = szerokość paska w talii w cm (tylko fasony odcinane w talii). Fason su_zakl to sukienka odcinana w talii z dołem z zakładek. Topy: to_klasyczny, to_bokserka, to_ramiaczka, to_tshirt, to_tshirt_k. ' +
       'Jeśli na zdjęciu jest element, który da się uszyć z prostokąta (falbana, pasek, szarfa, kokarda, wiązanie, lamówka, kieszeń nakładana, patka), a program go nie ma, podaj przepis w polu "dodatki": [{"nazwa": "krótka nazwa", "baza": "dekolt" | "talia" | "biust" | "biodra" | "dol" | "pacha" | "rekaw" | "stala", "mnoznik": od 0.2 do 4 (1.8 dla marszczonej falbany), "plus": centymetry dodane do długości, "szerokosc": gotowa szerokość w cm, "ile": liczba sztuk, "opis": "jedno zdanie, gdzie i jak przyszyć"}]. Długość elementu to baza razy mnoznik plus plus. Takich elementów nie wpisuj już do "braki". ' +
       'W polu "braki" wypisz każdy element konstrukcyjny widoczny na zdjęciu, którego program nie ma, krótko i w mianowniku, na przykład "rękawy 3/4 z mankietami", "kołnierz szalowy", "zakładki w talii". ' +
-      'Podaj dokładnie jedną propozycję: fason, który jest najbliżej zdjęcia. Pomiń parametry, które danego fasonu nie dotyczą. "dopasowanie" oceń uczciwie: jeśli zdjęcie pokazuje coś, czego program nie umie (na przykład płaszcz albo spodnie), daj niską wartość i napisz to w "braki". Jeśli na zdjęciu nie ma ubrania, zwróć pustą listę propozycji.',
+      'Podaj dokładnie jedną propozycję: fason, który jest najbliżej zdjęcia. Pomiń parametry, które danego fasonu nie dotyczą. "dopasowanie" oceń uczciwie: jeśli zdjęcie pokazuje coś, czego program nie umie (na przykład wieloczęściowy płaszcz), daj niską wartość i napisz to w "braki". Jeśli na zdjęciu nie ma ubrania, zwróć pustą listę propozycji.',
     ].join('\n');
   }
   function inspRender(res, fresh) {
@@ -1771,7 +1969,7 @@
     catch (e) { try { if (document.execCommand('copy')) { say('Lista skopiowana. Wklej ją w rozmowie z Claude.'); ta.hidden = true; return; } } catch (e2) {} say('Zaznaczyłam listę, skopiuj ją skrótem ⌘C.'); }
   });
   function inspApply(q, st) {
-    const p = state.p, pr = q.parametry || {};
+    state.p={...DEF_P,...st.preset}; const p = state.p, pr = q.parametry || {};
     state.sel = {}; state.style = st.id; p.flare = st.flare || 0; if (st.dl) p.dl = st.dl; else if (dlMin() >= 25 && !(p.dl >= 25)) p.dl = 58;
     Object.assign(p, { tren: 0, rozp: 0, pasT: 0, falN: false, falR: false, marsz: false, sciag: false, kop: false, mank: false, bok: 0, rek: 'brak', kol: 'brak', ram: 'brak', gora: 'ramiona', nk: 'okragly', nkb: 'okragly', nd: 0, nw: 0, nb: 0, ff: 1, bk: 'prosta', luzG: 4, luzT: 1, luzB: 2 }, st.preset || {});
     for (const k in LIM) if (isFinite(pr[k]) && pr[k] !== null && pr[k] !== '') p[k] = Math.round(Math.max(LIM[k][0], Math.min(LIM[k][1], +pr[k])) * 2) / 2;
@@ -1863,8 +2061,9 @@
   function say(t, keep) { $('msg').textContent = t; clearTimeout(msgT); if (!keep) msgT = setTimeout(() => ($('msg').textContent = ''), 7000); }
   function buildPdf() {
     const { d, lay, tl } = compute(), m = cur(), p = state.p, fl = flags(); lyFix(d);
+    if (!d.pieces.some(pc=>!(state.sel&&state.sel[pc.id]))) throw Error('Wybierz element do wydruku.');
     const part = d.pieces.filter((pc) => state.sel && state.sel[pc.id]).length > 0, inFile = d.pieces.filter((pc) => !(state.sel && state.sel[pc.id])).map((pc) => pc.name.toLowerCase());
-    const rows = [['Modelka', 'biust ' + f1(m.og) + ', talia ' + f1(m.ot) + ', biodra ' + f1(m.ob) + ', wysokość bioder ' + f1(m.wb) + ' cm']];
+    const rows = [['Modelka', 'wzrost '+f1(m.wzrost)+' cm, biust ' + f1(m.og) + ', talia ' + f1(m.ot) + ', biodra ' + f1(m.ob) + ', wysokość bioder ' + f1(m.wb) + ' cm']];
     if (d.fit) {
       const fit=d.fit, sa=state.imp.an.sa;
       const value=(x,measured)=>f1(x)+' cm ('+(measured?'pomiar':'oszacowanie')+')';
@@ -1927,8 +2126,9 @@
     if (state.style === 'pusty') { say('Ten projekt nie ma jeszcze fasonu, więc nie ma czego drukować. Wybierz fason w panelu Fason.', true); return; }
     let out; const bz = busyOn('Składam PDF z wykrojem.'); await paintTick();
     try { out = buildPdf(); } catch (e) { say('Nie udało się zbudować PDF: ' + e.message); return; } finally { busyOff(bz); }
+    const exportedProject=projCur(),exportKey=snapKey(snap());
     saveFile(out.name, new Uint8Array(out.buf), 'application/pdf', true, 'Zapisałam wykrój w Dokumenty/Wykrojnik/' + out.name + '. Drukuj w skali 100%.', 'Wykrój pobrany. Drukuj w skali 100%.')
-      .then((ok) => { const pr = projCur(); if (ok && pr) { const fresh = !!pr.tmp; pr.tmp = false; persist(true); pr.exported = Date.now(); pr.expV = 2; pr.expKey = snapKey(pr.snap); persist(true); fillProj(); if (fresh) setTimeout(() => say('Zapisałam też projekt „' + (pr.name || 'Bez nazwy') + '”. Znajdziesz go na pulpicie wśród projektów z zapisanym PDF.'), 2600); } });
+      .then((ok) => { const pr = exportedProject; if (ok && pr && state.projects.includes(pr)) { const fresh = !!pr.tmp; pr.tmp = false; persist(true); pr.exported = Date.now();const stamp=pr.exported;lastPdf(pr.id,{name:out.name,buf:out.buf}).then(()=>{if(pr.exported===stamp){pr.localPdf=true;persist(true);if(!$('home').hidden)homeFill();}}).catch(()=>{});pr.expV = 2; pr.expKey = exportKey; persist(true); fillProj(); if (fresh) setTimeout(() => say('Zapisałam też projekt „' + (pr.name || 'Bez nazwy') + '”. Znajdziesz go na pulpicie w gotowych wykrojach.'), 2600); } });
   });
   $('bkOut').addEventListener('click', () => {
     persist(true); const name = 'wykrojnik-kopia-' + new Date().toISOString().slice(0, 10) + '.json';
@@ -1999,7 +2199,11 @@
     if (key === anKeyMem) anKeyState = 'ok'; return data;
   }
   // bezpłatne sprawdzenie klucza (lista modeli), żeby odróżnić klucz wpisany od przyjętego
-  const anKeyCheck = () => anCall('GET', null, null);
+  const anKeyCheck = async () => {
+    const reply=await anCall('GET',null,null),ids=(reply.data||[]).map(q=>q.id).filter(Boolean);
+    if(ids.length&&!ids.includes(anModel())){const found=ids.find(id=>id.includes('sonnet'))||ids[0];try{localStorage.setItem('wykrojnik.apimodel',found);}catch(e){}}
+    return reply;
+  };
   async function anApi(prompt, blobs, signal) {
     const content = []; for (const b of blobs) content.push({ type: 'image', source: { type: 'base64', media_type: b.type || 'image/jpeg', data: await anB64(b) } });
     content.push({ type: 'text', text: prompt });
@@ -2060,12 +2264,13 @@
       'Dokumenty: arkusz („' + st.sheet.name + '”, ' + d.pages.length + ' str.)' + (docs.length ? '; ' + docs.join('; ') : '') + '.' + (st.extra.some((x) => x.role === 'ilustracja') ? ' Dokument „ilustracja” to zdjęcie albo rysunek gotowego ubrania: według niego opisz pole "sylwetka".' : ''),
       ...wzHint(),
       'Obrazy po kolei: ' + shots.map((s, i) => (i + 1) + ') ' + s.id + (s.part ? ', ' + s.part : '')).join('; ') + '.' + (st.cut ? ' Nie wszystkie strony zmieściły się jako obrazy; pozostałe znasz tylko z napisów.' : ''),
+      'Kolor odczytaj tylko z widocznej tkaniny lub barwnej ilustracji ubrania. Pomiń tło, skórę i odblaski. Przy braku dowodu zostaw kolor i źródło puste. Zapisz identyfikator obejrzanego obrazu i miejsce próbki. Dostępne ustawienia materiału: '+Object.keys(FAB).join(', ')+'.',
       'Kontury:\n' + cons.join('\n'),
       'Napisy z arkusza, wierszami od góry strony:\n' + (sheetTx.join('\n') || 'brak'),
       'Warstwy PDF arkusza: ' + (d.layers.join(', ') || 'brak'),
       sq.length ? 'Kwadraty kontrolne wydruku zmierzone w rysunku wektorowym (pary współśrodkowych kwadratów):\n' + sq.join('\n') + '\nPorównaj je z opisem testu wydruku; rozbieżność zgłoś w uwagach.' : '',
       exTx.length ? 'Napisy z pozostałych dokumentów:\n' + exTx.map((x) => '[' + x.id + '] ' + x.s.replace(/\n/g, ' | ')).join('\n') : st.extra.length ? 'Pozostałe dokumenty nie mają tekstu do wyciągnięcia, czytaj je z obrazów.' : 'Instrukcji szycia nie dołączono.',
-      'Odpowiedz samym obiektem JSON w tym kształcie:\n{"nazwa":"nazwa wykroju","marka":"","typ":"sukienka|top|spodnica|gorset|spodnie|okrycie|inne","opis":"jedno zdanie po polsku","ze_skosu":false,"czytelnosc":"dobra|czesciowa|slaba","zapas":{"wliczony":true,"cm":0.7,"wyjatki":[{"gdzie":"szwy boczne","cm":1.3}],"zrodla":["arkusz:1"]},"rozmiary":[{"nazwa":"M","biust":88,"talia":68,"biodra":94,"wzrost":null,"dlugosc":null,"warstwa":"Size M","zrodla":["instrukcja:3"]}],"elementy":[{"nazwa":"FRONT BODY","nazwa_pl":"Przód","rola":"przod|tyl|rekaw|mankiet|inne","kontury":["k1"],"ile":1,"ze_zlozenia":false,"para":false,"odbij":false,"nitka":"prosta|skos|poprzeczna|brak","material":"","podszewka_ile":0,"znaki":["zaszewka piersiowa"],"zrodla":["arkusz:1","instrukcja:6"]}],"nie_elementy":["k2"],"pasmanteria":["zamek kryty 40-50 cm"],"uwagi":[{"kategoria":"druk|zapas|material|do_sprawdzenia","tekst":"jedno albo dwa zdania","zrodla":["instrukcja:4"]}],"instrukcja":{"potrzebna":false,"po_co":[]},"szwy":[{"a":["k1c"],"b":["k3a"],"marszczenie":false}],"srodek_przodu":["k1d"],"srodek_tylu":["k3d"],"rozloz":[],"dol":["k1b","k3b"],"trzymanie":"ramiona|ramiaczka|bez","sylwetka":{"zrodla":["instrukcja:1"],"gora":"dopasowana|luzna","dekolt":"okragly|v|karo|lodka|serce|prosty","dekolt_gleboki":false,"rekaw":"brak|krotki|34|dlugi|bufka","talia":"odcieta|bez_odciecia|empire","dol":"brak|prosty|trapez|polkole|kolo|rybka","kopertowa":false,"dlugosc":"biodra|mini|kolano|midi|maxi|ziemia","rozciecie":false,"boki":"gladkie|marszczone"},"material":{"zrodla":["instrukcja:2"],"id":"szyfon|wiskoza|dzersej|bawelna|welna|tafta|tiul","nazwa":"zalecany materiał słowami z instrukcji","kolor":"#rrggbb"}}',
+      'Odpowiedz samym obiektem JSON w tym kształcie:\n{"nazwa":"nazwa wykroju","marka":"","typ":"sukienka|top|spodnica|gorset|spodnie|okrycie|inne","opis":"jedno zdanie po polsku","ze_skosu":false,"czytelnosc":"dobra|czesciowa|slaba","zapas":{"wliczony":true,"cm":0.7,"wyjatki":[{"gdzie":"szwy boczne","cm":1.3}],"zrodla":["arkusz:1"]},"rozmiary":[{"nazwa":"M","biust":88,"talia":68,"biodra":94,"wzrost":null,"dlugosc":null,"warstwa":"Size M","zrodla":["instrukcja:3"]}],"elementy":[{"nazwa":"FRONT BODY","nazwa_pl":"Przód","rola":"przod|tyl|rekaw|mankiet|inne","kontury":["k1"],"ile":1,"ze_zlozenia":false,"para":false,"odbij":false,"nitka":"prosta|skos|poprzeczna|brak","material":"","podszewka_ile":0,"znaki":["zaszewka piersiowa"],"zrodla":["arkusz:1","instrukcja:6"]}],"nie_elementy":["k2"],"pasmanteria":["zamek kryty 40-50 cm"],"uwagi":[{"kategoria":"druk|zapas|material|do_sprawdzenia","tekst":"jedno albo dwa zdania","zrodla":["instrukcja:4"]}],"instrukcja":{"potrzebna":false,"po_co":[]},"szwy":[{"a":["k1c"],"b":["k3a"],"marszczenie":false}],"srodek_przodu":["k1d"],"srodek_tylu":["k3d"],"rozloz":[],"dol":["k1b","k3b"],"trzymanie":"ramiona|ramiaczka|bez","sylwetka":{"zrodla":["instrukcja:1"],"gora":"dopasowana|luzna","dekolt":"okragly|v|karo|lodka|serce|prosty","dekolt_gleboki":false,"rekaw":"brak|krotki|34|dlugi|bufka","talia":"odcieta|bez_odciecia|empire","dol":"brak|prosty|trapez|polkole|kolo|rybka","kopertowa":false,"dlugosc":"biodra|mini|kolano|midi|maxi|ziemia","rozciecie":false,"boki":"gladkie|marszczone"},"material":{"zrodla":["instrukcja:2"],"id":"szyfon|wiskoza|dzersej|bawelna|welna|tafta|tiul","nazwa":"zalecany materiał słowami z instrukcji","kolor":"#rrggbb lub null","zrodlo":"instrukcja:1","obszar":"fragment ubrania lub próbki"}}',
       'Zasady:\n- "boki" w polu "sylwetka": "marszczone", gdy szwy boczne korpusu są marszczone albo ściągane (ruching, gathering, gumka w szwie bocznym), tak że gotowe ubranie jest krótsze niż element wykroju; inaczej "gladkie".\n- "dlugosc" w rozmiarze to długość gotowego ubrania w centymetrach z tabeli wymiarów gotowego wyrobu (np. „top length”, „długość całkowita”), a "wzrost" to wzrost, na który wykrój jest liczony. Gdy pliki tego nie podają, wpisz null.\n- "material": "id" to pozycja z listy najbliższa materiałowi zalecanemu w instrukcji (szyfon = szyfon i jedwab, wiskoza = wiskoza i krepa, dzersej = każda dzianina, bawelna = bawełna i popelina, welna = wełna i dżins, tafta = tafta i satyna, tiul = tiul i organza). "kolor" to główny kolor ubrania na zdjęciu albo rysunku gotowej rzeczy, zapisany jako #rrggbb. Gdy ilustracja jest czarno-biała, a kolor wynika z nazwy wykroju albo z opisu (na przykład „ivory”, „black”, „granatowa”), podaj ten kolor. Gdy koloru nie ma ani na ilustracji, ani w tekście, wpisz null i niczego nie zgaduj.\n- "zrodla": przy każdym elemencie, rozmiarze, zapasie i uwadze podaj co najmniej jeden identyfikator strony, na której to widać albo jest napisane. Używaj tylko identyfikatorów podanych wyżej.\n- Jeden element wykroju może składać się z kilku konturów, gdy przechodzi przez dwie strony albo dwa arkusze: wpisz wszystkie identyfikatory. Każdy kontur należy najwyżej do jednego elementu.\n- Kontury, które na pewno nie są elementami wykroju (strzałka nitki prostej, ramka strony, legenda, test wydruku, tabela), wpisz do "nie_elementy". Konturu, co do którego nie masz pewności, nie wpisuj nigdzie.\n- "ile": ile razy wyciąć z tkaniny głównej (liczba wyciętych elementów, nie warstw). "ze_zlozenia": krawędź elementu leży na złożeniu tkaniny. "para": elementy tnie się w lustrzanej parze. "ze_zlozenia" i "para" wykluczają się: element ze szwem na środku to para, nie złożenie. "odbij": narysowana jest połowa elementu i trzeba ją odbić wzdłuż linii środka, żeby wyciąć cały element z pojedynczej warstwy.\n- "podszewka_ile": ile razy ten sam element wyciąć dodatkowo z podszewki, 0 gdy wcale.\n- "rola": "przod" i "tyl" tylko dla głównego elementu przodu i tyłu, czyli tego z ramieniem i pachą; "rekaw" dla rękawa, "mankiet" dla mankietu, wszystko inne to "inne".\n- "nazwa_pl": krótka polska nazwa krawiecka. "material": rodzaj tkaniny, jeśli źródła go podają, po polsku.\n- "rozmiary": tabela wymiarów ciała w centymetrach; "warstwa" to nazwa warstwy PDF arkusza, która zawiera linie tego rozmiaru, albo null.\n- "zapas.wliczony": true, false albo null, gdy źródła o tym milczą. "zapas.cm": null, gdy liczba nie pada.\n- "uwagi": krótkie, konkretne informacje dla osoby szyjącej. "druk": skala, test wydruku, układ arkuszy, warstwy. "zapas": zapasy według krawędzi i podłożenia. "material": zalecane tkaniny i zużycie. "do_sprawdzenia": sprzeczności między źródłami i wszystko, czego nie dało się odczytać.\n- "czytelnosc": "slaba", gdy nazw większości elementów nie da się odczytać; "czesciowa", gdy brakuje części opisów.\n- "instrukcja.potrzebna": true, gdy z tego, co masz, nie da się ustalić czegoś potrzebnego do cięcia: wielkości zapasu na szwy, liczby elementów do wycięcia, nazw elementów albo tabeli rozmiarów, oraz zawsze gdy czytelność jest słaba. W "po_co" wypisz po polsku, w mianowniku, czego brakuje. Gdy instrukcja jest dołączona, a czegoś nadal brakuje, też to wypisz i zostaw true.\n- Czego nie da się odczytać, wpisz jako null i zgłoś w uwagach "do_sprawdzenia". Niczego nie zgaduj.',
       st.edges && st.edges.length ? 'Krawędzie do zszycia. Na obrazach arkusza dłuższe krawędzie każdego konturu mają niebieskie etykiety: numer konturu i litera, na przykład k1c. Lista krawędzi z długością w centymetrach:\n' + st.pieces.map((pc, i) => { const es = st.edges.filter((e) => e.pi === i); return es.length ? 'k' + (i + 1) + ': ' + es.map((e) => 'k' + (i + 1) + e.id + ' ' + Math.round(e.len)).join(', ') : ''; }).filter(Boolean).join('\n') +
         '\nNa podstawie instrukcji szycia i opisów na arkuszu opisz, jak zszyć POŁOWĘ ubrania: od środka przodu, przez bok, do środka tyłu. Druga połowa jest lustrzana i program doda ją sam.\n- "szwy": lista szwów. "a" i "b" to dwie strony szwu, każda jako lista krawędzi JEDNEGO elementu. Jeśli jedną stronę szwu tworzy kilka kolejnych krawędzi (na przykład bok podzielony zaszewką), wpisz je wszystkie; krawędzi zaszewki nie wpisuj. Obie strony mają podobną długość; gdy jedna jest marszczona albo wdawana, ustaw "marszczenie": true. Każda krawędź najwyżej w jednym szwie. Gdy jedna krawędź łączy się z dwoma różnymi elementami albo tylko na części długości, podziel ją zapisem z procentami: k4e:0-35 to odcinek od 0 do 35 procent długości krawędzi k4e, licząc od końca przy krawędzi k4d, a k4e:35-100 to reszta. Nie zgaduj kroju z nazwy elementu: element o nieznanej nazwie opisz na podstawie tego, co widać na arkuszu i w krokach instrukcji, i połącz jak każdy inny. Nie wpisuj podwinięć, zaszewek, odszyć, podszewki ani ramiączek.\n- Egzemplarze: gdy ten sam element występuje w połowie ubrania kilka razy (panele, kliny), numeruj egzemplarze od środka przodu w stronę tyłu i pisz numer po znaku #, na przykład k7#2c to krawędź c drugiego egzemplarza konturu k7. Element leżący dokładnie na środku przodu albo tyłu (połowa po każdej stronie) też dostaje numer.\n- "rozloz": krawędzie złożenia elementów, które kroi się ze złożenia, ale nie leżą na środku przodu ani tyłu (klin, rękaw). Program rozłoży taki element; krawędzie jego odbitej połowy zapisuj z apostrofem, na przykład k5c\'.\n- "srodek_przodu" i "srodek_tylu": krawędzie leżące na środku przodu i tyłu (linia złożenia albo szew środkowy). Jeśli na środku leży cały symetryczny element, wpisz go bez litery, na przykład k7#1.\n- "dol": krawędzie dolnego brzegu ubrania.\n- Kontury dużych elementów bywają narysowane jeden na drugim. Każdy taki kontur to osobny element: opisz wszystkie, kierując się "napisem należącym do tego konturu", i żadnego nie pomijaj tylko dlatego, że zachodzi na inny.\n- "sylwetka": opisz gotowe ubranie tak, jak widać je na rysunku technicznym albo zdjęciu w instrukcji (często okładka albo strona z widokiem z przodu i z tyłu), a nie na podstawie nazw elementów. "dlugosc" to miejsce, do którego sięga dół na sylwetce. "dol" to kształt części poniżej talii: "prosty" przylega do bioder, "trapez" lekko się rozszerza, "polkole" i "kolo" mocno falują. W "zrodla" podaj stronę z tą ilustracją. Jeśli żadnej ilustracji gotowego ubrania nie widzisz, pomiń całe pole "sylwetka".\n- "trzymanie": "ramiona", gdy ubranie ma szwy ramion, "ramiaczka", gdy wisi na ramiączkach albo wiązaniu, "bez", gdy trzyma się samo.\nPrzykład spódnicy z paneli k7 i klinów k6 krojonych ze złożenia (krawędź złożenia k6c, szew klina k6b): panel na środku przodu to k7#1, dalej klin k6#1, panel k7#2, klin k6#2 i tak do środka tyłu. Szwy: k7#1b z k6#1b, k6#1b\' z k7#2d, k7#2b z k6#2b, k6#2b\' z k7#3d. Do tego szew każdego panelu z górą: k4f z k7#1c, k4g z k7#2c.\nJeśli nie masz pewności co do szwu, pomiń go.' : '',
@@ -2083,7 +2288,7 @@
       nazwa: S(r.nazwa, 60), marka: S(r.marka, 40), typ: S(r.typ, 20), opis: S(r.opis, 240), ze_skosu: B(r.ze_skosu), czytelnosc: ['dobra', 'czesciowa', 'slaba'].includes(r.czytelnosc) ? r.czytelnosc : 'czesciowa',
       zapas: { wliczony: z.wliczony === true ? true : z.wliczony === false ? false : null, cm: N(z.cm), wyjatki: (Array.isArray(z.wyjatki) ? z.wyjatki : []).map((w) => ({ gdzie: S(w && w.gdzie, 60), cm: N(w && w.cm) })).filter((w) => w.gdzie && w.cm !== null).slice(0, 6), src: src(z.zrodla) },
       rozmiary: (Array.isArray(r.rozmiary) ? r.rozmiary : []).map((x) => ({ nazwa: S(x && x.nazwa, 40), biust: N(x && x.biust), talia: N(x && x.talia), biodra: N(x && x.biodra), wzrost: N(x && x.wzrost), dl: N(x && x.dlugosc), warstwa: layers.includes(x && x.warstwa) ? x.warstwa : null, src: src(x && x.zrodla) })).filter((x) => x.nazwa).slice(0, 30),
-      material: r.material && typeof r.material === 'object' ? { id: S(r.material.id, 12), kolor: S(r.material.kolor, 7), nazwa: S(r.material.nazwa, 80) } : null,
+      material: r.material && typeof r.material === 'object' ? { id: S(r.material.id, 12), kolor: S(r.material.kolor, 7), zrodlo:S(r.material.zrodlo,60),obszar:S(r.material.obszar,100), nazwa: S(r.material.nazwa, 80) } : null,
       elementy: [], skip: [], pasmanteria: L(r.pasmanteria, 80, 10), instrukcja: { potrzebna: B(ins.potrzebna), po_co: L(ins.po_co, 80, 8) },
       uwagi: (Array.isArray(r.uwagi) ? r.uwagi : []).map((u) => ({ k: CAT[u && u.kategoria] || 'spr', t: S(u && u.tekst, 420), src: src(u && u.zrodla) })).filter((u) => u.t).concat(L(r.niepewne, 200, 10).map((x) => ({ k: 'spr', t: x, src: [] }))).slice(0, 24),
     };
@@ -2290,14 +2495,14 @@
       skip: r.skip.map((k) => at(k)[0]),
       sa: { inc: $('anSaIn').checked, cm: isFinite(cmv) && cmv >= 0 && cmv < 10 ? cmv : null, ex: r.zapas.wyjatki }, skos: r.ze_skosu, pasm: r.pasmanteria, marka: r.marka, uw: r.uwagi.map((u) => ({ k: u.k, t: u.t, s: anSrc(u.src) })),
       typ: r.typ || '', syl: r.syl && (r.syl.dol || r.syl.dlugosc || r.syl.dekolt || r.syl.rekaw) ? r.syl : null,
-      szwy: (r.szwy || []).map((x) => ({ a: x.a.map(eAt).filter(Boolean), b: x.b.map(eAt).filter(Boolean), g: x.g })).filter((x) => x.a.length && x.b.length), srodek: { p: (r.cf || []).map(eAt).filter(Boolean), t: (r.cb || []).map(eAt).filter(Boolean) }, diag: anSt.sent || null, rozloz: (r.unf || []).map(eAt).filter(Boolean).map((x) => x.at), dol: (r.dol || []).map(eAt).filter(Boolean).map((x) => x.at), trzym: r.trzym || '', mat: r.material && typeof r.material === 'object' ? { id: String(r.material.id || ''), kolor: r.material.kolor || '', nazwa: String(r.material.nazwa || '').slice(0, 80) } : null,
+      szwy: (r.szwy || []).map((x) => ({ a: x.a.map(eAt).filter(Boolean), b: x.b.map(eAt).filter(Boolean), g: x.g })).filter((x) => x.a.length && x.b.length), srodek: { p: (r.cf || []).map(eAt).filter(Boolean), t: (r.cb || []).map(eAt).filter(Boolean) }, diag: anSt.sent || null, rozloz: (r.unf || []).map(eAt).filter(Boolean).map((x) => x.at), dol: (r.dol || []).map(eAt).filter(Boolean).map((x) => x.at), trzym: r.trzym || '', mat: r.material && typeof r.material === 'object' ? { id: String(r.material.id || ''), kolor: r.material.kolor || '',zrodlo:r.material.zrodlo||'',obszar:r.material.obszar||'', nazwa: String(r.material.nazwa || '').slice(0, 80) } : null,
       rozm: r.rozmiary.map((x) => ({ w: anLayer(x, d.sizes), n: x.nazwa, b: x.biust, t: x.talia, h: x.biodra, wz: x.wzrost || null, dl: x.dl || null })).filter((x) => x.w), body: rs ? { n: rs.nazwa, b: rs.biust, t: rs.talia, h: rs.biodra, wz: rs.wzrost || null, dl: rs.dl || null } : null,
     };
     if (TEST && window['__anRaw']) Object.assign(an, window['__anRaw']);
     const name = ($('anName').value.trim() || d.name).slice(0, 60), pieces = anApply(window.PatImport.pick(d, size), an);
     { const okC = an.mat && /^#[0-9a-f]{6}$/i.test(an.mat.kolor || ''), nc = okC ? '' : nameColor([name, r.nazwa, anSt.sheet && anSt.sheet.name].concat((anSt.extra || []).map((x) => x.name)).join(' ')); /** @type {any} */ (an).mat = Object.assign({ id: '', nazwa: '', kolor: '' }, an.mat || {}, okC ? {} : { kolor: nc || CALICO, zNazwy: !!nc, brak: !nc }); }
     const sn = freshLook(snap(), an.mat); sn.style = 'import'; sn.imp = Object.assign({ name, sizes: d.sizes, size, pieces, an }, d.raster ? { raster: true } : {}); sn.sel = {}; sn.layers = [{ role: 'wierzch' }];
-    addProj(name, sn); impCache[state.proj] = d; impFill(); $('anBox').hidden = true; anSt = null; homeShow(false); if (state.view !== '2d') setView('2d'); goPanel('wgrane');
+    addProj(name, sn); storeSource(state.proj,d); impFill(); $('anBox').hidden = true; anSt = null; homeShow(false); if (state.view !== '2d') setView('2d'); goPanel('wgrane');
     say('Zapisałam wykrój jako projekt: ' + plN(pieces.length, 'element', 'elementy', 'elementów') + (size ? ', rozmiar ' + size : '') + '.' + (an.mat && (FAB[an.mat.id] || /^#[0-9a-f]{6}$/i.test(an.mat.kolor || '')) ? ' Tkaninę' + (/^#[0-9a-f]{6}$/i.test(an.mat.kolor || '') && !an.mat.brak ? ' i kolor' : '') + ' ustawiłam według ' + (an.mat.zNazwy ? 'plików i nazwy wykroju.' : 'plików wykroju.') + (an.mat.brak ? ' Koloru w plikach nie ma, więc pokazuję surówkę.' : '') : ''));
   }
   function anRaw() { const sh = anSheetDoc(); if (!sh) return; $('anBox').hidden = true; anSt = null; homeShow(false); impLoad(sh.file); }
@@ -2592,6 +2797,7 @@
   // elementy po zmianie długości oraz to, co panel ma pokazać: czy korpus i rękaw dają się zmieniać i w jakich granicach
   function impAdj(imp, planAx, m) { // planAx: osie elementów sięgających dołu, gdy ubranie jest szyte według planu z analizy
     const pcs = (imp && imp.pieces) || [], adj = (imp && imp.adj) || {}, out = { pieces: pcs, body: null, sleeve: null, fn: {} };
+    if(imp?.grade){const graded=manualGrade(imp,m);if(graded)return graded;}
     const circle = circleFitDraft(imp, m);
     if (circle) return circle;
     const grp = (roles) => { const g = pcs.map((pc, i) => ({ i, pc, r: swRoleOf(pc) })).filter((x) => roles.includes(x.r)).map((x) => Object.assign(x, { ax: swAxis(x.pc, x.r) })); return g.length && g.every((x) => x.ax) ? g : null; };
@@ -3165,6 +3371,201 @@
       return [(a[0]+t*(b[0]-a[0]))*scale,0,centerZ+(a[2]+t*(b[2]-a[2])-centerZ)*scale];
     };
   }
+  const restoringSources=new Set(),attemptedSources=new Set();
+  let sourceDB;
+  function openSources(){
+    if(!sourceDB)sourceDB=new Promise((ok,fail)=>{
+      const r=indexedDB.open('wykrojnik-zrodla',2);
+      r.onupgradeneeded=()=>{for(const name of ['arkusze','wydruki'])if(!r.result.objectStoreNames.contains(name))r.result.createObjectStore(name);};
+      r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);
+    });
+    return sourceDB;
+  }
+  async function storeSource(id,data){
+    impCache[id]=data;attemptedSources.delete(id);
+    try{
+      const db=await openSources();
+      await new Promise((ok,fail)=>{const tx=db.transaction('arkusze','readwrite');tx.objectStore('arkusze').put(data,id);tx.oncomplete=()=>ok(undefined);tx.onerror=()=>fail(tx.error);tx.onabort=()=>fail(tx.error);});
+    }catch(e){say('Wybrany rozmiar jest w projekcie. Do ponownego wyboru rozmiaru po zamknięciu będzie potrzebny arkusz.',true);}
+  }
+  async function restoreSource(id){
+    if(!id||impCache[id]||attemptedSources.has(id)||restoringSources.has(id))return;
+    restoringSources.add(id);
+    try{
+      const db=await openSources(),data=await new Promise((ok,fail)=>{const r=db.transaction('arkusze').objectStore('arkusze').get(id);r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);});
+      if(data){await anLoadLib();if(window.PatImport)impCache[id]=data;}
+    }catch(e){}finally{attemptedSources.add(id);restoringSources.delete(id);if(state.proj===id&&state.style==='import')impFill();}
+  }
+  let seamMemo=null;
+  function withCorrections(imp){
+    const cfg=state.p?.seamEdits?.[imp.size||'single'];
+    if(!cfg||imp!==state.imp)return imp;
+    if(seamMemo?.src===imp&&seamMemo.cfg===cfg)return seamMemo.value;
+    const base=imp.an||{},center=base.srodek||{p:[],t:[]};
+    const an={...base,szwy:cfg.seams||base.szwy||[],srodek:{p:cfg.p||center.p||[],t:cfg.t||center.t||[]}};
+    const val={...imp,an,grade:cfg.grade};seamMemo={src:imp,cfg,value:val};return val;
+  }
+  let shownEdges=[],edgeOwner=null;
+  function seamEditor(){
+    if(!$('seamBox').open||state.style!=='import'||!state.imp)return;
+    const imp=state.imp;if(edgeOwner!==imp){
+      edgeOwner=imp;shownEdges=plAll(imp.pieces);const parts=imp.pieces;
+      for(const id of ['seamA','seamB']){
+        const sel=$(id);sel.replaceChildren();
+        shownEdges.forEach((e,i)=>{const o=mkEl('option');o.value=String(i);o.textContent=parts[e.pi].name+' · '+e.id+' · '+f1(e.len)+' cm';sel.append(o);});
+      }
+      if(shownEdges.length>1)$('seamB').selectedIndex=1;
+    }
+    const effective=withCorrections(imp),seams=effective.an?.szwy||[],list=$('seamList');list.replaceChildren();
+    const draw=(el,e)=>{
+      el.replaceChildren();if(!e)return;
+      const part=imp.pieces[e.pi],b=part.box;
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox',[b.x0-3,b.y0-3,b.x1-b.x0+6,b.y1-b.y0+6].join(' '));svg.setAttribute('width','100%');svg.setAttribute('height','100');
+      for(const [pts,color] of [[swRing(part)?.pts,'#737f81'],[e.pts,'#cb5238']]){
+        if(!pts)continue;const path=document.createElementNS('http://www.w3.org/2000/svg','polyline');path.setAttribute('points',pts.map(p=>p.join(',')).join(' '));path.setAttribute('fill','none');path.setAttribute('stroke',color);path.setAttribute('stroke-width',color==='#cb5238'?'2':'0.7');svg.append(path);
+      }
+      el.append(svg);
+    };
+    draw($('edgePictureA'),shownEdges[Number($('seamA').value)]);draw($('edgePictureB'),shownEdges[Number($('seamB').value)]);
+    const name=r=>{const e=plNear(shownEdges,r.at||r);return e?imp.pieces[e.pi].name+' '+e.id:'?';};
+    seams.forEach((pair,i)=>{const row=mkEl('div'),btn=mkEl('button');btn.type='button';btn.textContent='Usuń';btn.onclick=()=>saveSeamEdit({seams:seams.filter((_,j)=>j!==i)});row.append(pair.a.map(name).join(' + ')+' ↔ '+pair.b.map(name).join(' + ')+' ',btn);list.append(row);});
+    for(const [key,title] of [['p','Środek przodu'],['t','Środek tyłu']]){const refs=effective.an?.srodek?.[key]||[];const row=mkEl('p');row.textContent=title+' · '+(refs.map(name).join(', ')||'do wskazania');list.append(row);}
+  }
+  function saveSeamEdit(delta){
+    histPush(true);const key=state.imp.size||'single',all=state.p.seamEdits||{};
+    state.p.seamEdits={...all,[key]:{...all[key],...delta}};impAdjC=null;impSewC=null;
+    persist();histPush(true);seamEditor();draw(true);
+  }
+  $('seamBox').ontoggle=seamEditor;$('seamA').onchange=seamEditor;$('seamB').onchange=seamEditor;
+  $('seamAdd').onclick=()=>{const a=shownEdges[Number($('seamA').value)],b=shownEdges[Number($('seamB').value)];if(!a||!b||a===b){say('Wybierz dwie różne krawędzie.');return;}
+    const pairs=withCorrections(state.imp).an?.szwy||[];saveSeamEdit({seams:[...pairs,{a:[{at:a.mid,i:1}],b:[{at:b.mid,i:1}],g:$('seamGather').checked}]});};
+  for(const k of ['p','t'])$('seam-'+k).onclick=()=>{const a=shownEdges[Number($('seamA').value)];if(a)saveSeamEdit({[k]:[{at:a.mid,i:1}]});};
+  function manualGrade(imp,m){
+    const fit=imp.grade;if(!fit)return null;
+    const raw=imp.pieces;
+    if(fit.mode==='source')return {pieces:raw,body:null,sleeve:null,fn:{}};
+    if(fit.mode!=='custom')return null;
+    const pieces=raw.slice(),fn={},rows=[];
+    for(const [i,original] of raw.entries()){
+      const rules=(fit.rules||[]).filter(r=>r.part===original.id);
+      if(!rules.length)continue;
+      let current=original,transforms=[];
+      for(const r of rules){
+        const target=m[r.measure]??W.full(m)[r.measure];
+        if(!Number.isFinite(target))continue;
+        const dx=r.axis==='x',b=current.box,L=dx?b.x1-b.x0:b.y1-b.y0;
+        const ax={o:[b.x0,b.y0],dir:dx?[1,0]:[0,1],cut:L*r.at,room:L*(1-r.at)};
+        const delta=Math.max(-ax.room+.2,(target-r.source)*r.share);
+        if(Math.abs(delta)<.001)continue;
+        current=swStretch(current,ax,delta);transforms.push(swMove(ax,delta));rows.push([original.name+' · '+(dx?'szerokość':'długość'),delta,null]);
+      }
+      pieces[i]=current;fn[i]=(x,y)=>transforms.reduce((pt,move)=>move(pt[0],pt[1]),[x,y]);
+    }
+    return {pieces,body:null,sleeve:null,fn,gradeRows:rows};
+  }
+  function gradeForm(){
+    if(!$('gradeBox').open||!state.imp||state.style!=='import')return;
+    const key=state.imp.size||'single',cfg=state.p.seamEdits?.[key]?.grade||{};
+    $('gradeMode').value=cfg.mode||'auto';$('gradeFields').hidden=cfg.mode!=='custom';
+    const sel=$('gradePart'),was=sel.value;sel.replaceChildren();
+    for(const p of state.imp.pieces){const o=mkEl('option');o.textContent=p.name;o.value=p.id;sel.append(o);}
+    if(state.imp.pieces.some(p=>p.id===was))sel.value=was;
+    const box=$('gradeRules');box.replaceChildren();
+    (cfg.rules||[]).forEach((r,i)=>{const row=mkEl('div'),b=mkEl('button');b.textContent='Usuń';b.onclick=()=>{saveSeamEdit({grade:{...cfg,rules:cfg.rules.filter((_,j)=>j!==i)}});gradeForm();};
+      const label=state.imp.pieces.find(p=>p.id===r.part)?.name||r.part;row.append(label+' · '+r.measure+' · baza '+r.source+' cm × '+r.share+' ',b);box.append(row);});
+  }
+  $('gradeBox').ontoggle=gradeForm;
+  $('gradeMode').onchange=()=>{const key=state.imp.size||'single',g=state.p.seamEdits?.[key]?.grade||{};saveSeamEdit({grade:{...g,mode:$('gradeMode').value}});gradeForm();};
+  $('gradeAdd').onclick=()=>{
+    const key=state.imp.size||'single',g=state.p.seamEdits?.[key]?.grade||{};
+    for(const id of ['gradeBase','gradeShare','gradeAt'])if(!$(id).value||!$(id).checkValidity()){$(id).reportValidity();return;}
+    const r={part:$('gradePart').value,measure:$('gradeMeasure').value,source:+$('gradeBase').value,share:+$('gradeShare').value,at:+$('gradeAt').value/100,axis:$('gradeAxis').value};
+    saveSeamEdit({grade:{mode:'custom',rules:[...(g.rules||[]),r]}});gradeForm();
+  };
+
+  async function lastPdf(id,value=null){
+    const db=await openSources();
+    return await new Promise((ok,fail)=>{
+      const tx=db.transaction('wydruki',value?'readwrite':'readonly'),store=tx.objectStore('wydruki');
+      const r=value?store.put(value,id):store.get(id);
+      tx.oncomplete=()=>ok(r.result);tx.onerror=()=>fail(tx.error);tx.onabort=()=>fail(tx.error);
+    });
+  }
+  async function reprint(pr){
+    try{const doc=await lastPdf(pr.id);if(!doc){say('W tej przeglądarce brakuje kopii ostatniego PDF.');return;}
+      await saveFile(doc.name,new Uint8Array(doc.buf),'application/pdf',true,'Zapisano kopię wydruku.','Pobrano kopię wydruku.');
+    }catch(e){say('Nie udało się odczytać ostatniego pliku PDF.');}
+  }
+  let tileData=null,tileSheet=null;
+  function tileOptions(){
+    const n=id=>Number($(id).value);
+    return {first:n('tileFirst'),last:n('tileLast'),cols:n('tileColumns'),left:n('tileLeft')/10,right:n('tileRight')/10,top:n('tileTop')/10,bottom:n('tileBottom')/10,layer:$('tileSize').value};
+  }
+  function tilePreview(){
+    if(!tileData||tileSheet!==anSheetDoc())return null;
+    const o=tileOptions();
+    if(![o.first,o.last,o.cols].every(Number.isInteger)||o.first<1||o.last<o.first||o.last>tileData.pages.length||o.cols>o.last-o.first+1)throw Error('Sprawdź numery pierwszej i ostatniej strony oraz liczbę kolumn.');
+    const d=W.joinTiles(tileData,o);
+    if(!d.paths.length)throw Error('Brak wektorowych linii na wskazanych stronach.');
+    const cv=$('tilePreview'),scale=Math.min(670/d.width,600/d.height);cv.width=Math.ceil(d.width*scale);cv.height=Math.ceil(d.height*scale);
+    const ctx=cv.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,cv.width,cv.height);ctx.strokeStyle='#234a40';ctx.lineWidth=.65;
+    for(const path of d.paths){ctx.beginPath();path.pts.forEach(([x,y],i)=>i?ctx.lineTo(x*scale,y*scale):ctx.moveTo(x*scale,y*scale));ctx.stroke();}
+    $('tileInfo').textContent='Złożony arkusz · '+f1(d.width)+' × '+f1(d.height)+' cm.';return d;
+  }
+  $('tileRead').onclick=async()=>{
+    const sh=anSheetDoc();if(!sh){$('tileInfo').textContent='Najpierw dodaj dokument i oznacz go jako arkusz.';return;}
+    try{const busy=busyOn('Odczytuję kartki wykroju.');
+      try{await anLoadLib();const d=await window.PatImport.load(sh.file,null,{soft:true});
+        if(sh!==anSheetDoc())return;if(d.pages.length<2||!d.paths.length)throw Error('Wybierz wielostronicowy wektorowy arkusz.');
+        tileSheet=sh;tileData=d;$('tileFirst').value=1;$('tileLast').value=d.pages.length;
+        const sel=$('tileSize');sel.replaceChildren();for(const n of (d.sizes.length?d.sizes:[''])){const op=mkEl('option');op.value=n;op.textContent=n||'Jeden rozmiar';sel.append(op);}
+        $('tileSettings').hidden=false;tilePreview();
+      }finally{busyOff(busy);}
+    }catch(e){$('tileInfo').textContent=e.message;}
+  };
+  $('tileSettings').onchange=()=>{try{tilePreview();}catch(e){$('tileInfo').textContent=e.message;}};
+  $('tileUse').onclick=async()=>{
+    try{const d=tilePreview();if(!d)return;
+      if(Math.max(d.width,d.height)>500)throw Error('Sprawdź układ kartek. Arkusz przekracza 5 m.');
+      const pdf=new window.jspdf.jsPDF({unit:'cm',format:[d.width,d.height],orientation:d.width>d.height?'landscape':'portrait',compress:true});
+      pdf.setLineWidth(.025);
+      for(const q of d.paths){if(q.d)pdf.setLineDashPattern([.15,.12],0);else pdf.setLineDashPattern([],0);
+        pdf.lines(q.pts.slice(1).map((p,i)=>[p[0]-q.pts[i][0],p[1]-q.pts[i][1]]),q.pts[0][0],q.pts[0][1],[1,1],'S',false);}
+      for(const t of d.texts){pdf.setFontSize(Math.min(24,Math.max(5,t.h*28.35)));pdf.text(t.s,t.x,t.y);}
+      const file=new File([pdf.output('arraybuffer')],tileSheet.file.name.replace(/\.pdf$/i,'')+'-'+($('tileSize').value||'sklejony')+'.pdf',{type:'application/pdf'});
+      const old=tileSheet;const st=anSt;await anAdd([file]);
+      if(st!==anSt)return;
+      const added=st.docs.find(x=>x.file===file);if(!added)throw Error('Nie udało się otworzyć złożonego arkusza.');
+      st.docs=st.docs.filter(x=>x!==old);for(const doc of st.docs)if(doc!==added&&doc.role==='arkusz')doc.role='inne';
+      added.role='arkusz';anReset();anDocs();tileData=null;tileSheet=null;$('tileSettings').hidden=true;$('tileInfo').textContent='Złożony arkusz jest gotowy do importu razem z instrukcją.';
+    }catch(e){$('tileInfo').textContent=e.message;}
+  };
+  const strokeKey=p=>[p.c||'0,0,0',p.ds||'',Math.round(100*(p.w||0))/100].join('|');
+  let strokeSrc=null;
+  function strokeForm(){
+    const data=impCache[state.proj],box=$('strokeBox');
+    box.hidden=!data||data.raster||!!data.sizes?.length&&!data.strokeMap;
+    if(box.hidden||!box.open||data===strokeSrc)return;strokeSrc=data;
+    const rows=$('strokeRows');rows.replaceChildren();
+    const counts=new Map();for(const p of data.paths){const k=strokeKey(p);counts.set(k,(counts.get(k)||0)+1);}
+    for(const [k,n] of counts){
+      const [rgb,dash,w]=k.split('|'),row=mkEl('label');row.className='f2';
+      const sample=mkEl('span');sample.textContent=(dash?'Kreski '+dash:'Ciągła')+' · '+w+' · '+n+' linii';sample.style.borderBottom='3px '+(dash?'dashed':'solid')+' rgb('+rgb+')';
+      const inp=mkEl('input');inp.placeholder='Rozmiar z legendy';inp.maxLength=30;inp.dataset.stroke=k;inp.value=data.strokeMap?.[k]||'';row.append(sample,inp);rows.append(row);
+    }
+  }
+  $('strokeBox').ontoggle=strokeForm;
+  $('strokeSave').onclick=async()=>{
+    const data=impCache[state.proj];if(!data)return;
+    const map=Object.fromEntries(Array.from($('strokeRows').querySelectorAll('input')).map((node)=>{const q=/** @type {HTMLInputElement} */(node);return [q.dataset.stroke,q.value.trim()];}));
+    const sizes=Array.from(new Set(Object.values(map).filter(Boolean)));
+    if(!sizes.length){say('Wpisz rozmiar przy przynajmniej jednym rodzaju linii.');return;}
+    const cand={...data,strokeMap:map,sizes,paths:data.paths.map(p=>({...p,l:map[strokeKey(p)]||null}))};
+    const size=sizes.includes(state.imp.size)?state.imp.size:sizes[0],pcs=anApply(window.PatImport.pick(cand,size),state.imp.an);
+    if(!pcs.length){say('Z wybranych linii nie powstał żaden kontur. Sprawdź legendę.');return;}
+    state.imp={...state.imp,sizes,size,pieces:pcs};state.sel={};storeSource(state.proj,cand);impAdjC=null;impSewC=null;
+    impFill();persist();draw(true);
+  };
   // ---------- przybliżona bryła wczytanego wykroju ----------
   // Bazą jest sylwetka odczytana przez analizę z ilustracji w instrukcji (dekolt, rękaw, kształt dołu, długość), a wymiary z elementów wykroju ją doprecyzowują.
   // Gdy elementów nie da się zszyć, podgląd 3D nie odmawia: pokazuje bryłę o długości, obwodzie dołu, górze i rękawach zmierzonych z elementów wykroju.
@@ -3478,14 +3879,15 @@
     instFill();
     $('hFoot').textContent = 'Wykrojnik ' + BUILD.v + ' (build ' + BUILD.n + '), ' + BUILD.date;
     const el = (tag, txt, cls) => { const e = document.createElement(tag); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; };
-    const list = state.projects.filter((x) => !x.tmp).sort((a, b) => (b.updated || 0) - (a.updated || 0)), done = list.filter(projDone), open = list.filter((x) => !projDone(x));
+    const list = state.projects.filter((x) => !x.tmp).sort((a, b) => (b.updated || 0) - (a.updated || 0)), done = list.filter(pr=>pr.exported).sort((a,b)=>b.exported-a.exported), open = list.filter(pr=>!pr.exported);
     const card = (pr) => {
       const w = el('div', null, 'hcard'), b = el('button', null, 'hgo'), th = el('div', null, 'hth'), body = el('div', null, 'hb'), t = projThumb(pr.snap);
       if (t && pr.thumb && pr.thumbKey === pr.key && String(pr.thumb).indexOf('data:image/') === 0) { const im = document.createElement('img'); im.src = pr.thumb; im.alt = ''; th.append(im); }
       if (t) th.append(t.svg);
       body.append(el('b', pr.name || 'Bez nazwy'), el('small', t ? t.title + ' · ' + t.model : ''), el('small', projDone(pr) ? 'PDF zapisany ' + ago(pr.exported) : 'Zmieniany ' + ago(pr.updated)));
-      body.append(projDone(pr) ? el('span', 'PDF aktualny', 'hchip ok') : pr.exported ? el('span', 'Zmieniony po zapisie PDF', 'hchip ch') : el('span', 'W toku', 'hchip'));
+      body.append(projDone(pr) ? el('span', 'PDF zapisany', 'hchip ok') : pr.exported ? el('span', 'Zmieniony po zapisie PDF', 'hchip ch') : el('span', 'W toku', 'hchip'));
       b.append(th, body); b.addEventListener('click', () => { if (pr.id !== state.proj) openProj(pr.id); homeShow(false); }); w.append(b);
+      if(pr.localPdf){const pdf=el('button','Pobierz ostatni PDF');pdf.onclick=()=>reprint(pr);w.append(pdf);}
       {
         const x = el('button', 'Usuń', 'hdel');
         x.addEventListener('click', () => { if (!x.classList.contains('sure')) { x.classList.add('sure'); x.textContent = 'Na pewno usunąć?'; setTimeout(() => { x.classList.remove('sure'); x.textContent = 'Usuń'; }, 3000); return; } delProj(pr.id); });
@@ -4017,7 +4419,7 @@
   }
   async function boot() {
     const back = uiResume(); loadPrintImg(); histReset();
-    fillForm(); layoutUi(); setView(state.view === '3d' ? '3d' : '2d'); showStore(); uiReady = true; if (projCur() && projCur().tmp) homeShow(true); try { indexedDB.deleteDatabase('wykrojnik-biblioteka'); } catch (e) { /* nic do usunięcia */ } if (droppedN) { persist(true); say('Zostawiłam tylko podstawowe fasony. Z listy zniknęły projekty z wyłączonych fasonów: ' + droppedN + '.', true); } homeShow(!back);
+    fillForm(); layoutUi(); setView(state.view === '3d' ? '3d' : '2d'); showStore(); uiReady = true; if (projCur() && projCur().tmp) homeShow(true); homeShow(!back);
     if (!window.claude || !window.claude.use) { blInit(); return; }
     claude.use('downloads').then((d) => (downloads = d)).catch(() => {});
     claude.use('db').then((d) => { if (d) { dbRef = d; wishPull(); } }).catch(() => {});

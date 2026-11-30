@@ -1,91 +1,43 @@
-# Wykrojnik
+# Wykrojnik 0.115.0
 
 Aplikacja do konstruowania wykrojów odzieży z wymiarów: spódnice, sukienki, topy, t-shirty i gorsety. Rysuje wykrój, sprawdza go z wymiarami modelki, pokazuje podgląd 3D na sylwetce i drukuje na kartkach A4 w skali 100%.
 
-Wersja 0.120.0. Aplikacja jest w budowie i żaden wykrój nie został jeszcze sprawdzony szyciem. Przed krojeniem właściwej tkaniny uszyj próbę z surówki.
+Wersja 0.121.0. Aplikacja jest w budowie i żaden wykrój nie został jeszcze sprawdzony szyciem. Przed krojeniem właściwej tkaniny uszyj próbę z surówki.
 
 ## Uruchomienie
 
-Do rysowania wykrojów aplikacja nie wymaga instalacji ani serwera.
+1. Rozpakuj cały ZIP do jednego folderu. Na Macu otwórz `Start-Mac.command`, na Windowsie `Start-Windows.cmd`. Potrzebny jest Python 3.9 lub nowszy.
+2. Otworzy się Wykrojnik w przeglądarce pod adresem `http://127.0.0.1:8765/`. Zachowaj otwarte okno uruchamiające serwer podczas pracy.
+3. Jeśli system nie otwiera pliku startowego, otwórz Terminal w rozpakowanym folderze i wpisz `python3 start.py` (Windows: `py -3 start.py`). Przy ponownym uruchomieniu użyj tej samej przeglądarki i adresu, aby zobaczyć projekty.
 
-1. Pobierz repozytorium (Code, Download ZIP) i rozpakuj.
-2. Otwórz `index.html` w Chrome albo Edge na komputerze.
+Katalog, edycja wymiarów, geometria 2D, podgląd WebGL i zapis PDF działają lokalnie. Zainstalowany Blender uruchamia się w tle przy renderze. Aplikacja wykrywa standardową instalację na Macu i Windowsie oraz polecenie `blender` w PATH. Analiza zdjęcia i interpretacja instrukcji przez Claude wymagają połączenia z usługą i własnego klucza API. Klucz wprowadza się w aplikacji, gdy wybierasz analizę. Przycisk **Wczytaj bez analizy** otwiera arkusz lokalnie.
 
-Analiza wykrojów z plików (PDF, JPG, PNG) i dobieranie wykroju ze zdjęcia przez Claude'a potrzebują strony uruchomionej razem z serwerem (niżej). Z pliku otwartego prosto z dysku analiza nie działa.
+## Pierwsza sukienka
 
-## Publikacja strony
+1. **Nowy projekt → Modelka.** Wybierz własny profil lub dodaj modelkę. Wpisz wzrost, obwody i odległość od naturalnej talii do bioder. Rozwiń dodatkowe pomiary i wpisz długość przodu przez biust oraz długość tyłu do talii, jeśli je znasz.
+2. **Fason → Sukienki → Odcinana w talii.** Wybierz górę **Top na cienkich ramiączkach** i dół **Dwa pełne koła**. Długość spódnicy jest mierzona od szwu talii. Opcja **W szwie bocznym** dodaje worek kieszeniowy i oznaczenia na szwie. W wariancie półkola z jednym szwem tyłu odczytaj komunikat o konstrukcji kieszeni.
+3. **Tkanina.** Wybierz rodzaj tkaniny lub otwórz **Kolor ze zdjęcia lub instrukcji PDF**. Wybierz stronę i kliknij fragment ubrania. Możesz włączyć osobny materiał i kolor spódnicy. Obracaj manekin myszą lub użyj widoków z przodu, boku i tyłu.
+4. **Krojenie.** Zmień szerokość beli, rozwiń rozłożenie, sprawdź liczbę kopii, złożenia, dodatki i warstwy. **Zapisz PDF** przygotowuje plik z mapą kartek. Drukuj jako rozmiar rzeczywisty (100%) i sprawdź odcinek kontrolny na papierze.
+5. Po eksporcie projekt pojawia się w **Ostatnich projektach z PDF**. Bieżąca edycja zapisuje się automatycznie. Kopia JSON w panelu projektów przenosi stan projektu oraz wybrany rozmiar. Pełny odczyt innych warstw i ostatni gotowy PDF są dodatkowo przechowywane lokalnie w przeglądarce.
 
-Wszystko wdraża się razem, z jednego repozytorium, jako jeden kontener: strona, pytania do Claude'a kluczem użytkownika (`/api/claude`) i render w Blenderze (`/api/render`). Opis krok po kroku: [docs/wdrozenie.md](docs/wdrozenie.md).
+## Kupiony wykrój
 
-Na własnym komputerze: `docker compose up --build`, potem http://localhost:8080.
+Wybierz **Nowy z pliku** i dodaj arkusz oraz instrukcję. Sprawdź role dokumentów, rozmiar według tabeli marki, zapasy oraz liczbę kopii. Przy źródle kafelkowanym wybierz **Składanie wektorowych kartek A4 lub Letter**, podaj strony, liczbę kolumn i marginesy według mapy autora. Oceń przebieg linii na połączeniach stron.
 
-Testy bez klucza i bez Blendera: `python3 tools/test-serwera.py`.
+W płaskim pliku wielorozmiarowym możesz przypisać kolory, grubości i kreskowanie rozmiarom z legendy w sekcji **Rozmiary zapisane różnymi liniami**.
 
-Aplikacja jest przeznaczona na komputer. Na telefonie nie była projektowana ani testowana.
+Po imporcie **Fason → Sprawdź i popraw szwy** pozwala obejrzeć dwie krawędzie z długościami, wyznaczyć środek i edytować pary szwów. **Oryginał i dopasowanie części** przełącza oryginalne obrysy, dopasowanie automatyczne i własne reguły. Reguła podaje pomiar bazowy marki, pomiar modelki, część, miejsce zmiany i udział różnicy. Przy zmianie profilu system przelicza regułę. Odszycia i podszewki przy regułach ręcznych wymagają odpowiednich własnych reguł. W 3D sprawdź opis trybu przymiarki.
 
-## Twoje dane
+## Kod i weryfikacja
 
-Projekty i modelki zapisują się wyłącznie w pamięci Twojej przeglądarki, na Twoim komputerze. Repozytorium nie zawiera niczyich projektów, wymiarów ani wykrojów: każda osoba zaczyna z pustą listą i dwiema przykładowymi modelkami.
+- `engine.js`, `catalog.js` — konstrukcja form, katalog i łączenie części.
+- `cutting.js`, `tiles-import.js`, `importer.js` — plan beli, składanie kartek i import.
+- `src/app` — źródła interfejsu, projektów, dopasowania, symulacji i wydruku. `app.js` jest wynikiem zbudowania tych plików.
+- `cloth.js`, `figure.js`, `server` — symulacja, manekin i opcjonalna usługa Blendera.
+- `docs/stan-wydania.md` — sprawdzone ścieżki oraz granice tego wydania.
+- `docs/specyfikacja-produktu.md` — docelowy zakres produktu.
+- `.claude/agents/wykrojnik-qa.md` — projektowa instrukcja agenta do audytu w Claude Code.
 
-Wykroje wczytane z własnych plików też zostają tylko u Ciebie. Kupionych wykrojów nie dodawaj do repozytorium, bo ich licencje zwykle pozwalają tylko na użytek własny.
+Do uruchomienia z ZIP-a nie potrzeba narzędzi do budowania. Po zmianie źródeł uruchom `sh tools/build.sh` z Node.js i poleceniem `tsc` w PATH. Testy serwera działają poleceniem `python3 tools/test-serwera.py`. Do testów przeglądarkowych w `qa` służą Python, PyMuPDF, Playwright i Chromium. Zmienna `CHROMIUM` może wskazywać własny plik wykonywalny. Testy uruchamiaj kolejno poleceniami `python3 qa/katalog.py`, `python3 qa/sukienka.py`, `python3 qa/inspiracja-i-kartki.py`. Skrypt `qa/zakup.py --help` opisuje test dodatkowego zakupionego wykroju.
 
-## Co jest w środku
-
-| Plik | Rola |
-|---|---|
-| `index.html`, `app.js` | interfejs, projekty, podgląd 3D; `app.js` powstaje z części w `src/app` |
-| `src/app/*.js` | źródła interfejsu podzielone tematycznie (formularz, projekty, rysunek, druk, 3D, inspiracja, pulpit) |
-| `importer.js` | czyta linie, warstwy i napisy z wykroju w PDF, obrysy elementów z obrazów JPG i PNG oraz skanów, przygotowuje obrazy stron dla analizatora |
-| `engine.js` | konstrukcja wykrojów z wymiarów, układ na kartkach, PDF |
-| `cloth.js` | zszywanie elementów i układanie tkaniny na sylwetce |
-| `figure.js` | siatka sylwetki |
-| `prints.js` | wzory tkanin |
-| `przymiarka.html` | pracownia importu własnych wykrojów z PDF |
-| `server/serwer.py` | serwer: strona, pytania do Claude'a kluczem użytkownika, kolejka renderów |
-| `server/wykrojnik_render.py` | skrypt Blendera (powstaje z `src/app/14a-blender.js`) |
-| `Dockerfile`, `railway.json`, `docker-compose.yml` | wdrożenie jako jeden kontener |
-| `tools/test-serwera.py` | testy serwera na podstawionym Blenderze i podstawionym API |
-| `src/app/12c-plan-szycia.js` | zszywanie wczytanego wykroju według szwów wskazanych przez analizę |
-| `tools/check.js` | kontrola spójności wykrojów (`node tools/check.js`) |
-| `tools/types.d.ts` | typy wymiarów i parametrów fasonu, używane tylko do sprawdzania kodu |
-| `tools/build.sh` | składa `app.js` z części, sprawdza typy i wykroje (`sh tools/build.sh`) |
-
-Zmiany w interfejsie rób w `src/app`, nie w `app.js`, a potem uruchom `sh tools/build.sh`. Nowy parametr fasonu dopisz też w `tools/types.d.ts`.
-
-## Czego ta wersja nie ma
-
-- Inspiracja (dobór fasonu ze zdjęcia) działa tylko po uruchomieniu aplikacji w Claude; własny klucz jej jeszcze nie obsługuje.
-- Instalacja jako aplikacja i zapis projektów do pliku na dysku też wymagają Claude.
-
-## Źródła konstrukcji
-
-Baza „Podręcznik” liczy głębokość pachy, szerokości tyłu i przodu oraz rękaw według wzorów z książki: E. Stark, B. Tymolewska, „Modelowanie form odzieży damskiej”. Baza „Wykrojnik” to własna konstrukcja autorki aplikacji.
-
-Biblioteki i zasoby innych autorów są opisane w pliku `NOTICE.md`.
-
-## Wykroje z plików
-
-Na pulpicie jest „Nowy z pliku”. Do importu dodajesz pliki PDF, JPG i PNG: arkusz wykroju, instrukcję szycia i zdjęcie albo rysunek gotowego ubrania. Z arkusza w PDF aplikacja czyta linie, warstwy rozmiarów i napisy, a z obrazu albo skanu zewnętrzny obrys każdego elementu (szczegóły i ograniczenia w `docs/analizator.md`). Claude opisuje ich znaczenie: nazwy elementów, ile wyciąć, nitkę, zapas na szwy i tabelę rozmiarów. Opis formatu jest w `docs/analizator.md`.
-
-W Wykrojniku otwartym w Claude analiza idzie wbudowanym kanałem i nie wymaga klucza. Na stronie opublikowanej z tego repozytorium każda osoba podłącza własny klucz API Anthropic („Podłącz Claude” na ekranie analizy) i sama płaci za swoje analizy. Bez klucza wykrój można wczytać bez analizy, a reszta aplikacji działa od razu.
-
-Jak obchodzimy się z kluczem:
-
-- klucz żyje tylko w pamięci otwartej karty; odświeżenie albo zamknięcie karty go usuwa, „Odłącz klucz” usuwa go od razu,
-- nie trafia do `localStorage`, cookies, projektów, kopii zapasowych ani adresów,
-- każde zapytanie niesie go w nagłówku do serwera Wykrojnika (`/api/claude` w `server/serwer.py`), który przekazuje zapytanie do API Anthropic i niczego nie zapisuje ani nie loguje,
-- w projekcie nie ma klucza właścicielki ani klucza zapasowego; serwer nie czyta klucza ze zmiennych środowiskowych.
-
-Domyślny model to `claude-sonnet-5-5`; inny ustawisz wpisem `wykrojnik.apimodel` w pamięci przeglądarki.
-
-Podgląd 3D wczytanego wykroju powstaje na dwa sposoby. Kroje rozpoznawane z samego kształtu (przód i tył z wszywanym rękawem, rękaw skrojony razem z przodem i tyłem, góra na ramiączkach) zszywa `src/app/12b-szycie-importu.js`. Pozostałe są szyte według szwów wskazanych przez analizę (`src/app/12c-plan-szycia.js`, opis w `docs/analizator.md`). Elementy wiszące luzem i dokrojone odszycia jeszcze nie działają.
-
-Repozytorium nie zawiera żadnych wykrojów ani kluczy, wgrywasz własne.
-
-## Katalog podstawowy (od wersji 0.99)
-
-Po audycie ścieżek użytkownika katalog został ograniczony do sześciu sprawdzonych fasonów: spódnica prosta, ołówkowa i z koła, top na cienkich ramiączkach, T-shirt z krótkim i z długim rękawem. Pozostałe fasony, biblioteka konstrukcji, „Nowy z inspiracji”, „Nowy z modelu 3D” są wyłączone i będą wracać pojedynczo, każdy po przejściu audytu. Stan sprzed ograniczenia to commit `efcf598` (wersja 0.98.2).
-
-## Render w Blenderze
-
-Podgląd 3D sam dostaje gotowy obraz z Blendera: z usługi renderującej na serwerze (zwykła przeglądarka, bez instalowania czegokolwiek) albo z Blendera na komputerze, gdy Wykrojnik jest zainstalowany jako aplikacja. Gdy ubranie jest zszyte z elementów wykroju, Blender układa też tkaninę z płaskich części. Gotowy plik GLB można wgrać jako wizualizację referencyjną. Render nie korzysta z klucza API. Opis, API i wdrożenie: [docs/render.md](docs/render.md).
+W folderze `docs` są też informacje o usłudze renderującej. Zależności i źródła oryginalnego projektu są wymienione w `NOTICE.md`.

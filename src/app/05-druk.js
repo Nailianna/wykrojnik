@@ -16,8 +16,8 @@
     lyFix(d);
     const rows = [], m = (v) => (Math.ceil(v / 10) / 10).toFixed(1).replace('.', ',') + ' m';
     const one = (label, pcs) => {
-      if (!pcs.length) return; const u = W.usage(pcs, state.fabW); if (warn) warn.push(...fitWarnings(pcs, state.fabW));
-      rows.push([label, u.len == null ? 'elementy szersze niż bela' : 'około ' + m(u.len), u.len == null ? 'trzeba sztukować albo wziąć szerszą tkaninę' : u.folded ? 'tkanina złożona na pół' : 'tkanina rozłożona płasko']);
+      if (!pcs.length) return; const u = W.fabricPlan(pcs,state.fabW,state.style==='import'); if (warn) warn.push(...fitWarnings(pcs, state.fabW));
+      rows.push([label, u.len == null ? 'elementy szersze niż bela' : 'około ' + m(u.len), u.len == null ? (u.wide||[]).join(', ') : u.folded ? 'tkanina złożona na pół' : 'tkanina rozłożona płasko']);
     };
     if (d.layers) for (const L of state.layers) { const rn = W.ROLES[L.role].toLowerCase(); if (L.role === 'halka') continue; one(W.ROLES[L.role], d.pieces.filter((pc) => (d.layers.notes[pc.id] || []).includes(rn))); }
     else one('Tkanina wierzchnia', d.pieces);
@@ -45,6 +45,7 @@
       l.append(c, pc.name.charAt(0) + pc.name.slice(1).toLowerCase(), sm); box.appendChild(l);
     }
     const dl2 = (id, rows) => { const el = $(id); el.textContent = ''; for (const r of rows) { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = r[0]; b.textContent = r[1]; if (r[2]) { const s2 = document.createElement('small'); s2.textContent = r[2]; b.appendChild(s2); } el.append(a, b); } };
+    fabricDiagram(d);
     const fw = []; dl2('usage', fabricRows(d, fw)); dl2('notions', d.notions || []);
     $('fabWarn').textContent = fw.join(' '); $('fabWarn').hidden = !fw.length;
     { const t = hemNote(d, state.p.saDol); $('saDolNote').textContent = t; $('saDolNote').hidden = !t; }

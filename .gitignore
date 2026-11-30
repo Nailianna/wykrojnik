@@ -7,3 +7,6 @@ Wykrojnik-Agent-QA/
 wyniki-qa/
 *.wzor.json
 *.blend
+docs/specyfikacja-produktu.md
+docs/stan-wydania.md
+__pycache__/

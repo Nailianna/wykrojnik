@@ -290,7 +290,7 @@ footer select{border-radius:8px}
 #inHist{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.hcell{position:relative}.hbtn{padding:0;width:100%;aspect-ratio:3/4;border-radius:10px;overflow:hidden;border:2px solid transparent;display:block}.hbtn[aria-pressed="true"]{border-color:var(--accent)}.hbtn img{width:100%;height:100%;object-fit:cover;display:block}
 .hx{position:absolute;top:3px;right:3px;width:20px;height:20px;padding:0;border-radius:50%;font-size:10px;line-height:1;background:rgba(0,0,0,.6);color:#fff;opacity:0}.hcell:hover .hx,.hx:focus-visible{opacity:1}
 .wrow{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:5px 0;font-size:13px}.wrow button{flex:none;padding:4px 10px;font-size:12px}
-#fTab{display:flex;margin-bottom:12px}#fTab button{flex:1}
+#fTab{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px} #fTab button{min-width:28%} #studioOptions label{margin:7px 0} #sampleCanvas{display:block;width:auto;max-width:100%;max-height:42vh;cursor:crosshair} #sampleSwatches{display:flex;gap:6px;flex-wrap:wrap} #sampleSwatches button{width:34px;height:32px;border:1px solid currentColor;border-radius:4px}#fTab button{flex:1}
 #fOpts .seg{flex-wrap:wrap}
 
 /* ekran startowy */
@@ -395,6 +395,16 @@ p.anClash{margin:6px 0 8px 72px;max-width:560px}p.anClash[hidden]{display:none}
 #panel [data-sec] div>h3:first-child{margin-top:22px}
 .ly .lnk{background:transparent;padding:0;font-size:13.5px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--mute)}
 #mini{padding-bottom:10px}
+
+/* szkło: panele przepuszczają siatkę i wykrój, górna krawędź łapie światło */
+:root{--glass:rgba(251,252,247,.62);--chrome:rgba(244,247,240,.72);--sheen:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 38%);--rim:inset 0 1px 0 rgba(255,255,255,.7),inset 0 0 0 1px rgba(255,255,255,.18)}
+[data-theme="dark"]{--glass:rgba(20,48,41,.56);--chrome:rgba(10,29,25,.66);--sheen:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,0) 34%);--rim:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(255,255,255,.04)}
+.float,.hcard,#cardBtn{background:var(--sheen),var(--glass);backdrop-filter:blur(30px) saturate(1.8);-webkit-backdrop-filter:blur(30px) saturate(1.8);box-shadow:var(--rim),var(--shadow);border-radius:22px}
+#mini{background:var(--sheen),var(--glass);border-radius:18px}
+nav,header,footer{backdrop-filter:blur(28px) saturate(1.7);-webkit-backdrop-filter:blur(28px) saturate(1.7)}
+.seg{box-shadow:inset 0 1px 2px rgba(0,0,0,.18)}.seg button[aria-pressed="true"]{box-shadow:var(--rim),0 2px 8px rgba(0,0,0,.18)}
+.gal button .th{box-shadow:var(--rim)}
+@media (prefers-reduced-transparency:reduce){.float,.hcard,#cardBtn,#mini{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}}
 </style>
 </head>
 <body>
@@ -415,7 +425,7 @@ p.anClash{margin:6px 0 8px 72px;max-width:560px}p.anClash[hidden]{display:none}
     <p class="warn" id="anKeyErr" hidden></p>
   </div>
   </div>
-  <div class="row" style="margin-top:16px"><button class="primary" id="anGo" disabled>Analizuj wykrój</button><button id="anRaw" disabled>Wczytaj bez analizy</button><button id="anStop" hidden style="flex:0 0 auto">Przerwij</button></div>
+  <details><summary>Składanie wektorowych kartek A4 lub Letter</summary><p class="note">Wybierz arkusz. Podaj układ z instrukcji, kolejno wierszami od lewej, i marginesy do przycięcia. Sprawdź połączenia na podglądzie.</p><button id="tileRead">Odczytaj kartki wybranego arkusza</button><div id="tileSettings" hidden><label class="f2"><span>Pierwsza strona</span><input type="number" id="tileFirst" min="1" value="1" step="1"></label><label class="f2"><span>Ostatnia strona</span><input type="number" id="tileLast" min="1" value="1" step="1"></label><label class="f2"><span>Liczba kolumn według instrukcji</span><input type="number" id="tileColumns" min="1" value="2" step="1"></label><label class="f2"><span>Margines lewy (mm)</span><input type="number" id="tileLeft" min="0" value="10" step="0.1"></label><label class="f2"><span>Margines prawy (mm)</span><input type="number" id="tileRight" min="0" value="10" step="0.1"></label><label class="f2"><span>Margines górny (mm)</span><input type="number" id="tileTop" min="0" value="10" step="0.1"></label><label class="f2"><span>Margines dolny (mm)</span><input type="number" id="tileBottom" min="0" value="10" step="0.1"></label><label class="f2"><span>Warstwa rozmiaru</span><select id="tileSize"></select></label><canvas id="tilePreview" style="max-width:100%"></canvas><button id="tileUse">Użyj złożonego arkusza</button></div><p class="note" id="tileInfo" aria-live="polite"></p></details><div class="row" style="margin-top:16px"><button class="primary" id="anGo" disabled>Analizuj wykrój</button><button id="anRaw" disabled>Wczytaj bez analizy</button><button id="anStop" hidden style="flex:0 0 auto">Przerwij</button></div>
   <p class="note" id="anStat"></p>
   <div id="anRes" hidden>
     <p class="warn" id="anNeed"></p>
@@ -433,9 +443,9 @@ p.anClash{margin:6px 0 8px 72px;max-width:560px}p.anClash[hidden]{display:none}
 <div id="emptyN" hidden style="position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:4;padding:10px 16px;border-radius:12px;background:var(--glass);border:1px solid var(--line);font-size:13.5px;pointer-events:none">Wybierz fason w panelu, a ubiorę w niego manekin.</div>
 <div id="home" hidden><div class="hwrap">
   <h1>Co dziś szyjemy?</h1>
-  <div class="hact"><button id="hNew"><b>Nowy projekt</b><span>Zacznij od fasonu i wymiarów modelki.</span></button><button id="hInsp" hidden><b>Nowy z inspiracji</b><span>Wgraj zdjęcie, a dobiorę do niego wykrój.</span></button><button id="hPdf"><b>Nowy z pliku</b><span>Wgraj kupiony wykrój, a opiszę jego elementy.</span></button><button id="hGlb" hidden><b>Nowy z modelu 3D</b><span>Wgraj gotowy plik GLB, a pokażę go na manekinie.</span></button><input type="file" id="glbFile" accept=".glb,model/gltf-binary" hidden></div>
+  <div class="hact"><button id="hNew"><b>Nowy projekt</b><span>Zacznij od fasonu i wymiarów modelki.</span></button><button id="hInsp"><b>Nowy z inspiracji</b><span>Wgraj zdjęcie, a dobiorę do niego wykrój.</span></button><button id="hPdf"><b>Nowy z pliku</b><span>Wgraj kupiony wykrój, a opiszę jego elementy.</span></button><button id="hGlb" hidden><b>Nowy z modelu 3D</b><span>Wgraj gotowy plik GLB, a pokażę go na manekinie.</span></button><input type="file" id="glbFile" accept=".glb,model/gltf-binary" hidden></div>
   <section id="hOpenS"><h3>W toku</h3><div class="hgrid" id="hOpen"></div><div id="hEmpty" class="hnone" hidden><svg viewBox="0 0 120 80" aria-hidden="true"><path d="M22 14h30l6 10h40v42H22z" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="5 5" stroke-linejoin="round"/><path d="M48 44l8 14 8-12 8 12 8-14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><p>Tu pojawi się projekt, nad którym pracujesz.</p></div></section>
-  <section id="hDoneS"><h3>Z zapisanym PDF</h3><div class="hgrid" id="hDone"></div></section>
+  <section id="hDoneS"><h3>Ostatnie projekty z PDF</h3><div class="hgrid" id="hDone"></div></section>
   <div class="hcols" hidden><section><h3>Modelki</h3><div id="hMod"></div></section><section><h3>Ostatnie inspiracje</h3><div id="hIn"></div></section></div>
   <footer class="hfoot"><span id="hFoot"></span><button id="hBk">Wczytaj kopię zapasową</button><span id="hInstNote" hidden></span><button id="hInst" hidden>Zainstaluj jako aplikację</button></footer>
 </div></div>
@@ -509,7 +519,7 @@ p.anClash{margin:6px 0 8px 72px;max-width:560px}p.anClash[hidden]{display:none}
         <p class="note" id="pagesN"></p>
         <h3>Ile tkaniny</h3>
         <div class="f2"><span>Szerokość beli</span><div class="seg" id="fabW"><button data-fw="110">110</button><button data-fw="140">140</button><button data-fw="150">150</button></div></div>
-        <dl id="usage"></dl>
+        <dl id="usage"></dl><details id="cutMap"><summary>Rozłożenie części na beli</summary><div id="cutDrawing"></div></details>
         <p class="note" id="fabWarn" hidden></p>
         <h3>Pasmanteria</h3>
         <dl id="notions"></dl>
@@ -528,13 +538,14 @@ p.anClash{margin:6px 0 8px 72px;max-width:560px}p.anClash[hidden]{display:none}
         <div id="inMoreBox" hidden><input id="inMore" maxlength="300" placeholder="Co poprawić? Na przykład: dekolt jest głębszy" style="margin-top:12px"><div class="row"><button id="inMoreGo">Popraw propozycję</button></div></div>
       </div>
       <div data-sec="fason">
-        <div class="seg" id="fTab"><button data-t="gory">Góry</button><button data-t="doly">Doły</button><button data-t="suk">Sukienki</button></div>
+        <div class="seg" id="fTab"><button data-t="gory">Góry</button><button data-t="doly">Spódnice</button><button data-t="suk">Sukienki</button><button data-t="spodnie">Spodnie</button><button data-t="okrycia">Bluzy i żakiety</button><button data-t="gorsety">Gorsety</button></div>
         <div data-ft="gory"><div class="gal" id="galGo"></div></div>
         <div data-ft="doly"><div class="gal" id="galSk"></div></div>
         <div data-ft="suk"><div class="gal" id="galSu"></div></div>
+        <div data-ft="spodnie"><div class="gal" id="galSp"></div></div><div data-ft="okrycia"><div class="gal" id="galOk"></div></div><div data-ft="gorsety"><div class="gal" id="galCor"></div></div>
         </div>
       <div data-sec="wgrane" hidden>
-        <div id="impBox" hidden><h3 id="impTitle">Wykrój z pliku</h3><div class="f2" id="impSizeRow"><span>Rozmiar</span><select id="impSize" style="width:150px" aria-label="Rozmiar wykroju"></select></div><p class="note" id="impNote"></p><details id="impNotes" hidden><summary>Uwagi z analizy</summary><div id="impNotesB"></div></details></div>
+        <div id="impBox" hidden><h3 id="impTitle">Wykrój z pliku</h3><div class="f2" id="impSizeRow"><span>Rozmiar</span><select id="impSize" style="width:150px" aria-label="Rozmiar wykroju"></select></div><p class="note" id="impNote"></p><details id="strokeBox" hidden><summary>Rozmiary zapisane różnymi liniami</summary><p class="note">Przepisz rozmiar z legendy przy odpowiadającym mu kolorze, kreskowaniu i grubości. Puste pola to oznaczenia wspólne. Sprawdź obrysy po wyborze rozmiaru.</p><div id="strokeRows"></div><button id="strokeSave">Zastosuj przypisania</button></details><details id="gradeBox"><summary>Oryginał i dopasowanie części</summary><label class="f2"><span>Wersja konstrukcji</span><select id="gradeMode"><option value="auto">Automatyczne dopasowanie</option><option value="source">Oryginalne obrysy rozmiaru</option><option value="custom">Własne reguły dopasowania</option></select></label><div id="gradeFields" hidden><p class="note">Wskaż część i pomiar ciała. Różnicę względem tabeli marki podziel między części, np. 0,25 na ćwiartkę obwodu. Osobno dodaj odpowiadające odszycia i podszewkę. Oś odnosi się do ułożenia części na arkuszu.</p><label class="f2"><span>Część</span><select id="gradePart"></select></label><label class="f2"><span>Pomiar modelki</span><select id="gradeMeasure"><option value="og">Biust</option><option value="ot">Talia</option><option value="ob">Biodra</option><option value="Dps">Długość przodu do talii</option><option value="Dts">Długość tyłu do talii</option><option value="wb">Talia–biodra</option></select></label><label class="f2"><span>Pomiar źródłowy (cm)</span><input id="gradeBase" type="number" min="2" max="240" step=".1"></label><label class="f2"><span>Udział różnicy na tej części</span><input id="gradeShare" type="number" min=".01" max="1" step=".01" value=".25"></label><label class="f2"><span>Kierunek rozsunięcia</span><select id="gradeAxis"><option value="x">Poziomo w prawo</option><option value="y">Pionowo w dół</option></select></label><label class="f2"><span>Linia zmiany od lewej / od góry (%)</span><input id="gradeAt" type="number" min="5" max="95" value="50"></label><button id="gradeAdd">Dodaj regułę</button><div id="gradeRules"></div></div></details><details id="seamBox"><summary>Sprawdź i popraw szwy</summary><label class="f"><span>Krawędź A</span><select id="seamA"></select></label><div id="edgePictureA"></div><button id="seam-p">A to środek przodu</button> <button id="seam-t">A to środek tyłu</button><label class="f"><span>Krawędź B</span><select id="seamB"></select></label><div id="edgePictureB"></div><label><input type="checkbox" id="seamGather"> Szew marszczony</label> <button id="seamAdd">Połącz A i B</button><div id="seamList"></div></details><details id="impNotes" hidden><summary>Uwagi z analizy</summary><div id="impNotesB"></div></details></div>
         <div id="wzBox"><div class="gal" id="wzGal"></div><p class="note" id="wzNone">Nie masz jeszcze wgranych wykrojów. Dodaj pierwszy z pliku.</p><div id="wzJoinBox" hidden style="margin-top:14px"><h3>Zrób z tej góry sukienkę</h3><p class="note">Wybierz dół z Twojej bazy. Odetnę górę w talii i połączę ją z dołem.</p><div id="wzJoinL" style="display:flex;flex-direction:column;gap:8px"></div></div>
         <label class="up" style="margin-top:12px"><input id="wzFile" type="file" accept=".json,application/json,.pdf,application/pdf,image/jpeg,image/png" multiple hidden>Dodaj wykrój z pliku</label><p class="note" style="margin-top:8px">Plik wykroju z bazy dodam do Twoich wykrojów. Arkusz w PDF, JPG albo PNG otworzę w analizie wykroju.</p></div>
       </div>
@@ -548,7 +559,7 @@ p.anClash{margin:6px 0 8px 72px;max-width:560px}p.anClash[hidden]{display:none}
           </div>
           <p class="note" id="impLenN"></p>
         </div>
-        <div id="fOpts">
+        <div id="fOpts"><div id="studioOptions"></div>
         <div data-if="dress">
           <h3>Góra</h3>
           <div class="f2" style="margin-bottom:10px" hidden><span>Baza</span><div class="seg" id="baza"><button data-bz="wlasna">Wykrojnik</button><button data-bz="stark">Podręcznik</button></div></div>
@@ -654,7 +665,8 @@ p.anClash{margin:6px 0 8px 72px;max-width:560px}p.anClash[hidden]{display:none}
         <h3>Rodzaj</h3>
         <div class="chips" id="fabC"></div>
         <h3>Kolory</h3>
-        <div class="f2"><span>Tkanina</span><input id="colA" type="color"></div>
+        <details><summary>Kolor ze zdjęcia lub instrukcji PDF</summary><label class="f"><span>Zdjęcie lub instrukcja</span><input type="file" id="sampleFile" accept="image/*,application/pdf,.pdf"></label><label class="f" id="samplePageRow" hidden><span>Strona PDF</span><input id="samplePage" type="number" min="1" step="1" value="1"></label><p class="note">Kliknij materiał na zdjęciu albo wybierz próbkę z palety.</p><label class="f2" id="sampleTargetRow" hidden><span>Zastosuj próbkę do</span><select id="sampleTarget"><option value="main">Tkanina główna</option><option value="lower">Spódnica</option></select></label><canvas id="sampleCanvas" hidden></canvas><div id="sampleSwatches"></div><output id="sampleNote" aria-live="polite"></output></details>
+        <div id="separateSkirt" hidden><label class="chk"><input type="checkbox" id="ownSkirtLook">Osobna tkanina spódnicy</label><label class="f2"><span>Materiał spódnicy</span><select id="skirtFabric"></select></label><label class="f2"><span>Kolor spódnicy</span><input type="color" id="skirtTint"></label></div><div class="f2"><span>Tkanina główna</span><input id="colA" type="color"></div>
         <div class="f2" id="colBrow"><span>Wzór</span><input id="colB" type="color"></div>
         <h3>Wzór</h3>
         <div class="pr" id="prints"></div>
@@ -670,7 +682,7 @@ p.anClash{margin:6px 0 8px 72px;max-width:560px}p.anClash[hidden]{display:none}
     <div class="head"><h2>Kontrola</h2><button class="x" id="cardX" aria-label="Zwiń kontrolę wymiarów">✕</button></div>
     <div class="body">
       <p class="verdict" id="verdict"></p>
-      <div id="fitN" data-v="3d" hidden><p class="fitn" id="gap"></p><p class="fitn" id="hemGap"></p></div>
+      <div id="fitN" data-v="3d" hidden><p class="fitn" id="renderKind"></p><p class="fitn" id="gap"></p><p class="fitn" id="hemGap"></p></div>
       <dl id="info"></dl>
       <p class="warn" id="warn"></p>
       <div class="row" id="anCopyRow" hidden><button id="anCopy">Skopiuj dane analizy</button></div>
@@ -702,7 +714,7 @@ p.anClash{margin:6px 0 8px 72px;max-width:560px}p.anClash[hidden]{display:none}
 <script src="vendor/jspdf.js"></script>
 <script src="vendor/three.js"></script>
 <script src="font.js"></script>
-<script src="engine.js"></script>
+<script src="engine.js"></script><script src="catalog.js"></script><script src="cutting.js"></script><script src="tiles-import.js"></script>
 <script src="figure.js"></script>
 <script src="prints.js"></script>
 <script src="cloth.js"></script>

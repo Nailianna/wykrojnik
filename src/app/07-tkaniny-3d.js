@@ -95,6 +95,8 @@
     const rnd = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
     const weave = (cell) => (x, y) => { const i = Math.floor(x / cell), j = Math.floor(y / cell), fx = (x % cell) / cell - 0.5, fy = (y % cell) / cell - 0.5, over = (i + j) % 2; return 150 + (over ? 105 * (1 - 4 * fy * fy) : 70 * (1 - 4 * fx * fx)) + rnd(x, y) * 12; };
     const D = {
+      satyna:{tile:2.4,rough:.23,metal:0,bump:.035,map:weave(3)}, neopren:{tile:2,rough:.91,metal:0,bump:.04,map:(x,y)=>224+24*rnd(x,y)},
+      jedwab:{tile:1.75,rough:.34,metal:0,bump:.025,map:weave(3)}, krepa:{tile:2.8,rough:.87,metal:0,bump:.2,map:(x,y)=>180+68*rnd(x>>1,y>>1)},
       bawelna: { tile: 3.6, rough: 0.92, metal: 0, bump: 0.16, map: weave(8) },
       szyfon: { tile: 1.6, rough: 0.55, metal: 0, bump: 0.05, opacity: 0.78, map: weave(4) },
       wiskoza: { tile: 5, rough: 0.72, metal: 0, bump: 0.1, map: (x, y) => 175 + 80 * (0.5 * rnd(x >> 1, y >> 1) + 0.5 * rnd(x >> 2, (y >> 2) + 9)) },
