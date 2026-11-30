@@ -95,7 +95,10 @@
     // Tkanina: rodzaj, kolor i wzór z dotychczasowego panelu
     const tkSec = /** @type {HTMLElement} */ (document.querySelector('[data-sec=tkanina]')); while (tkSec.firstChild) tk.appendChild(tkSec.firstChild);
     const im = mkEl('img'); im.id = 'refImg'; im.alt = 'Ilustracja ubrania z instrukcji wykroju'; const rn = mkEl('p'); rn.className = 'note'; rn.id = 'refN'; ref.append(im, rn); ref.hidden = true;
-    cb.append(fit, fas, tk, ref, chk); hd.hidden = true; fitSec.remove();
+    // Krojenie: warstwy, zapasy, metraż z rozłożeniem na beli, pasmanteria i lista krojenia, a na końcu Druk (elementy i papier)
+    const kr = sec('rtKroj', 'Krojenie'), dr = /** @type {HTMLElement} */ (document.querySelector('[data-sec=druk]')), wd = /** @type {HTMLElement} */ (document.querySelector('[data-sec=wydruk]'));
+    while (dr.firstChild) kr.appendChild(dr.firstChild); { const h = mkEl('h2'); h.id = 'rtDruk'; h.textContent = 'Druk'; kr.append(h); } if (wd) while (wd.firstChild) kr.appendChild(wd.firstChild);
+    cb.append(fit, fas, tk, ref, chk, kr); hd.hidden = true; fitSec.remove();
     $('profD').addEventListener('change', () => { $('prof').value = $('profD').value; $('prof').dispatchEvent(new Event('change')); }); }
   function rtUi() { { let n = $('wzFitN'); const on = state.style === 'import' && !!state.imp && !!state.imp.wz; if (on && !n) { n = mkEl('p'); n.id = 'wzFitN'; n.className = 'note'; $('rtFit').prepend(n); $('rtFit').prepend($('rtFit').querySelector('h2')); } if (n) { n.hidden = !on; n.textContent = wzFit || 'Ten wykrój dobieram do wymiarów modelki. Zmień modelkę albo jej wymiary, a przeliczę elementy.'; } }
     { const s = $('prof'), d = $('profD'); if (d.innerHTML !== s.innerHTML) d.innerHTML = s.innerHTML; d.value = s.value; const m = cur(); $('profDN').textContent = 'Wzrost ' + f1(m.wzrost) + ' cm, biust ' + f1(m.og) + ', talia ' + f1(m.ot) + ', biodra ' + f1(m.ob) + ' cm. Wymiary zmienisz na stronie Modelki.'; } }
@@ -113,6 +116,8 @@
     document.querySelectorAll('nav [data-panel]').forEach((b) => (/** @type {HTMLElement} */ (b).hidden = refOff.includes(/** @type {HTMLElement} */ (b).dataset.panel)));
     $('panel').toggleAttribute('hidden', !state.panel); document.body.dataset.panel = state.panel || ''; // w Projektach widać samą listę, bez wykroju i podglądu
     if (state.panel === 'wymiary') state.panel = ''; if (state.panel && !PT[state.panel]) state.panel = 'druk'; // starsze zapisy: Warstwy i Zapasy na szwy są teraz w jednym panelu
+    if (state.panel && !PAGES.includes(state.panel)) { const at = { tkanina: 'prz', wymiary: 'prz', wgrane: 'prz', druk: 'kroj', wydruk: 'kroj' }[state.panel]; state.panel = ''; if (at && state.tab !== at) state.tab = at; } // dawne panele projektu są teraz zakładkami i sekcjami
+    $('panel').toggleAttribute('hidden', !state.panel); document.body.dataset.panel = state.panel || '';
     if (state.panel) { $('panelT').textContent = ({ fason: 'Katalog fasonów', modelka: 'Modelki', insp: 'Ze zdjęcia' })[state.panel] || PT[state.panel]; document.querySelectorAll('[data-sec]').forEach((el) => (el.hidden = el.dataset.sec !== state.panel)); }
     document.querySelectorAll('nav [data-panel]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.panel === state.panel));
     { const fl = FLOW.filter((x) => !refOff.includes(x)), k = fl.indexOf(state.panel), nx = state.panel === 'wgrane' ? 'tkanina' : k >= 0 && k < fl.length - 1 ? fl[k + 1] : null; $('panelF').hidden = !nx; $('next').textContent = nx ? 'Dalej: ' + PT[nx].toLowerCase() : ''; $('next').dataset.to = nx || ''; }
@@ -124,7 +129,7 @@
     appbarUi(); tabsUi();
   }
   // dawne panele projektu prowadzą teraz do zakładki i jej sekcji
-  const AT = { tkanina: ['prz', 'rtTk'], wymiary: ['prz', 'rtFit'], wgrane: ['prz', 'rtFas'], druk: ['kroj', ''], wydruk: ['kroj', ''] };
+  const AT = { tkanina: ['prz', 'rtTk'], wymiary: ['prz', 'rtFit'], wgrane: ['prz', 'rtFas'], druk: ['kroj', ''], wydruk: ['kroj', 'rtDruk'] };
   function goPanel(id) { if (id === 'proj') { homeShow(true); return; } if (id && !$('home').hidden) $('home').hidden = true;
     if (AT[id]) { state.panel = ''; setTab(AT[id][0]); const el = AT[id][1] && $(AT[id][1]); if (el) el.scrollIntoView({ block: 'start' }); return; } state.panel = id; if (id === 'tkanina' && state.view !== '3d') { layoutUi(); setView('3d'); return; } if (id === 'druk' && state.view !== '2d') { layoutUi(); setView('2d'); return; } layoutUi(); persist(true); draw(true); }
   document.querySelectorAll('#appbar [data-go]').forEach((b) => b.addEventListener('click', () => goPanel(b.dataset.go)));

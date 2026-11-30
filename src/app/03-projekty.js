@@ -138,7 +138,7 @@
     if (!TABS.includes(t)) t = 'prz';
     state.tab = t; document.body.dataset.tab = t;
     if (PAGES.includes(state.panel)) state.panel = '';
-    state.panel = t === 'kroj' ? 'druk' : state.panel === 'druk' || state.panel === 'wydruk' ? '' : state.panel;
+    if (state.panel === 'druk' || state.panel === 'wydruk') state.panel = ''; // Krojenie i Druk są w prawym panelu zakładki Krojenie
     setView(t === 'prz' ? '3d' : '2d'); // setView pilnuje zgodności zakładki z widokiem: wczytany wykrój bez bryły 3D zostaje na rysunku
   }
   function tabsUi() { const t = state.tab || 'prz'; document.body.dataset.tab = t; $('ptabs').querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t))); const pr = projCur(); $('crumbName').textContent = (pr && pr.name) || 'Bez nazwy'; saveStUi(); }
