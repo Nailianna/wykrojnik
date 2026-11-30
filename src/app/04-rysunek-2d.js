@@ -14,6 +14,7 @@
       if ((sw.err || (TEST && window['__forcePlan'])) && an && ((an.szwy && an.szwy.length) || (an.syl && an.syl.dol === 'kolo'))) { // kształt nie pasuje do znanych krojów: szyję według szwów wskazanych przez analizę
         let pl = impAdjC.r.circle; try { if (!pl) pl = impPlan(imp, m, impAdjC.r.fn, pcs); } catch (e) { pl = null; }
         if (pl && !pl.err && pl.dl > m.wzrost * 0.62 + 3) pl = { err: 'Zszycie według szwów z analizy dało ubranie dłuższe niż sylwetka (' + f1(pl.dl) + ' cm od talii), więc go nie pokazuję.' }; // bramka jakości: lepsza przybliżona bryła niż pognieciona tkanina na podłodze
+        if (pl && !pl.err && !pl.partial && an.syl && an.syl.dlugosc) { /* druga bramka: zszyte ubranie dużo krótsze niż na ilustracji znaczy, że dół się nie doszył albo całość się zmięła */ const aF = W.full(m), WF = m.wzrost - aF.Dts - 22, want = WF * ({ biodra: 0.19, mini: 0.4, kolano: 0.56, midi: 0.74, maxi: 0.92, ziemia: 1 })[an.syl.dlugosc]; if (want > 30 && pl.dl < 0.55 * want) pl = { err: 'Zszycie według szwów z analizy dało ubranie dużo krótsze niż na ilustracji (' + f1(pl.dl) + ' cm od talii zamiast około ' + f1(want) + ' cm), więc go nie pokazuję.' }; }
         if (pl && !pl.err) sw = { partial: pl.partial, plan: pl.plan, used: pl.used, pieces: [], dl: pl.dl, hemC: pl.hemC, sleeve: null, gather: null, skip: pl.skip, strap: pl.strap ? { F: true, B: true, yMax: pl.plan.yMax } : null, byPlan: true };
         else if (pl && pl.err) sw = { err: (sw.err === 'plan' ? '' : sw.err + ' ') + pl.err }; else if (sw.err === 'plan') sw = { err: 'Po tej zmianie nie umiem zszyć wykroju według szwów z analizy.' };
       } impSewC = { k: sk + (lr ? lr.key : ''), imp, sw }; }
@@ -40,7 +41,7 @@
       if (!window.PatImport) throw new Error('Nie udało się wczytać modułu importu.');
       const data = await window.PatImport.load(file), size = midSize(data.sizes), pieces = window.PatImport.pick(data, size);
       if (!pieces.length) throw new Error('Nie znalazłam w tym pliku elementów wykroju.');
-      const sn = freshLook(snap()); sn.style = 'import'; sn.imp = Object.assign({ name: data.name, sizes: data.sizes, size, pieces }, data.raster ? { raster: true } : {}); sn.sel = {}; sn.layers = [{ role: 'wierzch' }];
+      const sn = freshLook(snap(), { id: '', kolor: nameColor(data.name) || CALICO }); sn.style = 'import'; sn.imp = Object.assign({ name: data.name, sizes: data.sizes, size, pieces }, data.raster ? { raster: true } : {}); sn.sel = {}; sn.layers = [{ role: 'wierzch' }];
       addProj(data.name, sn); impCache[state.proj] = data; impFill(); if (state.view !== '2d') setView('2d'); goPanel('fason');
       say('Wczytałam ' + plN(pieces.length, 'element', 'elementy', 'elementów') + (data.sizes.length ? ' w rozmiarze ' + size + '. Rozmiar zmienisz w panelu Fason.' : '.'));
     } catch (e) { say(e && e.message ? e.message : 'Nie udało się wczytać tego pliku.', true); } finally { busyOff(bz); }

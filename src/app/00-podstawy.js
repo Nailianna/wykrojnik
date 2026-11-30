@@ -1,12 +1,16 @@
 /* Wykrojnik: interfejs */
 (function () {
   'use strict';
-  const BUILD = { v: '0.116.0', n: 146, date: '2026-11-30' };
+  const BUILD = { v: '0.117.0', n: 147, date: '2026-11-30' };
   const DIAG = { err: '', sim: 0 }; window.addEventListener('error', (e) => { DIAG.err = String((e && e.message) || e).slice(0, 200) + (e && e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno : ''); });
   /* warstwa samych opisów i oznaczeń bywa w pliku obok warstw rozmiarów: nie jest rozmiarem i nie można jej wybrać */
   const realSizes = (zs) => (zs || []).filter((z) => !/indicat|instruc|annot|notes?\b|guide|oznacz|wskaz/i.test(z));
   /* rozmiar wybierany na start: środkowy z listy, a gdy wypadnie na warstwę opisów, środkowy z prawdziwych rozmiarów */
   const midSize = (zs) => { const a = zs || [], s0 = a[Math.floor(a.length / 2)] || '', r = realSizes(a); return !s0 || realSizes([s0]).length ? s0 : r[Math.floor(r.length / 2)] || ''; };
+  /* kolor z nazwy wykroju albo pliku, gdy pliki nie mają kolorowej ilustracji: „ivory”, „black”, „granatowa” itd. */
+  const NAME_COL = [[/ivory|ecru|kremow|cream|off.?white|śmietank/i, '#efe9da'], [/white|bia[łl]/i, '#f4f2ec'], [/black|czarn/i, '#1f1f22'], [/navy|granat/i, '#1f2a44'], [/burgund|bordo|wine|maroon/i, '#6b1f2e'], [/red\b|czerwon|scarlet/i, '#b3262d'], [/blush|pudrow|powder/i, '#e3bdb8'], [/pink|r[oó][zż]ow|rose\b/i, '#d9779a'], [/emerald|szmaragd/i, '#1f6b52'], [/sage|sza[łl]wi/i, '#9aa88e'], [/olive|oliwk|khaki/i, '#6f6f3f'], [/mint|mi[eę]t/i, '#a9d6c2'], [/green|zielon/i, '#3f7a4f'], [/sky|b[łl][eę]kit/i, '#8fb8dc'], [/blue|niebiesk|cobalt|kobalt/i, '#2f5fa8'], [/lilac|lila\b|lavender|lawend/i, '#b9a4d6'], [/violet|purple|fiolet/i, '#6a3f8f'], [/mustard|musztard/i, '#c79a2b'], [/yellow|[zż][oó][łl]t/i, '#e6c94a'], [/orange|pomara[nń]cz/i, '#d9772b'], [/chocolate|czekolad|brown|br[aą]z/i, '#5b3a29'], [/camel|caramel|karmel|beige|be[zż]|sand|piask|nude/i, '#d2b48c'], [/grey|gray|szar|silver|srebr/i, '#8d9096'], [/gold|z[łl]ot/i, '#c9a24a']];
+  const nameColor = (t) => { for (const q of NAME_COL) if (/** @type {RegExp} */ (q[0]).test(String(t || ''))) return String(q[1]); return ''; };
+  const CALICO = '#e4dccb'; /* wykrój z pliku bez wskazanego koloru pokazuję w kolorze surówki, a nie w kolorze ostatniego projektu */
   let wzFit = ''; /* co dopasowałam w wykroju z bazy przy ostatnim przeliczeniu */ // wersja: główna.funkcje.poprawki; build rośnie przy każdej publikacji
   // katalog ograniczony do sprawdzonych fasonów podstawowych; kolejne wracają pojedynczo, po przejściu audytu
   const BASE = ['sk_prosta', 'sk_olowkowa', 'sk_kolo', 'to_ramiaczka', 'to_tshirt_k', 'to_tshirt'];
