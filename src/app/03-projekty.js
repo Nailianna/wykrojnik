@@ -152,7 +152,12 @@
   function fabricSrcUi() {
     let el = $('tkSrc'); if (!el) { el = mkEl('div'); el.id = 'tkSrc'; el.className = 'tksrc'; el.innerHTML = '<i aria-hidden="true"></i><span><b></b><small></small></span>'; $('rtTk').querySelector('h2').after(el); }
     const mat = state.style === 'import' && state.imp && state.imp.an && state.imp.an.mat;
-    el.hidden = !mat; if (!mat) return;
+    el.hidden = state.style === 'pusty'; if (el.hidden) return;
+    if (!mat) { // fason z katalogu albo wykrój bez analizy: próbka z nazwą i zdaniem, skąd jest kolor
+      /** @type {HTMLElement} */ (el.querySelector('i')).style.background = state.color;
+      el.querySelector('b').textContent = FAB[state.fabric] ? FAB[state.fabric].name : '';
+      el.querySelector('small').textContent = state.fabricSample && state.fabricSample.source ? (/^Kolor /.test(state.fabricSample.source) ? state.fabricSample.source : 'Kolor z próbki: ' + state.fabricSample.source) + '.' : String(state.color).toLowerCase() === LOOK0.color ? 'Kolor domyślny. Zmienisz go niżej.' : 'Kolor wybrałaś sama.';
+      return; }
     const okC = /^#[0-9a-f]{6}$/i.test(mat.kolor || ''), sameC = okC && String(state.color).toLowerCase() === String(mat.kolor).toLowerCase(), okF = !!FAB[mat.id] && state.fabric === mat.id;
     /** @type {HTMLElement} */ (el.querySelector('i')).style.background = state.color;
     el.querySelector('b').textContent = FAB[state.fabric] ? FAB[state.fabric].name : '';

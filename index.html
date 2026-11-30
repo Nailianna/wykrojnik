@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wykrojnik</title>
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,650;12..96,750&family=Instrument+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 :root{--bg:#f3f2ef;--grid:#e7e5df;--surface:#fff;--field:#f0efec;--ink:#16161a;--mute:#70707c;--line:#e6e4de;--accent:#6c3df4;--accent-h:#5a2ee0;--accent-ink:#fff;--hot:#e2357a;--sheet:#fff;--sheet-line:#d6d3ca;--tile:#a97f00;--sew:#4b5278;--shadow:0 10px 34px rgba(24,22,40,.13);--tintmix:100%;color-scheme:light}
 [data-theme="dark"]{--bg:#0d0f14;--grid:#171a23;--surface:#171a22;--field:#222632;--ink:#ecebe6;--mute:#9095a6;--line:#2a2f3c;--accent:#a182ff;--accent-h:#b59bff;--accent-ink:#140d2b;--hot:#ff6f9f;--sheet:#12151d;--sheet-line:#2a3040;--tile:#e6b450;--sew:#9aa6c8;--shadow:0 10px 34px rgba(0,0,0,.5);--tintmix:16%;color-scheme:dark}
@@ -396,15 +395,7 @@ p.anClash{margin:6px 0 8px 72px;max-width:560px}p.anClash[hidden]{display:none}
 .ly .lnk{background:transparent;padding:0;font-size:13.5px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--mute)}
 #mini{padding-bottom:10px}
 
-/* szkło: panele przepuszczają siatkę i wykrój, górna krawędź łapie światło */
-:root{--glass:rgba(251,252,247,.62);--chrome:rgba(244,247,240,.72);--sheen:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 38%);--rim:inset 0 1px 0 rgba(255,255,255,.7),inset 0 0 0 1px rgba(255,255,255,.18)}
-[data-theme="dark"]{--glass:rgba(20,48,41,.56);--chrome:rgba(10,29,25,.66);--sheen:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,0) 34%);--rim:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(255,255,255,.04)}
-.float,.hcard,#cardBtn{background:var(--sheen),var(--glass);backdrop-filter:blur(30px) saturate(1.8);-webkit-backdrop-filter:blur(30px) saturate(1.8);box-shadow:var(--rim),var(--shadow);border-radius:22px}
-#mini{background:var(--sheen),var(--glass);border-radius:18px}
-nav,header,footer{backdrop-filter:blur(28px) saturate(1.7);-webkit-backdrop-filter:blur(28px) saturate(1.7)}
-.seg{box-shadow:inset 0 1px 2px rgba(0,0,0,.18)}.seg button[aria-pressed="true"]{box-shadow:var(--rim),0 2px 8px rgba(0,0,0,.18)}
-.gal button .th{box-shadow:var(--rim)}
-@media (prefers-reduced-transparency:reduce){.float,.hcard,#cardBtn,#mini{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}}
+
 </style>
 <style id="uklad">
 /* układ z górnym paskiem: Projekty, Katalog fasonów, Modelki; boczny pasek nie istnieje */
@@ -475,10 +466,92 @@ body[data-tab=prz] #chips{left:calc(34% + (66% - 372px) / 2)}
 #hMore #prList,#hMore #prNone,#hMore #prHome{display:none}
 #hWzS .gal{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
 </style>
+<style id="wyglad">
+/* wygląd z paczki drugiej: ciepła czerń, cienkie linie, bordo dla głównej akcji, jasny róż dla aktywnej zakładki */
+[data-theme="dark"]{--bg:#141110;--grid:#221d1b;--surface:#1c1817;--field:#262120;--glass:#1c1817;--chrome:#141110;--line:rgba(242,232,222,.11);--ink:#f1e9e1;--mute:#a59a93;
+  --accent:#f2adc0;--accent-h:#f7c3d1;--accent-ink:#2b1119;--onacc:#2b1119;--bordo:#7e1f37;--bordo-h:#962a45;--onbordo:#fbeef1;
+  --hot:#e8707f;--sheet:#181413;--sheet-line:#3a3230;--tile:#c9a27a;--sew:#bcaea6;--piece:#2a2423;--piece-ink:#e9dfd6;
+  --bordo-edge:#b5506a;--shadow:none;--grad:linear-gradient(#f2adc0,#f2adc0);--glow:transparent;--sheen:none;--rim:none;color-scheme:dark}
+/* motyw jasny: ciepła biel, te same akcenty; róż w ciemniejszym odcieniu, bo jasny róż ginie na białym */
+[data-theme="light"]{--bg:#f6f1ea;--grid:#e9e1d6;--surface:#fdfaf6;--field:#efe8df;--glass:#fdfaf6;--chrome:#f6f1ea;--line:rgba(60,40,30,.14);--ink:#221a17;--mute:#74675f;
+  --accent:#a8385d;--accent-h:#922d4f;--accent-ink:#fff;--onacc:#fff;--bordo:#7e1f37;--bordo-h:#962a45;--onbordo:#fbeef1;--bordo-edge:#7e1f37;
+  --hot:#b8323f;--sheet:#fffdfa;--sheet-line:#d9cfc3;--tile:#a07a52;--sew:#6e5f57;--piece:#efe6dc;--piece-ink:#2a201c;
+  --shadow:none;--grad:linear-gradient(#a8385d,#a8385d);--glow:transparent;--sheen:none;--rim:none;color-scheme:light}
+button.primary,#pdf,.hlast .hb button,#hPdf{background:var(--bordo);color:var(--onbordo);border:1px solid var(--bordo-edge)}
+button.primary:hover,#pdf:hover,.hlast .hb button:hover,#hPdf:hover{background:var(--bordo-h)}
+.hact button:first-child{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.hact button#hPdf b,.hact button#hPdf span{color:var(--onbordo)}
+.hact button:first-child b{color:var(--ink)}.hact button:first-child span{color:var(--mute)}
+#ptabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+#appbar button[aria-pressed="true"]{background:transparent;color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent);border-radius:0}
+.spLogo{filter:none}
+/* bez szkła: panele płaskie, w kolorze powierzchni, z cienką ramką; bez przezroczystości, rozmycia i połysku */
+.float,.hcard,#cardBtn,#mini,.hlast,.hact button,.gal button .th{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;border:1px solid var(--line)}
+.float{border-radius:14px}.hcard,.hlast,.hact button{border-radius:12px}
+nav,header,footer,#appbar{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bg)}
+.seg,.seg button[aria-pressed="true"]{box-shadow:none}
+#cmd{backdrop-filter:none;-webkit-backdrop-filter:none}
+.stage,#home,body[data-page] #panel{background:var(--bg)}
+.hact button:hover,.hcard:hover{transform:none}
+/* rysunek 2D: elementy wypełnione, nazwa i nitka prosta w środku, linia szycia przerywana; PDF bez zmian */
+#cv path.cut{stroke:var(--ink)}
+#cv path.cut.zam{fill:var(--piece)}
+#cv path.sew{stroke-dasharray:5 4}
+#cv text[font-size="1.5"]{fill:var(--piece-ink);font-weight:700}
+#cv path.grain{stroke:var(--piece-ink)}
+/* Projekty: tytuł sekcji z cienką linią, karty W toku jako poziome wiersze, Po eksporcie PDF z obramowanym przyciskiem */
+#home section>h3{display:flex;align-items:center;gap:18px;font-size:24px;margin:0 0 14px}
+#home section>h3::after{content:"";flex:1;border-top:1px solid var(--line)}
+#hOpen{grid-template-columns:repeat(auto-fill,minmax(440px,1fr))}
+#hDone{grid-template-columns:1fr}
+#hOpen .hcard .hgo,#hDone .hcard .hgo{flex-direction:row;align-items:stretch}
+#hOpen .hcard .hth,#hDone .hcard .hth{width:230px;flex:none;height:auto;min-height:150px;border-right:1px solid var(--line)}
+#hDone .hcard .hth{min-height:0}
+#hOpen .hcard .hth img,#hDone .hcard .hth img{height:120px;width:auto}
+#hOpen .hcard .hth img+svg,#hDone .hcard .hth img+svg{display:none}
+#hOpen .hcard .hth svg,#hDone .hcard .hth svg{height:110px;width:auto;max-width:90%}
+#hOpen .hcard .hth,#hDone .hcard .hth{padding:14px;min-height:0;max-height:150px}
+#hOpen .hcard .hb,#hDone .hcard .hb{justify-content:center;padding:16px 22px}
+#hDone .hcard{display:flex;align-items:center}
+#hDone .hcard .hgo{flex:1}
+#hDone .hcard>button:not(.hgo):not(.hdel){margin-right:18px;background:transparent;border:1px solid var(--accent);color:var(--accent);border-radius:10px;padding:8px 16px;font-weight:600}
+#hDone .hcard>button:not(.hgo):not(.hdel):hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.hchip.ok{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.hcard .hth{background:var(--field)}
+.hlast{grid-template-columns:1.3fr 1fr}
+.hlast .hth{border-right:1px solid var(--line)}
+/* Przymiarka: tytuły kolumn, sekcje panelu oddzielone linią, próbka tkaniny z nazwą i źródłem koloru, referencja w ramce */
+.coltitle{display:none;position:absolute;top:14px;z-index:2;font:600 22px/1 var(--serif);color:var(--ink);pointer-events:none}
+body[data-tab=prz] .coltitle{display:block}
+#colT2d{left:20px}#colT3d{left:calc(34% + 20px)}
+body[data-tab=prz] #cv{top:50px;height:calc(100% - 50px)}
+body[data-tab=prz] #gl{top:50px;height:calc(100% - 50px)}
+body[data-tab=prz] #stage::after{content:"";position:absolute;left:34%;top:0;bottom:0;border-left:1px solid var(--line);pointer-events:none}
+#card .rsec{padding:18px 0 20px}
+#card .rsec+.rsec{border-top:1px solid var(--line)}
+#rtFit,#rtChk,#rtKroj{border-top:0!important}
+#card .rsec>h2{font-size:24px;margin:0 0 12px}
+.tksrc{gap:16px;margin:0 0 16px}
+.tksrc i{width:84px;height:84px;border-radius:6px}
+.tksrc b{font:600 20px/1.2 var(--serif)}
+.tksrc small{font-size:13px}
+#refImg{padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:4px;max-height:460px;box-sizing:border-box}
+/* typografia: szeryf w logotypie, nagłówkach stron, nazwach projektów i tytułach sekcji; bezszeryfowy krój w kontrolkach, liczbach i podpisach */
+:root{--serif:"Cormorant Garamond",Georgia,"Times New Roman",serif;--sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+body,#cv text{font-family:var(--sans)}
+input,select,textarea,button,dd,dt,kbd,code,small,#zoomV,#hFoot,.num,.num input{font-family:var(--sans)!important;font-variant-numeric:tabular-nums}
+#appbar .brand,.spName,h1,h2,h3,.hwrap h1,#panel .head h2,#card .rsec>h2,#crumbName,.hcard .hb b,.hlast .hb b,#anBox .anBar b{font-family:var(--serif)!important;letter-spacing:0}
+#appbar .brand{font-size:24px;font-weight:600;font-style:normal}
+.hwrap h1,body[data-page] #panel .head h2{font-size:44px;font-weight:600;line-height:1.05}
+h3,#card .rsec>h2{font-size:19px;font-weight:600;line-height:1.2}
+#crumbName{font-size:19px;font-weight:600}
+.hcard .hb b{font-size:20px;font-weight:600}
+.hlast .hb b{font-size:40px;font-weight:600}
+</style>
 </head>
 <body>
 <div id="splash" aria-hidden="true"><video id="spV" muted playsinline autoplay preload="auto" poster="splash.jpg" src="splash.mp4"></video><div class="spShade"></div>
-  <div class="spC"><svg class="spLogo" viewBox="0 0 64 64"><defs><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffa48c"/><stop offset="1" stop-color="#ffa48c"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#lg2)"/><path class="w" d="M14 22l8.500 22L32 26l9.500 18L50 22" fill="none" stroke="#12302a" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round"/><path class="st" d="M14 52h36" stroke="#12302a" stroke-width="2.600" stroke-linecap="round" stroke-dasharray="4.500 5"/><circle class="dot" cx="50" cy="14" r="3.200" fill="#fff"/></svg>
+  <div class="spC"><svg class="spLogo" viewBox="0 0 64 64"><defs><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7e1f37"/><stop offset="1" stop-color="#7e1f37"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#lg2)"/><path class="w" d="M14 22l8.500 22L32 26l9.500 18L50 22" fill="none" stroke="#fbeef1" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round"/><path class="st" d="M14 52h36" stroke="#fbeef1" stroke-width="2.600" stroke-linecap="round" stroke-dasharray="4.500 5"/><circle class="dot" cx="50" cy="14" r="3.200" fill="#fff"/></svg>
   <div class="spName">Wykrojnik</div><div class="spTag">Wykroje szyte na miarę</div><div class="spBar"><i></i></div></div></div>
 <div id="przBox" hidden style="position:fixed;left:68px;top:0;right:0;bottom:0;z-index:8;display:flex;flex-direction:column;background:var(--bg)"><div style="display:flex;align-items:center;gap:14px;padding:9px 16px;border-bottom:1px solid var(--line)"><b style="font:650 15px 'Bricolage Grotesque',sans-serif">Import wykroju z PDF</b><span style="color:var(--mute);font-size:13px">Wymiary modelki są już wpisane w tabeli dopasowania.</span><span style="flex:1"></span><button id="przX">Wróć do Wykrojnika</button></div><iframe id="przF" title="Przymiarka: import wykroju" style="flex:1;border:0;width:100%;background:#f7f5f0"></iframe></div>
 <div id="anBox" hidden><div class="anBar"><b>Wykrój z pliku</b><span style="flex:1"></span><button id="anX">Wróć do Wykrojnika</button></div><div class="anBody"><div class="anCol">
@@ -553,6 +626,7 @@ body[data-tab=prz] #chips{left:calc(34% + (66% - 372px) / 2)}
 <section class="stage" id="stage">
   <svg id="cv" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Podgląd wykroju"></svg>
   <canvas id="gl" hidden aria-label="Podgląd 3D na manekinie"></canvas>
+  <div class="coltitle" id="colT2d" aria-hidden="true">Wykrój 2D</div><div class="coltitle" id="colT3d" aria-hidden="true">Przymiarka 3D</div>
   <p id="glNote" class="note" hidden>Tego wykroju nie umiem jeszcze pokazać w 3D. Rysunek i ustawienia działają bez podglądu.</p>
   <div class="float" id="panel">
     <div class="head"><h2 id="panelT"></h2><button class="x" id="panelX" aria-label="Zamknij panel">✕</button></div>

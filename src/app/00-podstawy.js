@@ -1,7 +1,7 @@
 /* Wykrojnik: interfejs */
 (function () {
   'use strict';
-  const BUILD = { v: '0.122.1', n: 153, date: '2026-11-30' };
+  const BUILD = { v: '0.123.0', n: 154, date: '2026-11-30' };
   const DIAG = { err: '', sim: 0 }; window.addEventListener('error', (e) => { DIAG.err = String((e && e.message) || e).slice(0, 200) + (e && e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno : ''); });
   /* warstwa samych opisów i oznaczeń bywa w pliku obok warstw rozmiarów: nie jest rozmiarem i nie można jej wybrać */
   const realSizes = (zs) => (zs || []).filter((z) => !/indicat|instruc|annot|notes?\b|guide|oznacz|wskaz/i.test(z));
@@ -45,7 +45,7 @@
   const PK = ['fabricSample','ref', 'imp', 'style', 'p', 'active', 'fabric', 'color', 'color2', 'print', 'pscale', 'layers', 'printImg', 'sel', 'paper', 'pack', 'fabW'];
   // nowy projekt nie dziedziczy tkaniny, koloru ani wzoru po poprzednim; look: materiał i kolor odczytane z plików wykroju
   const LOOK0 = { fabricSample:null, fabric: 'bawelna', color: '#d9447d', color2: '#fff4e2', print: 'gladka', pscale: 100 };
-  const freshLook = (sn, look) => { Object.assign(sn, LOOK0); sn.p={...sn.p,seamEdits:{}}; sn.printImg = null; if (look && look.id && FAB[look.id]) sn.fabric = look.id; if (look && typeof look.kolor === 'string' && /^#[0-9a-f]{6}$/i.test(look.kolor)) {sn.color = look.kolor.toLowerCase();sn.fabricSample={color:sn.color,source:look.zrodlo?'Analiza · '+look.zrodlo+(look.obszar?' · '+look.obszar:''):'Kolor z analizy plików'};} return sn; };
+  const freshLook = (sn, look) => { Object.assign(sn, LOOK0); sn.p={...sn.p,seamEdits:{}}; sn.printImg = null; if (look && look.id && FAB[look.id]) sn.fabric = look.id; if (look && typeof look.kolor === 'string' && /^#[0-9a-f]{6}$/i.test(look.kolor)) {sn.color = look.kolor.toLowerCase();sn.fabricSample={color:sn.color,source:look.zrodlo?'Analiza · '+look.zrodlo+(look.obszar?' · '+look.obszar:''):'Kolor z plików wykroju'};} return sn; };
   const snap = () => { const o = {}; for (const k of PK) o[k] = state[k]; return JSON.parse(JSON.stringify(o)); };
   const projCur = () => state.projects.find((x) => x.id === state.proj);
   // rozmiary standardowe są wbudowane i stałe: biust, talia i biodra rosną co 4 cm, wzrost 168

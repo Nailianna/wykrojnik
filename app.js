@@ -1,7 +1,7 @@
 /* Wykrojnik: interfejs */
 (function () {
   'use strict';
-  const BUILD = { v: '0.122.1', n: 153, date: '2026-11-30' };
+  const BUILD = { v: '0.123.0', n: 154, date: '2026-11-30' };
   const DIAG = { err: '', sim: 0 }; window.addEventListener('error', (e) => { DIAG.err = String((e && e.message) || e).slice(0, 200) + (e && e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno : ''); });
   /* warstwa samych opisów i oznaczeń bywa w pliku obok warstw rozmiarów: nie jest rozmiarem i nie można jej wybrać */
   const realSizes = (zs) => (zs || []).filter((z) => !/indicat|instruc|annot|notes?\b|guide|oznacz|wskaz/i.test(z));
@@ -45,7 +45,7 @@
   const PK = ['fabricSample','ref', 'imp', 'style', 'p', 'active', 'fabric', 'color', 'color2', 'print', 'pscale', 'layers', 'printImg', 'sel', 'paper', 'pack', 'fabW'];
   // nowy projekt nie dziedziczy tkaniny, koloru ani wzoru po poprzednim; look: materiał i kolor odczytane z plików wykroju
   const LOOK0 = { fabricSample:null, fabric: 'bawelna', color: '#d9447d', color2: '#fff4e2', print: 'gladka', pscale: 100 };
-  const freshLook = (sn, look) => { Object.assign(sn, LOOK0); sn.p={...sn.p,seamEdits:{}}; sn.printImg = null; if (look && look.id && FAB[look.id]) sn.fabric = look.id; if (look && typeof look.kolor === 'string' && /^#[0-9a-f]{6}$/i.test(look.kolor)) {sn.color = look.kolor.toLowerCase();sn.fabricSample={color:sn.color,source:look.zrodlo?'Analiza · '+look.zrodlo+(look.obszar?' · '+look.obszar:''):'Kolor z analizy plików'};} return sn; };
+  const freshLook = (sn, look) => { Object.assign(sn, LOOK0); sn.p={...sn.p,seamEdits:{}}; sn.printImg = null; if (look && look.id && FAB[look.id]) sn.fabric = look.id; if (look && typeof look.kolor === 'string' && /^#[0-9a-f]{6}$/i.test(look.kolor)) {sn.color = look.kolor.toLowerCase();sn.fabricSample={color:sn.color,source:look.zrodlo?'Analiza · '+look.zrodlo+(look.obszar?' · '+look.obszar:''):'Kolor z plików wykroju'};} return sn; };
   const snap = () => { const o = {}; for (const k of PK) o[k] = state[k]; return JSON.parse(JSON.stringify(o)); };
   const projCur = () => state.projects.find((x) => x.id === state.proj);
   // rozmiary standardowe są wbudowane i stałe: biust, talia i biodra rosną co 4 cm, wzrost 168
@@ -458,7 +458,12 @@
   function fabricSrcUi() {
     let el = $('tkSrc'); if (!el) { el = mkEl('div'); el.id = 'tkSrc'; el.className = 'tksrc'; el.innerHTML = '<i aria-hidden="true"></i><span><b></b><small></small></span>'; $('rtTk').querySelector('h2').after(el); }
     const mat = state.style === 'import' && state.imp && state.imp.an && state.imp.an.mat;
-    el.hidden = !mat; if (!mat) return;
+    el.hidden = state.style === 'pusty'; if (el.hidden) return;
+    if (!mat) { // fason z katalogu albo wykrój bez analizy: próbka z nazwą i zdaniem, skąd jest kolor
+      /** @type {HTMLElement} */ (el.querySelector('i')).style.background = state.color;
+      el.querySelector('b').textContent = FAB[state.fabric] ? FAB[state.fabric].name : '';
+      el.querySelector('small').textContent = state.fabricSample && state.fabricSample.source ? (/^Kolor /.test(state.fabricSample.source) ? state.fabricSample.source : 'Kolor z próbki: ' + state.fabricSample.source) + '.' : String(state.color).toLowerCase() === LOOK0.color ? 'Kolor domyślny. Zmienisz go niżej.' : 'Kolor wybrałaś sama.';
+      return; }
     const okC = /^#[0-9a-f]{6}$/i.test(mat.kolor || ''), sameC = okC && String(state.color).toLowerCase() === String(mat.kolor).toLowerCase(), okF = !!FAB[mat.id] && state.fabric === mat.id;
     /** @type {HTMLElement} */ (el.querySelector('i')).style.background = state.color;
     el.querySelector('b').textContent = FAB[state.fabric] ? FAB[state.fabric].name : '';
@@ -749,14 +754,30 @@
       if (!vb || refit) fitView();
       let s = '';
       if (state.tiles) for (const t of tl.pages) s += `<rect class="sheet" x="${t.x}" y="${t.y}" width="${tl.tw}" height="${tl.th}"/>`;
+      // na ekranie strzałka nitki prostej stoi tuż przy nazwie, w środku elementu; PDF rysuje ją po staremu
+      const hideG = new Set(), arrows = [], pk = (q) => q.t === 'poly' ? q.pts.map((a) => a[0].toFixed(2) + ',' + a[1].toFixed(2)).join(' ') : q.x.toFixed(2) + ',' + q.y.toFixed(2) + q.text;
+      { const used = new Set();
+        for (const bx of lay.boxes || []) {
+          const i = d.pieces.findIndex((p, k) => p.id === bx.id && !used.has(k)); if (i < 0) continue; used.add(i);
+          const pc = d.pieces[i], dx = bx.x0 - pc.box.x0, dy = bx.y0 - pc.box.y0, nm = (pc.prims || []).find((q) => q.t === 'text' && q.size === 'L'), g = (pc.prims || []).find((q) => q.t === 'poly' && q.s === 'grain' && q.pts.length === 2);
+          if (!nm || nm.rot || !g) continue;
+          const [a, b] = g.pts, len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (len < 4) continue;
+          const ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len, L = Math.min(len, 16, Math.max(6, (bx.y1 - bx.y0) * 0.35)), half = String(nm.text).length * 0.48;
+          const cx = nm.x + dx + (nm.anchor === 'middle' ? half : nm.anchor === 'end' ? 0 : 2 * half) + 1.8, cy = nm.y + dy + 0.6, A = [cx - ux * L / 2, cy - uy * L / 2], B = [cx + ux * L / 2, cy + uy * L / 2];
+          const head = (P, s) => [[P[0] - s * ux * 1 + uy * 0.5, P[1] - s * uy * 1 - ux * 0.5], P, [P[0] - s * ux * 1 - uy * 0.5, P[1] - s * uy * 1 + ux * 0.5]];
+          arrows.push([A, B], head(B, 1), head(A, -1));
+          for (const q of pc.prims) if ((q.t === 'poly' && q.s === 'grain') || (q.t === 'text' && q.text === 'nitka prosta')) hideG.add(pk(q.t === 'poly' ? { t: 'poly', pts: q.pts.map((a) => [a[0] + dx, a[1] + dy]) } : { t: 'text', x: q.x + dx, y: q.y + dy, text: q.text }));
+        } }
       for (const q of lay.prims) {
+        if (hideG.size && (q.s === 'grain' || q.text === 'nitka prosta') && hideG.has(pk(q))) continue;
         if (q.t === 'poly') {
           if (q.s === 'grid' && !state.grid) continue;
-          s += `<path class="${q.s}" d="M${q.pts.map((a) => a[0].toFixed(3) + ' ' + a[1].toFixed(3)).join('L')}${q.closed ? 'Z' : ''}"/>`;
+          s += `<path class="${q.s}${q.closed ? ' zam' : ''}" d="M${q.pts.map((a) => a[0].toFixed(3) + ' ' + a[1].toFixed(3)).join('L')}${q.closed ? 'Z' : ''}"/>`; // wypełniam tylko zamknięty obrys elementu
         } else if (!q.lab || state.labels) {
           s += `<text ${q.lab ? 'class="lb" ' : ''}x="${q.x}" y="${q.y}" font-size="${q.size === 'L' ? 1.5 : 0.75}" ${q.size === 'L' ? 'font-weight="600"' : ''} text-anchor="${q.anchor || 'start'}"${q.rot ? ` transform="rotate(${q.rot} ${q.x} ${q.y})"` : ''}>${esc(q.text)}</text>`;
         }
       }
+      for (const ar of arrows) s += `<path class="grain" d="M${ar.map((a) => a[0].toFixed(3) + ' ' + a[1].toFixed(3)).join('L')}"/>`;
       if (state.tiles) for (const t of tl.pages) s += `<path class="tile" d="M${t.x} ${t.y}h${tl.tw}v${tl.th}h${-tl.tw}Z"/><text class="tl" x="${t.x + 0.6}" y="${t.y + 1.7}" font-size="1.2">${t.label}</text>`;
       $('cv').innerHTML = s; applyVb();
     }
@@ -883,7 +904,7 @@
     while (dr.firstChild) kr.appendChild(dr.firstChild); { const h = mkEl('h2'); h.id = 'rtDruk'; h.textContent = 'Druk'; kr.append(h); } if (wd) while (wd.firstChild) kr.appendChild(wd.firstChild);
     cb.append(fit, fas, tk, ref, chk, kr); hd.hidden = true; fitSec.remove();
     $('profD').addEventListener('change', () => { $('prof').value = $('profD').value; $('prof').dispatchEvent(new Event('change')); }); }
-  function rtUi() { { let n = $('wzFitN'); const on = state.style === 'import' && !!state.imp && !!state.imp.wz; if (on && !n) { n = mkEl('p'); n.id = 'wzFitN'; n.className = 'note'; $('rtFit').prepend(n); $('rtFit').prepend($('rtFit').querySelector('h2')); } if (n) { n.hidden = !on; n.textContent = wzFit || 'Ten wykrój dobieram do wymiarów modelki. Zmień modelkę albo jej wymiary, a przeliczę elementy.'; } }
+  function rtUi() { { const f = $('rtFas'); if (f) f.hidden = ![...f.children].some((c) => c.tagName !== 'H2' && !(/** @type {HTMLElement} */ (c)).hidden); } { let n = $('wzFitN'); const on = state.style === 'import' && !!state.imp && !!state.imp.wz; if (on && !n) { n = mkEl('p'); n.id = 'wzFitN'; n.className = 'note'; $('rtFit').prepend(n); $('rtFit').prepend($('rtFit').querySelector('h2')); } if (n) { n.hidden = !on; n.textContent = wzFit || 'Ten wykrój dobieram do wymiarów modelki. Zmień modelkę albo jej wymiary, a przeliczę elementy.'; } }
     { const s = $('prof'), d = $('profD'); if (d.innerHTML !== s.innerHTML) d.innerHTML = s.innerHTML; d.value = s.value; const m = cur(); $('profDN').textContent = 'Wzrost ' + f1(m.wzrost) + ' cm, biust ' + f1(m.og) + ', talia ' + f1(m.ot) + ', biodra ' + f1(m.ob) + ' cm. Wymiary zmienisz na stronie Modelki.'; } }
   const PT = { proj: 'Projekty', wydruk: 'Druk', druk: 'Krojenie', insp: 'Inspiracja', tkanina: 'Tkanina', fason: 'Fason', wgrane: 'Wgrane wykroje', wymiary: 'Dopasowanie', modelka: 'Modelka' };
   function cardUi() { const none = state.style === 'pusty' || state.panel === 'proj'; state.card = true; $('card').toggleAttribute('hidden', none); $('cardBtn').hidden = true; rtUi(); refUi(); fabricSrcUi(); }
@@ -4503,9 +4524,9 @@
   // ---------- aplikacja desktopowa ----------
   function drawIcon() {
     const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.scale(8, 8);
-    const gr = g.createLinearGradient(0, 0, 64, 64); gr.addColorStop(0, '#ffa48c'); gr.addColorStop(0.55, '#ffa48c'); gr.addColorStop(1, '#ffa48c');
+    const gr = g.createLinearGradient(0, 0, 64, 64); gr.addColorStop(0, '#7e1f37'); gr.addColorStop(0.55, '#7e1f37'); gr.addColorStop(1, '#7e1f37');
     g.fillStyle = gr; g.beginPath(); g.roundRect(0, 0, 64, 64, 15); g.fill();
-    g.strokeStyle = '#12302a'; g.lineCap = g.lineJoin = 'round'; g.lineWidth = 5.5; g.beginPath(); g.moveTo(14, 22); g.lineTo(22.5, 44); g.lineTo(32, 26); g.lineTo(41.5, 44); g.lineTo(50, 22); g.stroke();
+    g.strokeStyle = '#fbeef1'; g.lineCap = g.lineJoin = 'round'; g.lineWidth = 5.5; g.beginPath(); g.moveTo(14, 22); g.lineTo(22.5, 44); g.lineTo(32, 26); g.lineTo(41.5, 44); g.lineTo(50, 22); g.stroke();
     g.globalAlpha = 0.85; g.lineWidth = 2.6; g.setLineDash([4.5, 5]); g.beginPath(); g.moveTo(14, 52); g.lineTo(50, 52); g.stroke();
     g.globalAlpha = 1; g.fillStyle = '#fff'; g.beginPath(); g.arc(50, 14, 3.2, 0, 7); g.fill();
     return c.toDataURL('image/png');
