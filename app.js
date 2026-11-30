@@ -1,7 +1,7 @@
 /* Wykrojnik: interfejs */
 (function () {
   'use strict';
-  const BUILD = { v: '0.115.0', n: 145, date: '2026-11-30' };
+  const BUILD = { v: '0.116.0', n: 146, date: '2026-11-30' };
   const DIAG = { err: '', sim: 0 }; window.addEventListener('error', (e) => { DIAG.err = String((e && e.message) || e).slice(0, 200) + (e && e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno : ''); });
   /* warstwa samych opisów i oznaczeń bywa w pliku obok warstw rozmiarów: nie jest rozmiarem i nie można jej wybrać */
   const realSizes = (zs) => (zs || []).filter((z) => !/indicat|instruc|annot|notes?\b|guide|oznacz|wskaz/i.test(z));
@@ -519,7 +519,7 @@
       const r = impAdj(state.imp, impAxes(state.imp, cur()), cur()), adj = state.imp.adj || {}, set = (id, o, v) => { for (const e of [$('i_' + id), $('is_' + id)]) { e.min = o ? o.min : 0; if (document.activeElement !== e) e.value = o ? o.d : 0; } };
       $('dopImp').hidden = false; $('impLbT').textContent = r.body && r.body.plan ? 'Dół dłuższy o' : 'Przód i tył dłuższe o'; $('impLenBox').hidden = !r.body && !r.sleeve; $('i_lb').closest('label').hidden = !r.body; $('impLsRow').hidden = !r.sleeve; set('lb', r.body, adj.b); set('ls', r.sleeve, adj.s);
       $('impLenN').textContent = (r.body && r.body.auto ? (r.body.auto < 0 ? 'Skróciłam' : 'Wydłużyłam') + ' przód i tył o ' + f1(Math.abs(r.body.auto)) + ' cm, bo modelka ma ' + f1(cur().wzrost) + ' cm wzrostu, a wykrój jest liczony na ' + f1(r.body.H0) + ' cm. Suwakiem dodasz do tego własną poprawkę. ' : '') + (!r.body && !r.sleeve ? (state.imp.an ? 'W tym wykroju nie umiem wskazać przodu, tyłu ani rękawa, więc długości tu nie zmienisz.' : 'Długość zmienisz po analizie wykroju, bo muszę wiedzieć, który element jest przodem, tyłem i rękawem.')
-        : r.body && r.body.plan ? 'Wydłużam i skracam elementy sięgające dołu, w połowie ich długości, więc dół i jego szerokość zostają jak w oryginale. Elementy doszyte luzem popraw ręcznie.' : (r.body && r.body.loose ? 'W tym fasonie nie ma pachy, więc wydłużam i skracam w dolnej połowie elementu. Sprawdź na rysunku, czy zmienił się właściwy koniec.' : 'Wydłużam i skracam pod pachą, więc dół i jego szerokość zostają jak w oryginale.') + (!r.body ? ' Przodu i tyłu nie rozpoznałam, zmienisz tylko rękaw.' : '') + ' Podszewkę i odszycia popraw ręcznie.');
+        : r.body && r.body.plan ? 'Wydłużam i skracam elementy sięgające dołu, w połowie ich długości, więc dół i jego szerokość zostają jak w oryginale. Elementy doszyte luzem popraw ręcznie.' : (r.body && r.body.loose ? (state.imp.an ? 'W tym fasonie nie ma pachy, więc wydłużam i skracam w dolnej połowie elementu.' : 'Bez analizy nie wiem, gdzie w tym wykroju są pachy i talia, więc wydłużam i skracam w dolnej połowie przodu i tyłu. Wymiarów modelki tu nie uwzględniam.') + ' Sprawdź na rysunku, czy zmienił się właściwy koniec.' : 'Wydłużam i skracam pod pachą, więc dół i jego szerokość zostają jak w oryginale.') + (!r.body ? ' Przodu i tyłu nie rozpoznałam, zmienisz tylko rękaw.' : '') + ' Podszewkę i odszycia popraw ręcznie.');
       if (r.fit) { $('impLenN').textContent = circleFitNote(r.fit); $('impLbT').textContent = 'Dodatkowa długość korpusu'; }
     }
     $('impNote').textContent = state.imp.lib ? 'Ten projekt powstał z biblioteki konstrukcji. Wczytaj ją w „Nowy z biblioteki”, żeby zmieniać fason i dopasowanie.' : state.imp.raster ? 'Ten wykrój pochodzi z obrazu, więc ma jeden rozmiar: zewnętrzny obrys każdego elementu.' : sel.disabled ? 'Ten plik zawiera jeden rozmiar.' : impCache[state.proj] ? '' : 'Żeby zmienić rozmiar, wczytaj plik jeszcze raz. Zapisuję tylko wybrany rozmiar.';
@@ -1837,6 +1837,7 @@
     else if (state.style === 'import' && state.imp) { /* wykrój z pliku: linie są z arkusza, więc zapasy podaję tylko wtedy, gdy znam je z analizy; ustawienia z własnych fasonów tu nie obowiązują */
       const sa = state.imp.an && state.imp.an.sa;
       rows.push(['Rozmiar z arkusza', state.imp.size || 'jedyny']);
+      if (!state.imp.an) rows.push(['Dopasowanie', 'Wykrój jest wczytany bez analizy, więc linie są takie jak na arkuszu i nie są dopasowane do modelki.']);
       rows.push(['Zapasy na szwy', sa && sa.cm !== null && sa.cm !== undefined ? (sa.inc ? 'Wliczone w linie arkusza, ' + f1(sa.cm) + ' cm' : 'Niewliczone: dodaj ' + f1(sa.cm) + ' cm przy krojeniu') + (sa.ex && sa.ex.length ? ' (wyjątki w instrukcji).' : '.') : 'Sprawdź w instrukcji wykroju. Linie są takie jak na arkuszu.']);
     } else {
     rows.push(['Długość od talii', f1(p.dl) + ' cm']);
@@ -1845,7 +1846,10 @@
     }
     if (part) rows.unshift(['Dodruk', 'ten plik zawiera tylko: ' + inFile.join(', ') + '. Pozostałe elementy są w pełnym wydruku projektu.']);
     rows.push([part ? 'Cały projekt, do wycięcia' : 'Do wycięcia', d.info.cut.map((c) => c[0].toLowerCase() + ' ' + c[1]).join('; ')]);
-    rows.push(['Tkanina (bela ' + state.fabW + ' cm)', fabricRows(d).map((r) => r[0].toLowerCase() + ': ' + r[1] + ', ' + r[2]).join('; ')]);
+    /* bez analizy nie wiem, ile razy kroić każdy element ani co idzie z podszewki, więc nie podaję liczby sztuk ani metrażu */
+    const rawImp = state.style === 'import' && state.imp && !state.imp.an && !d.wz;
+    if (rawImp) { rows[rows.length - 1][1] += '. Liczbę sztuk każdego elementu sprawdź w instrukcji wykroju.'; rows.push(['Tkanina', 'Metraż sprawdź w instrukcji wykroju.']); }
+    else rows.push(['Tkanina (bela ' + state.fabW + ' cm)', fabricRows(d).map((r) => r[0].toLowerCase() + ': ' + r[1] + ', ' + r[2]).join('; ')]);
     rows.push(['Dodatki', (d.notions || []).map((r) => r[0].toLowerCase() + ' ' + r[1]).join('; ')]);
     for (const r of d.info.rows) rows.push([r[0], f1(r[1]) + ' cm']);
     const howto = [

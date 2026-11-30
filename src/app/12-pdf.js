@@ -17,6 +17,7 @@
     else if (state.style === 'import' && state.imp) { /* wykrój z pliku: linie są z arkusza, więc zapasy podaję tylko wtedy, gdy znam je z analizy; ustawienia z własnych fasonów tu nie obowiązują */
       const sa = state.imp.an && state.imp.an.sa;
       rows.push(['Rozmiar z arkusza', state.imp.size || 'jedyny']);
+      if (!state.imp.an) rows.push(['Dopasowanie', 'Wykrój jest wczytany bez analizy, więc linie są takie jak na arkuszu i nie są dopasowane do modelki.']);
       rows.push(['Zapasy na szwy', sa && sa.cm !== null && sa.cm !== undefined ? (sa.inc ? 'Wliczone w linie arkusza, ' + f1(sa.cm) + ' cm' : 'Niewliczone: dodaj ' + f1(sa.cm) + ' cm przy krojeniu') + (sa.ex && sa.ex.length ? ' (wyjątki w instrukcji).' : '.') : 'Sprawdź w instrukcji wykroju. Linie są takie jak na arkuszu.']);
     } else {
     rows.push(['Długość od talii', f1(p.dl) + ' cm']);
@@ -25,7 +26,10 @@
     }
     if (part) rows.unshift(['Dodruk', 'ten plik zawiera tylko: ' + inFile.join(', ') + '. Pozostałe elementy są w pełnym wydruku projektu.']);
     rows.push([part ? 'Cały projekt, do wycięcia' : 'Do wycięcia', d.info.cut.map((c) => c[0].toLowerCase() + ' ' + c[1]).join('; ')]);
-    rows.push(['Tkanina (bela ' + state.fabW + ' cm)', fabricRows(d).map((r) => r[0].toLowerCase() + ': ' + r[1] + ', ' + r[2]).join('; ')]);
+    /* bez analizy nie wiem, ile razy kroić każdy element ani co idzie z podszewki, więc nie podaję liczby sztuk ani metrażu */
+    const rawImp = state.style === 'import' && state.imp && !state.imp.an && !d.wz;
+    if (rawImp) { rows[rows.length - 1][1] += '. Liczbę sztuk każdego elementu sprawdź w instrukcji wykroju.'; rows.push(['Tkanina', 'Metraż sprawdź w instrukcji wykroju.']); }
+    else rows.push(['Tkanina (bela ' + state.fabW + ' cm)', fabricRows(d).map((r) => r[0].toLowerCase() + ': ' + r[1] + ', ' + r[2]).join('; ')]);
     rows.push(['Dodatki', (d.notions || []).map((r) => r[0].toLowerCase() + ' ' + r[1]).join('; ')]);
     for (const r of d.info.rows) rows.push([r[0], f1(r[1]) + ' cm']);
     const howto = [
