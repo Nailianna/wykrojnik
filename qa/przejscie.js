@@ -1,5 +1,6 @@
 // Testy przejścia przez interfejs w przeglądarce. Uruchomienie z katalogu repozytorium:
 //   node qa/przejscie.js
+// Tylko wybrane testy: QA_TYLKO='stary zapis' node qa/przejscie.js
 // Wymaga Playwright dla Node.js z przeglądarką Chromium (zmienna CHROMIUM może wskazać inną binarkę).
 // Testy nie używają kupionych wykrojów ani pliku wzory-prywatne.js: jego pobranie jest blokowane,
 // a jedyny wczytywany wykrój to PDF na jednej stronie, który test sam generuje w Wykrojniku.
@@ -89,6 +90,15 @@ const TESTS = [
     check(after.proj === before.proj && after.name === before.name, 'po odświeżeniu inny projekt');
     check(after.tab === 'kroj', 'po odświeżeniu zakładka ' + after.tab + ' zamiast Krojenie');
   }],
+  ['stary zapis z panelem Krojenie, Druk albo Tkanina otwiera właściwą zakładkę', async ({ page }) => {
+    await pickFromCatalog(page, 'doly', 'galSk', 1); await page.click('#ptabs [data-tab=wykroj]'); await sleep(600);
+    for (const [panel, want] of [['druk', 'kroj'], ['wydruk', 'kroj'], ['tkanina', 'prz']]) {
+      await page.evaluate((pn) => { const s = JSON.parse(localStorage.getItem('wykrojnik.v3')); delete s.tab; s.panel = pn; s.view = '2d'; localStorage.setItem('wykrojnik.v3', JSON.stringify(s)); localStorage.setItem('wykrojnik.ui', JSON.stringify({ home: false, t: Date.now() })); }, panel);
+      await page.reload(); await page.waitForFunction(() => document.body.dataset.tab, null, { timeout: 15000 }); await sleep(2500);
+      check((await tab(page)) === want, 'zapis z panelem ' + panel + ' otwiera zakładkę ' + (await tab(page)) + ' zamiast ' + want);
+      check(await page.evaluate(() => document.getElementById('panel').hidden), 'zapis z panelem ' + panel + ' zostawia pusty panel');
+    }
+  }],
   ['wczytanie wykroju bez analizy z PDF wygenerowanego przez Wykrojnik', async ({ page }) => {
     // wczytanie bez analizy przyjmuje arkusz na jednej stronie, więc najpierw robię taki PDF w Wykrojniku: Krojenie, papier „Jedna strona”, Eksport PDF
     await pickFromCatalog(page, 'doly', 'galSk', 1); await page.click('#ptabs [data-tab=kroj]'); await page.click('#paper [data-pp=one]'); await sleep(600);
@@ -107,7 +117,8 @@ const TESTS = [
   const srv = await serve(), base = 'http://127.0.0.1:' + srv.address().port + '/';
   const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
   const results = [];
-  for (const theme of ['dark', 'light']) for (const [name, fn] of TESTS) {
+  const only = process.env.QA_TYLKO || ''; // QA_TYLKO=fragment nazwy uruchamia tylko pasujące testy
+  for (const theme of ['dark', 'light']) for (const [name, fn] of TESTS.filter((t) => !only || t[0].includes(only))) {
     const label = (theme === 'dark' ? 'ciemny' : 'jasny') + ' · ' + name, t0 = Date.now(); let env;
     try {
       env = await open(browser, base, theme);

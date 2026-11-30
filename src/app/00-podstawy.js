@@ -63,10 +63,12 @@
     { const OLD = '#d9447d', fix = (o) => { if (o && String(o.color).toLowerCase() === OLD && !o.fabricSample) o.color = LOOK0.color; }; fix(state); state.projects.forEach((pr) => fix(pr.snap)); } // dawny domyślny róż, którego nikt nie wybierał, staje się domyślną szarością
     if (state.uiV !== 2) { state.uiV = 2; state.theme = 'dark'; } // nowy wygląd startuje w ciemnym motywie, potem decyduje przełącznik
   }
+  let savedTab = ''; // zakładka zapisana w stanie; starsze zapisy jej nie mają
   function adopt(raw) {
     try {
       const s = typeof raw === 'string' ? JSON.parse(raw) : raw;
       if (!s || !Array.isArray(s.profiles) || !s.profiles.length || !s.p) return false;
+      savedTab = typeof s.tab === 'string' ? s.tab : '';
       s.p = Object.assign({}, state.p, s.p);
       s.profiles.forEach((x) => { if (!isFinite(x.og)) x.og = 85; if (!isFinite(x.wzrost)) x.wzrost = 172; if (!x.adv) x.adv = {}; });
       state = Object.assign(state, s);

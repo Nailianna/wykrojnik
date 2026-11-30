@@ -19,7 +19,8 @@
   }
   async function boot() {
     const back = uiResume(); loadPrintImg(); histReset();
-    fillForm(); layoutUi(); setTab(state.view === '3d' ? 'prz' : state.tab === 'kroj' ? 'kroj' : 'wykroj'); showStore(); uiReady = true; if (projCur() && projCur().tmp) homeShow(true); homeShow(!back);
+    const legacy = { tkanina: 'prz', wymiary: 'prz', wgrane: 'prz', druk: 'kroj', wydruk: 'kroj' }[state.panel]; // zapis sprzed zakładek pamięta tylko otwarty panel
+    fillForm(); layoutUi(); setTab(legacy || savedTab || (state.view === '3d' ? 'prz' : 'wykroj')); showStore(); uiReady = true; if (projCur() && projCur().tmp) homeShow(true); homeShow(!back);
     if (!window.claude || !window.claude.use) { blInit(); return; }
     claude.use('downloads').then((d) => (downloads = d)).catch(() => {});
     claude.use('db').then((d) => { if (d) { dbRef = d; wishPull(); } }).catch(() => {});
