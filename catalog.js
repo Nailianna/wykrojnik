@@ -24,7 +24,7 @@
   model('su_shift',su,'Prosta','su_dopasowana',{gora:'ramiona',luzG:9,luzT:17,luzB:10});
   model('su_trapez',su,'Trapezowa'); model('su_dopasowana',su,'Etui');
   model('su_polkole',su,'Odcinana w talii');
-  model('su_shirt',su,'Szmizjerka','su_dopasowana',{gora:'ramiona',rek:'dlugi',mank:true,kol:'stojka',luzG:8,luzT:10,luzB:7},65);
+  model('su_shirt',su,'Szmizjerka','su_dopasowana',{gora:'ramiona',rek:'bufka',kol:'stojka',luzG:6,luzT:6,luzB:5},56); // krótka bufka, dół przy kolanie, sylwetka przy ciele
   model('su_wrap',su,'Kopertowa','su_polkole',{gora:'ramiona',kop:true,zp:'bok',nk:'v'},62);
   model('sp_classic',leg,'Klasyczne proste','sk_prosta',{},100);
   model('sp_slim',leg,'Cygaretki','sk_prosta',{},92);
