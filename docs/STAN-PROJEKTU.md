@@ -4,7 +4,7 @@ Ten plik jest pomostem między rozmową w aplikacji Claude a pracą w Claude Cod
 
 ## Wersja
 
-0.126.0 (build 159). Numer i data są w `src/app/00-podstawy.js`, stała `BUILD`.
+0.127.0 (build 160). Numer i data są w `src/app/00-podstawy.js`, stała `BUILD`.
 
 ## Jak to jest zbudowane
 
