@@ -3462,7 +3462,12 @@
     if(!sourceDB)sourceDB=new Promise((ok,fail)=>{
       const r=indexedDB.open('wykrojnik-zrodla',3);
       r.onupgradeneeded=()=>{for(const name of ['arkusze','wydruki','ilustracje'])if(!r.result.objectStoreNames.contains(name))r.result.createObjectStore(name);};
-      r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);
+      // inna karta ze starszą wersją trzyma bazę otwartą i blokuje jej aktualizację: mówię to wprost, a zapis rusza sam, gdy tamta karta się zamknie
+      r.onblocked=()=>{$('dbWarn').hidden=false;};
+      r.onsuccess=()=>{const db=r.result;$('dbWarn').hidden=true;
+        db.onversionchange=()=>{db.close();sourceDB=null;say('Wykrojnik otworzył się w nowszej wersji w innej karcie. Odśwież tę kartę, zanim zapiszesz kolejny arkusz.',true);};
+        ok(db);};
+      r.onerror=()=>{$('dbWarn').hidden=true;sourceDB=null;fail(r.error);};
     });
     return sourceDB;
   }

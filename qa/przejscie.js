@@ -99,8 +99,28 @@ const TESTS = [
       check(await page.evaluate(() => document.getElementById('panel').hidden), 'zapis z panelem ' + panel + ' zostawia pusty panel');
     }
   }],
+  ['druga karta ze starszą bazą: komunikat zamiast cichego braku zapisu', async ({ page, ctx }) => {
+    // stara karta: trzyma otwartą bazę źródeł w wersji 2 i nie oddaje jej przy aktualizacji
+    await page.evaluate(() => new Promise((ok) => indexedDB.deleteDatabase('wykrojnik-zrodla').onsuccess = ok));
+    const old = await ctx.newPage(); await old.goto(page.url().replace(/index\.html.*$/, 'fonts/fonts.css'));
+    await old.evaluate(() => new Promise((ok) => { const r = indexedDB.open('wykrojnik-zrodla', 2); r.onupgradeneeded = () => { r.result.createObjectStore('arkusze'); r.result.createObjectStore('wydruki'); }; r.onsuccess = () => { window.__db = r.result; ok(undefined); }; }));
+    await importOne(page);
+    await page.waitForSelector('#dbWarn:not([hidden])', { timeout: 10000 }).catch(() => {});
+    check(await page.isVisible('#dbWarn'), 'brak komunikatu o innej karcie, gdy baza jest zablokowana');
+    check(/Zamknij pozostałe karty Wykrojnika/.test(await page.textContent('#dbWarn')), 'komunikat nie mówi, co zrobić');
+    await old.close(); await page.waitForSelector('#dbWarn', { state: 'hidden', timeout: 10000 }).catch(() => {});
+    check(!(await page.isVisible('#dbWarn')), 'komunikat nie znika po zamknięciu starej karty');
+    const n = await page.evaluate(() => new Promise((ok) => { const r = indexedDB.open('wykrojnik-zrodla'); r.onsuccess = () => { const db = r.result, q = db.transaction('arkusze').objectStore('arkusze').count(); q.onsuccess = () => { ok([db.version, q.result]); db.close(); }; }; }));
+    check(n[0] === 3 && n[1] > 0, 'po zamknięciu starej karty arkusz nie zapisał się w bazie (wersja ' + n[0] + ', arkuszy ' + n[1] + ')');
+  }],
   ['wczytanie wykroju bez analizy z PDF wygenerowanego przez Wykrojnik', async ({ page }) => {
-    // wczytanie bez analizy przyjmuje arkusz na jednej stronie, więc najpierw robię taki PDF w Wykrojniku: Krojenie, papier „Jedna strona”, Eksport PDF
+    await importOne(page);
+    const s = await st(page); check(s.style === 'import' && s.imp && s.imp.pieces && s.imp.pieces.length > 0, 'projekt nie jest wczytanym wykrojem z elementami');
+    check(await page.evaluate(() => document.querySelectorAll('#cv path').length > 0), 'brak rysunku wczytanego wykroju');
+  }],
+];
+// wczytanie bez analizy przyjmuje arkusz na jednej stronie, więc najpierw robię taki PDF w Wykrojniku: Krojenie, papier „Jedna strona”, Eksport PDF
+async function importOne(page) {
     await pickFromCatalog(page, 'doly', 'galSk', 1); await page.click('#ptabs [data-tab=kroj]'); await page.click('#paper [data-pp=one]'); await sleep(600);
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#pdf')]); fs.mkdirSync(OUT, { recursive: true }); const pdf = path.join(OUT, 'jedna-strona.pdf'); await dl.saveAs(pdf); await sleep(1500);
     await home(page); await page.click('#hPdf'); await page.waitForSelector('#anBox:not([hidden])');
@@ -108,10 +128,7 @@ const TESTS = [
     if ((await page.inputValue('#anDocs select >> nth=0')) !== 'arkusz') { await page.selectOption('#anDocs select >> nth=0', 'arkusz'); await sleep(1500); }
     await page.waitForFunction(() => !document.getElementById('anRaw').disabled, null, { timeout: 30000 });
     await page.click('#anRaw'); await page.waitForFunction(() => document.getElementById('anBox').hidden, null, { timeout: 30000 }); await sleep(2500);
-    const s = await st(page); check(s.style === 'import' && s.imp && s.imp.pieces && s.imp.pieces.length > 0, 'projekt nie jest wczytanym wykrojem z elementami');
-    check(await page.evaluate(() => document.querySelectorAll('#cv path').length > 0), 'brak rysunku wczytanego wykroju');
-  }],
-];
+}
 
 (async () => {
   const srv = await serve(), base = 'http://127.0.0.1:' + srv.address().port + '/';
