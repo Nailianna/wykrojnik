@@ -11,3 +11,5 @@ for (const m of ms) for (const st of W.STYLES) for (const v of [{}, {nd:10,nw:4,
   for (const r of d.info.rows) if (r[2] != null && Math.abs(r[1]-r[2]) > 0.15 && !(st.id==='sk_trapez' && r[0].startsWith('Biodra'))) { bad++; console.log('RÓŻNICA', m.name, st.id, JSON.stringify(v), r[0], r[1].toFixed(2), r[2].toFixed ? r[2].toFixed(2) : r[2]); }
 }
 console.log('sprawdzono', n, 'kombinacji, problemów:', bad);
+
+if (bad) process.exitCode = 1;

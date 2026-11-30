@@ -154,7 +154,9 @@
     // krawędzie z oznaczeniem roli (dekolt, ramię, pacha, bok, dół, środek, zaszewka): z nich podgląd 3D zszywa ubranie
     const LT = { 'dekolt': 'neck', 'ramię': 'shoulder', 'pacha': 'arm', 'szew boczny': 'side', 'talia': 'bottom', 'dół': 'bottom', 'środek przodu': 'center', 'środek tyłu': 'center', 'szew rękawa': 'underF' }, ed = [];
     for (const e of o.edges) { const tag = e.tag || (e.fold ? 'center' : LT[e.lab]) || 'free'; if (e.split) ed.push({ pts: e.pts.slice(0, e.split + 1), tag: 'capB' }, { pts: e.pts.slice(e.split), tag: 'capF' }); else ed.push({ pts: e.pts, tag }); }
-    return { ed, id: o.id, name: o.name, cut: o.lines[0] || '', hemIn, prims, box: bbox(prims[0].pts), noteAt: o.small ? null : [o.mirror ? -o.label[0] : o.label[0], o.label[1] + 1.4 + nl * 1.1] };
+    const result = { ed, id: o.id, name: o.name, cut: o.lines[0] || '', hemIn, prims, box: bbox(prims[0].pts), noteAt: o.small ? null : [o.mirror ? -o.label[0] : o.label[0], o.label[1] + 1.4 + nl * 1.1] };
+    Object.defineProperty(result, 'draftSpec', {value:o});
+    return result;
   }
   const notch = (p, dir, len) => ({ t: 'poly', s: 'notch', pts: [p, add(p, dir, len)] });
   const txt = (x, y, text, anchor, r) => ({ t: 'text', x, y, text, size: 'S', anchor: anchor || 'middle', rot: r || 0 });
@@ -341,6 +343,8 @@
   function neckCurve(C, NP, shape) {
     const xn = NP[0], yc = C[1], h = C[1] - NP[1];
     if (shape === 'v') return [C, NP];
+    if(shape==='kwadrat')return [C,[xn,yc],NP];
+    if(shape==='karo_luk'){const bend=[xn*.8,yc],a=[xn*.65,yc],b=[xn*.84,yc-h*.2];return [C,a].concat(cubic(a,bend,bend,b,9).slice(1),[NP]);}
     if (shape === 'karo') return [C, [xn * 0.8, yc], NP];
     if (shape === 'lodka') return cubic(C, [xn * 0.6, yc], [xn * 0.92, yc - h * 0.35], NP, 20);
     if (shape === 'serce') {
@@ -415,11 +419,11 @@
       else if (heart) { const Qh = [B[0], yg - bh - 1]; topL = cubic(C2, [B[0] * 0.3, C2[1] - 2.5], [B[0] * 0.65, Qh[1]], Qh, 12).concat(cubic(Qh, [B[0] + (Ue[0] - B[0]) * 0.45, Qh[1]], [Ue[0] - (Ue[0] - B[0]) * 0.3, Ue[1] - 0.8], Ue, 14).slice(1)); }
       else if (p.ram === 'cienkie' || p.ram === 'szyja' || p.bk === 'luk') {
         // z ramiączkami: krawędź biegnie poziomo między ramiączkami (albo łagodnym łukiem w dół) i dopiero za nimi schodzi pod pachę
-        const xs = dart.pos, drop = p.bk === 'luk' ? 2.5 : 0, Qs = [xs, C2[1]], C3 = [0, Math.min(yg - 1.5, C2[1] + drop)];
+        const xs = Math.max(2,Math.min(Ue[0]-2,dart.pos+(p.studio?.strapShift||0))), drop = p.bk === 'luk' ? 2.5 : 0, Qs = [xs, C2[1]], C3 = [0, Math.min(yg - 1.5, C2[1] + drop)];
         topL = (drop ? cubic(C3, [xs * 0.55, C3[1]], [xs * 0.85, Qs[1] + 0.2], Qs, 12) : [C3, [xs * 0.5, C3[1]], Qs]).concat(cubic(Qs, [xs + (Ue[0] - xs) * 0.5, Qs[1] + 0.2], [Ue[0] - (Ue[0] - xs) * 0.25, Ue[1] - 0.6], Ue, 14).slice(1)); C2[1] = C3[1];
       }
       else topL = cubic(C2, [Ue[0] * 0.45, C2[1]], [Ue[0] * 0.8, Ue[1] - 0.6], Ue, 24);
-      const xq = dart.pos, Q = [xq, yAtX(topL, xq)];
+      const xq = Math.max(2,Math.min(Ue[0]-2,dart.pos+(p.studio?.strapShift||0))), Q = [xq, yAtX(topL, xq)];
       const nA = topL.filter((pt) => pt[0] < xq - 0.05).concat([Q]), nB = [Q].concat(topL.filter((pt) => pt[0] > xq + 0.05));
       if (p.ram === 'cienkie' || (p.ram === 'szyja' && isFront)) extra.push(notch(Q, [0, -1], Math.min(0.7, p.saTalia)), lab(Q[0], Q[1] + 1.3, 'ramiączko'));
       Object.assign(out, { neck: nA, NP: Q, SP: Q, arm: nB, armA: [Q, Q], armB: nB, M: Q, C: C2, r: 0, strapless: true, strapL: (isFront ? a.Dps : a.Dts) + Q[1] });
@@ -981,7 +985,7 @@
     if (strapless && (p.ram === 'cienkie' || p.ram === 'szyja')) {
       // ramiączka: prostokąt składany wzdłuż na pół, zapasy są już w wymiarze
       const w = Math.max(0.5, Math.min(4, p.ramW || 1)), halter = p.ram === 'szyja', a2 = full(m);
-      const L = halter ? d.bod[0].strapL + a2.os * 0.5 + 25 : d.bod[0].strapL + d.bod[1].strapL + 6, cw = 2 * w + 1.4;
+      const L = halter ? d.bod[0].strapL + a2.os * 0.5 + 25 : Math.max(4,d.bod[0].strapL + d.bod[1].strapL + 6+(p.studio?.strapExtra||0)), cw = 2 * w + 1.4;
       const pc = mkPiece({ id: 'stanik-ramiaczko', name: halter ? 'RAMIĄCZKO NA SZYJĘ' : 'RAMIĄCZKO', small: true, labelRot: -90, lines: ['wytnij 2× · zapasy w wymiarze'],
         edges: [{ pts: [[0, 0], [cw, 0]], sa: 0 }, { pts: [[cw, 0], [cw, L]], sa: 0 }, { pts: [[cw, L], [0, L]], sa: 0 }, { pts: [[0, L], [0, 0]], sa: 0 }],
         extra: [{ t: 'poly', s: 'aux', pts: [[cw / 2, 0], [cw / 2, L]] }], label: [cw / 2 - 0.5, L / 2] });
@@ -1059,8 +1063,8 @@
       if (puff) { // bufka: rękaw poszerzony o 9 cm i podniesiony w główce o 3,5 cm, nadmiar marszczy się w główce i przy dole
         const kx = (bic0 + 9) / bic0, up = (q) => [q[0] * kx, q[1] - 3.5 * (1 - q[1] / H)]; c.back = c.back.map(up); c.front = c.front.map(up); c.wf *= kx; c.wb *= kx; c.len = plen(c.back) + plen(c.front);
       }
-      const topP = c.front[0], bic = c.wf + c.wb, hemW = puff ? bic : Math.min(bic - 1, p.rek === 'krotki' ? bic - 3 : p.rek === '34' ? Math.max(26, bic * 0.72) : 24), t = (bic - hemW) / 2;
-      const cuff = p.rek === '34' && p.mank, nf = c.front[Math.round(c.front.length * 0.62)], nb1 = c.back[Math.round(c.back.length * 0.36)], nb2 = c.back[Math.round(c.back.length * 0.42)];
+      const topP = c.front[0], bic = c.wf + c.wb, hemW = p.studio?.sleeve === 'bell' ? bic+16 : puff ? bic : Math.min(bic - 1, p.rek === 'krotki' ? bic - 3 : p.rek === '34' ? Math.max(26, bic * 0.72) : 24), t = (bic - hemW) / 2;
+      const cuff = (p.rek === '34'||p.rek==='dlugi') && p.mank, nf = c.front[Math.round(c.front.length * 0.62)], nb1 = c.back[Math.round(c.back.length * 0.36)], nb2 = c.back[Math.round(c.back.length * 0.42)];
       const pc = mkPiece({
         id: 'stanik-rekaw', name: 'RĘKAW', lines: ['wytnij 2×', title, m.name],
         edges: [{ pts: c.back.concat(c.front.slice(1)), sa: p.saSzew, lab: 'główka', split: c.back.length - 1 }, { pts: [[c.wf, H], [c.wf - t, L]], sa: p.saSzew, lab: 'szew rękawa' }, { pts: [[c.wf - t, L], [-c.wb + t, L]], sa: cuff ? p.saSzew : 3, lab: 'dół' }, { pts: [[-c.wb + t, L], [-c.wb, H]], sa: p.saSzew, tag: 'underB' }],
@@ -1378,7 +1382,7 @@
     return doc.output('arraybuffer');
   }
 
-  const api = { mkPiece, starkBase, withStark, draft, STYLES, ADV, ROLES, estimate, full, layout, pack, usage, tiles, makePdf, fmt, A4 };
+  const api = { mkPiece, buildLayers, starkBase, withStark, draft, STYLES, ADV, ROLES, estimate, full, layout, pack, usage, tiles, makePdf, fmt, A4 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   Object.assign(root, { Wykroj: api });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

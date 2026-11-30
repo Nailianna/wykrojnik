@@ -263,6 +263,7 @@
   // elementy po zmianie długości oraz to, co panel ma pokazać: czy korpus i rękaw dają się zmieniać i w jakich granicach
   function impAdj(imp, planAx, m) { // planAx: osie elementów sięgających dołu, gdy ubranie jest szyte według planu z analizy
     const pcs = (imp && imp.pieces) || [], adj = (imp && imp.adj) || {}, out = { pieces: pcs, body: null, sleeve: null, fn: {} };
+    if(imp?.grade){const graded=manualGrade(imp,m);if(graded)return graded;}
     const circle = circleFitDraft(imp, m);
     if (circle) return circle;
     const grp = (roles) => { const g = pcs.map((pc, i) => ({ i, pc, r: swRoleOf(pc) })).filter((x) => roles.includes(x.r)).map((x) => Object.assign(x, { ax: swAxis(x.pc, x.r) })); return g.length && g.every((x) => x.ax) ? g : null; };

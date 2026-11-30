@@ -13,6 +13,8 @@ interface WExtra { name: string; base: string; k: number; plus: number; w: numbe
 
 /** Parametry fasonu. Nowy parametr trzeba dopisać tutaj, inaczej sprawdzanie zgłosi błąd. */
 interface WParams {
+  seamEdits?: Record<string,any>;
+  studio?: Record<string,any>;
   // długości
   dl?: number; kn?: number; tren?: number; rozp?: number; rekL?: number;
   /** ile cm nad talią kończy się krótki top; ustawia silnik */

@@ -3,8 +3,9 @@
   function say(t, keep) { $('msg').textContent = t; clearTimeout(msgT); if (!keep) msgT = setTimeout(() => ($('msg').textContent = ''), 7000); }
   function buildPdf() {
     const { d, lay, tl } = compute(), m = cur(), p = state.p, fl = flags(); lyFix(d);
+    if (!d.pieces.some(pc=>!(state.sel&&state.sel[pc.id]))) throw Error('Wybierz element do wydruku.');
     const part = d.pieces.filter((pc) => state.sel && state.sel[pc.id]).length > 0, inFile = d.pieces.filter((pc) => !(state.sel && state.sel[pc.id])).map((pc) => pc.name.toLowerCase());
-    const rows = [['Modelka', 'biust ' + f1(m.og) + ', talia ' + f1(m.ot) + ', biodra ' + f1(m.ob) + ', wysokość bioder ' + f1(m.wb) + ' cm']];
+    const rows = [['Modelka', 'wzrost '+f1(m.wzrost)+' cm, biust ' + f1(m.og) + ', talia ' + f1(m.ot) + ', biodra ' + f1(m.ob) + ', wysokość bioder ' + f1(m.wb) + ' cm']];
     if (d.fit) {
       const fit=d.fit, sa=state.imp.an.sa;
       const value=(x,measured)=>f1(x)+' cm ('+(measured?'pomiar':'oszacowanie')+')';
@@ -13,7 +14,7 @@
         ['Talia po zamknięciu zaszewek',f1(fit.waist)+' cm'],
         ['Spódnica od talii',f1(d.sil.impDl)+' cm'],
         ['Zapasy na szwy',sa && sa.inc && sa.cm ? 'Wliczone według arkusza, '+f1(sa.cm)+' cm'+(sa.ex && sa.ex.length?' (wyjątki w instrukcji).':'.') : 'Według arkusza źródłowego.']);
-    } else if (d.cover) for (const r of d.cover) rows.push(r); else {
+    } else if (d.cover) for (const r of d.cover) rows.push(r); else if(state.style==='import'){const sa=state.imp?.an?.sa;rows.push(['Rozmiar z arkusza',state.imp?.size||'według arkusza'],['Zapasy na szwy',sa?.inc&&sa.cm?'Wliczone '+f1(sa.cm)+' cm. Sprawdź wyjątki w instrukcji.':sa?.inc===false?'Bez zapasu według instrukcji.':'Sprawdź na arkuszu źródłowym.']);} else {
     rows.push(['Długość od talii', f1(p.dl) + ' cm']);
     rows.push(['Luz', (fl.dress ? 'biust ' + f1(p.luzG) + ', ' : '') + 'talia ' + f1(p.luzT) + (fl.hip ? ', biodra ' + f1(p.luzB) : '') + ' cm']);
     rows.push(['Zapasy na szwy', 'szwy ' + f1(p.saSzew) + ', talia i wykończenia ' + f1(p.saTalia) + ', dół ' + f1(p.saDol) + ' cm']);
@@ -58,8 +59,9 @@
     if (state.style === 'pusty') { say('Ten projekt nie ma jeszcze fasonu, więc nie ma czego drukować. Wybierz fason w panelu Fason.', true); return; }
     let out; const bz = busyOn('Składam PDF z wykrojem.'); await paintTick();
     try { out = buildPdf(); } catch (e) { say('Nie udało się zbudować PDF: ' + e.message); return; } finally { busyOff(bz); }
+    const exportedProject=projCur(),exportKey=snapKey(snap());
     saveFile(out.name, new Uint8Array(out.buf), 'application/pdf', true, 'Zapisałam wykrój w Dokumenty/Wykrojnik/' + out.name + '. Drukuj w skali 100%.', 'Wykrój pobrany. Drukuj w skali 100%.')
-      .then((ok) => { const pr = projCur(); if (ok && pr) { const fresh = !!pr.tmp; pr.tmp = false; persist(true); pr.exported = Date.now(); pr.expV = 2; pr.expKey = snapKey(pr.snap); persist(true); fillProj(); if (fresh) setTimeout(() => say('Zapisałam też projekt „' + (pr.name || 'Bez nazwy') + '”. Znajdziesz go na pulpicie w gotowych wykrojach.'), 2600); } });
+      .then((ok) => { const pr = exportedProject; if (ok && pr && state.projects.includes(pr)) { const fresh = !!pr.tmp; pr.tmp = false; persist(true); pr.exported = Date.now();const stamp=pr.exported;lastPdf(pr.id,{name:out.name,buf:out.buf}).then(()=>{if(pr.exported===stamp){pr.localPdf=true;persist(true);if(!$('home').hidden)homeFill();}}).catch(()=>{});pr.expV = 2; pr.expKey = exportKey; persist(true); fillProj(); if (fresh) setTimeout(() => say('Zapisałam też projekt „' + (pr.name || 'Bez nazwy') + '”. Znajdziesz go na pulpicie w gotowych wykrojach.'), 2600); } });
   });
   $('bkOut').addEventListener('click', () => {
     persist(true); const name = 'wykrojnik-kopia-' + new Date().toISOString().slice(0, 10) + '.json';

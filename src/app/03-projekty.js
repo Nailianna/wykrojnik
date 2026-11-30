@@ -13,13 +13,13 @@
     if (document.activeElement !== $('prName')) $('prName').value = projCur().name;
   }
   function loadSnap(sn) {
-    const o = JSON.parse(JSON.stringify(sn)); o.p = Object.assign({}, DEF_P, o.p); if (!o.ref) o.ref = null;
+    const o = JSON.parse(JSON.stringify(sn)); o.p = Object.assign({}, DEF_P, o.p); o.fabricSample=o.fabricSample||null; if (!o.ref) o.ref = null;
     if (o.style === 'import' && o.imp && o.imp.an && Array.isArray(o.imp.pieces)) o.imp.pieces = swMergeDartMarks(o.imp.pieces);
     Object.assign(state, o);
     if (state.style !== 'pusty' && !(state.style === 'import' && state.imp && state.imp.pieces) && !W.STYLES.some((x) => x.id === state.style)) state.style = 'sk_prosta';
     if (!state.profiles.some((x) => x.id === state.active)) state.active = state.profiles[0].id;
     if (!state.sel || typeof state.sel !== 'object') state.sel = {};
-    loadPrintImg();
+    resetSample();loadPrintImg();
   }
   function openProj(id) {
     persist(true); state.proj = id; loadSnap(projCur().snap); histReset();
@@ -81,27 +81,28 @@
   $('m_name').addEventListener('input', () => { cur().name = $('m_name').value; $('prof').selectedOptions[0].textContent = cur().name || 'Bez imienia'; persist(); draw(); });
   $('prof').addEventListener('change', () => { state.active = $('prof').value; fillForm(); persist(); draw(true); });
   const TINTS = ['#f7e3ee', '#e6ebfb', '#e9f4e1', '#fbefd9', '#efe6fa'];
-  let galT = 0;
+  let galT = 0; const galleryIcons=new Map();
   function fillGallery() {
     setTimeout(wzFill, 0);
-    const boxes = { 'Spódnice': $('galSk'), 'Sukienki': $('galSu'), 'Gorsety': $('galGo'), 'Topy': $('galGo') };
+    const boxes = {'Spodnie':$('galSp'),'Okrycia':$('galOk'), 'Spódnice': $('galSk'), 'Sukienki': $('galSu'), 'Gorsety': $('galCor'), 'Topy': $('galGo') };
     for (const k in boxes) boxes[k].textContent = '';
-    W.STYLES.forEach((st, i) => {
+    W.catalog.forEach((st, i) => {
       if (st.id === 'su_kolo' || st.id === 'su_2kola' || st.id === 'su_zakl') return; // jedna kafelka „Odcinana w talii”, rodzaj koła wybiera się niżej
       const odc = st.id === 'su_polkole', b = document.createElement('button'); b.setAttribute('aria-pressed', odc ? ODC.includes(state.style) : st.id === state.style);
-      let svg = '';
-      try {
-        const d = W.draft(cur(), Object.assign({}, state.p, { flare: st.flare || 0, dl: st.dl ? 95 : 58, kn: 55, gf: 9, fac: 'brak', kol: 'brak', layers: null, extras: [] }, st.preset ? Object.assign({ dl: st.dl || 58 }, st.preset) : { bok: 0 }), st.id), lay = W.layout(d.pieces, 3);
+      let svg = galleryIcons.get(st.id)||'';
+      if(!svg)try {
+        const d = W.draft({name:'',og:88,ot:70,ob:94,wb:20,wzrost:168}, Object.assign({}, DEF_P, { flare: st.flare || 0, dl: st.dl ? 95 : 58, kn: 55, gf: 9, fac: 'brak', kol: 'brak', layers: null, extras: [] }, st.preset ? Object.assign({ dl: st.dl || 58 }, st.preset) : { bok: 0 }), st.id), lay = W.layout(d.pieces, 3);
         svg = `<svg viewBox="0 0 ${lay.w} ${lay.h}" aria-hidden="true">` + lay.prims.filter((q) => q.t === 'poly' && q.s === 'cut').map((q) => `<path d="M${q.pts.map((a) => a[0].toFixed(1) + ' ' + a[1].toFixed(1)).join('L')}Z"/>`).join('') + '</svg>';
+        galleryIcons.set(st.id,svg);
       } catch (e) {}
       const th = document.createElement('span'); th.className = 'th'; th.style.setProperty('--tint', TINTS[i % TINTS.length]); th.innerHTML = svg;
-      const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = odc ? 'Odcinana w talii' : st.group === 'Gorsety' ? 'Gorset ' + st.name.toLowerCase() : st.id === 'to_stanik' ? 'Top do talii' : st.group === 'Topy' ? 'Top: ' + st.name.toLowerCase() : st.name;
+      const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = odc ? 'Odcinana w talii' : st.group === 'Gorsety' ? 'Gorset ' + st.name.toLowerCase() : st.id === 'to_stanik' ? 'Top do talii' : st.name;
       b.append(th, nm);
       b.addEventListener('click', () => { if (!(odc && ODC.includes(state.style))) pickStyle(st); });
       boxes[st.group].appendChild(b);
     });
   }
-  function pickStyle(st) { if (state.ref) { say('Ten projekt pokazuje gotowy model 3D. Fason wybierzesz w nowym projekcie.'); return; } if (state.style === 'import' && state.imp && state.imp.lib) state.imp = null; if (st.id !== state.style) state.sel = {}; state.fTab = tabOf(st.id); if (st.preset) { Object.assign(state.p, st.preset); if (st.preset.rek) state.p.rekL = ['krotki', '34', 'dlugi'].includes(st.preset.rek) ? rekDef(st.preset.rek) : 0; if (st.id.indexOf('to_tshirt') === 0) state.fabric = 'dzersej'; } else state.p.bok = 0; if (st.id.indexOf('to_tshirt') !== 0 && state.style.indexOf('to_tshirt') === 0 && state.fabric === 'dzersej') state.fabric = 'bawelna'; const was = W.STYLES.find((s) => s.id === state.style); state.style = st.id; state.p.flare = st.flare || 0; state.p.dol = ''; if (st.dl) state.p.dl = st.dl; else if (was && was.dl && state.p.dl === was.dl) state.p.dl = 58; fillForm(); persist(); draw(true); }
+  function pickStyle(st) { if (state.ref) { say('Ten projekt pokazuje gotowy model 3D. Fason wybierzesz w nowym projekcie.'); return; } if (state.style === 'import' && state.imp && state.imp.lib) state.imp = null; if (st.id !== state.style) {state.sel = {}; const old=state.p;state.p={...DEF_P,saSzew:old.saSzew,saTalia:old.saTalia,saDol:old.saDol,baza:old.baza};} state.fTab = tabOf(st.id); if (st.preset) { Object.assign(state.p, st.preset); if (st.preset.rek) state.p.rekL = ['krotki', '34', 'dlugi'].includes(st.preset.rek) ? rekDef(st.preset.rek) : 0; if (['to_raglan','to_sweat','to_hood','sp_knit','to_tshirt','to_tshirt_k'].includes(st.id)) state.fabric='dzersej'; } else state.p.bok = 0; if (!['to_raglan','to_sweat','to_hood','sp_knit','to_tshirt','to_tshirt_k'].includes(st.id) && state.style.indexOf('to_tshirt') === 0 && state.fabric === 'dzersej') state.fabric = 'bawelna'; const was = W.STYLES.find((s) => s.id === state.style); state.style = st.id; state.p.flare = st.flare || 0; state.p.dol = ''; if (st.dl) state.p.dl = st.dl; else if (was && was.dl && state.p.dl === was.dl) state.p.dl = 58; fillForm(); persist(); draw(true); }
   $('addP').addEventListener('click', () => {
     const c = cur(), id = 'p' + Date.now();
     state.profiles.push({ id, name: 'Nowa modelka', og: c.og, ot: c.ot, ob: c.ob, wb: c.wb, wzrost: c.wzrost, adv: {} }); say('Dodałam własną modelkę z wymiarami „' + (c.name || 'bez imienia') + '”. Wpisz jej imię i popraw wymiary.');
@@ -136,9 +137,11 @@
   $('v3d').addEventListener('click', () => setView('3d'));
   const P = window.WykrojPrints; let customImg = null, swT = 0;
   function fillFabricPanel() {
+    skirtLookUi();
     { const q = $('fabQ'); if (!q.options.length) for (const k in FAB) { const o = document.createElement('option'); o.value = k; o.textContent = FAB[k].name; q.appendChild(o); } q.value = state.fabric; $('colQ').value = state.color; $('tFig').textContent = state.figure ? 'Pokaż manekin' : 'Pokaż sylwetkę'; }
     $('fabC').textContent = '';
     for (const k in FAB) { const b = document.createElement('button'); b.textContent = FAB[k].name; b.setAttribute('aria-pressed', k === state.fabric); b.addEventListener('click', () => { state.fabric = k; persist(); fillFabricPanel(); draw(); }); $('fabC').appendChild(b); }
+    $('sampleNote').textContent=state.fabricSample ? state.fabricSample.source+' · '+state.color : '';
     $('colA').value = state.color; $('colB').value = state.color2; $('pscale').value = state.pscale; $('o_pscale').textContent = state.pscale + '%';
     const plain = state.print === 'gladka'; $('colBrow').hidden = plain || state.print === 'wlasny'; $('pscaleRow').hidden = plain;
     const box = $('prints'); box.textContent = '';
@@ -154,7 +157,7 @@
     img.src = src;
   }
   const swatchesSoon = () => { clearTimeout(swT); swT = setTimeout(fillFabricPanel, 250); };
-  $('colA').addEventListener('input', () => { state.color = $('colA').value; persist(); draw(); swatchesSoon(); });
+  $('colA').addEventListener('input', () => { state.color = $('colA').value; state.fabricSample=null; persist(); draw(); swatchesSoon(); });
   $('colB').addEventListener('input', () => { state.color2 = $('colB').value; persist(); draw(); swatchesSoon(); });
   $('pscale').addEventListener('input', () => { state.pscale = +$('pscale').value; $('o_pscale').textContent = state.pscale + '%'; persist(); draw(); });
   $('upImg').addEventListener('change', () => {

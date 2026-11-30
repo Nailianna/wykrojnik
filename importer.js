@@ -10,7 +10,7 @@
     if (!libP) libP = addScript('vendor/pdf.worker.min.js').then(() => addScript('vendor/pdf.min.js')).then(() => { const L = root.pdfjsLib; L.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js'; return L; });
     return libP;
   }
-  const COMMON = /all\s*sizes|info|label|registr|mark|text|grid|common|legend|wsp[oó]ln|opis/i;
+  const COMMON = /all\s*sizes|indications?|info|label|registr|mark|text|grid|common|legend|wsp[oó]ln|opis/i;
   const mul = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
   function simplify(pts, tol) { // Douglas-Peucker
     if (pts.length < 3) return pts; const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1; let st = [[0, pts.length - 1]];

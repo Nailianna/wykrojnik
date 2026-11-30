@@ -303,14 +303,14 @@
       if (figClear) { figClear(q); if (figDrape) figDrape(q, eOf(y)); }
       return q;
     };
-    const topOk = useFig && !!figCol && !!g3.sdf && state.sim && !!window.Cloth && sil.top === 'dress' && (!!(model.d.sewn && model.d.sewn.plan) || ((model.d.sewn || model.d).pieces.some((q) => q.id === 'przod' && q.ed) && (model.d.sewn || model.d).pieces.some((q) => q.id === 'tyl' && q.ed)));
+    const topOk = !sil.raglan && !sil.opening && useFig && !!figCol && !!g3.sdf && state.sim && !!window.Cloth && sil.top === 'dress' && (!!(model.d.sewn && model.d.sewn.plan) || ((model.d.sewn || model.d).pieces.some((q) => q.id === 'przod' && q.ed) && (model.d.sewn || model.d).pieces.some((q) => q.id === 'tyl' && q.ed)));
     const topFull = topOk && ((sil.imported && !sil.partial) || ((sil.lower === 'straight' || sil.lower === 'trapez') && !sil.tren && p.dl >= m.wb + 1)); // sukienka i top z jednego kawałka: całość układa się jako zszyta tkanina
     // symulacja: poniżej linii przypięcia (talia, biodra, odcięcie) położenie tkaniny bierze się z symulacji, nie z reguł
     let simRef = null; $('simS').textContent = '';
     {
       const stiffTop = sil.top === 'corset' || sil.lower === 'none' || state.style === 'su_rybka_kliny';
       let spec = null;
-      if (!state.sim || stiffTop || sil.tren || topFull) spec = null;
+      if (!state.sim || sil.pants || stiffTop || sil.tren || topFull) spec = null;
       else if (sil.lower === 'circle') spec = { yPin: 0, L: p.dl, C: sil.pleatOpen ? (d) => Tw + (sil.pleatOpen - Tw) * Math.pow(Math.min(1, d / p.dl), 0.6) /* płaskie fałdy: tkanina zostaje złożona i otwiera się stopniowo ku dołowi */ : sil.pleat ? (d) => Tw + (sil.hemC - Tw) * Math.min(1, d / 3) : (d) => Tw + TAU * sil.frac * d };
       else if (sil.lower === 'mermaid') spec = { yPin: -sil.kn, L: p.dl - sil.kn, C: (d) => sil.kneeC + (sil.grow || TAU) * d };
       else if (sil.lower === 'empire') { const Le = sil.yE + p.dl; spec = { yPin: sil.yE, L: Le, C: sil.frac ? (d) => sil.seamC + TAU * sil.frac * d : (d) => sil.seamC + ((sil.hemC - sil.seamC) * d) / Le }; }
@@ -423,10 +423,35 @@
     if (tx.alpha) { gm.alphaMap = tx.alpha; gm.transparent = true; gm.depthWrite = false; }
     else if (tx.opacity && tx.opacity < 1) { gm.transparent = true; gm.opacity = tx.opacity; }
     // tkaniny prześwitujące: najpierw lewa strona, potem prawa, żeby warstwy nie migotały
-    const addG = (mesh) => {
-      if (!gm.transparent) { grp.add(mesh); return; }
-      const bk = gm.clone(); bk.side = T3.BackSide; bk.depthWrite = false; const fr = gm.clone(); fr.side = T3.FrontSide; fr.depthWrite = false;
+    const look=state.p.studio?.skirtLook;
+    let lowerMat=null;
+    if(look?.on&&(sil.lower==='circle'||sil.studioSkirt)){
+      const sw=fabTex(look.fabric||state.fabric);
+      lowerMat=new T3.MeshStandardMaterial({color:new T3.Color(look.color||state.color),side:T3.DoubleSide,map:sw.map,roughness:sw.rough,metalness:sw.metal,bumpMap:sw.map,bumpScale:sw.bump,transparent:!!sw.alpha||sw.opacity<1,opacity:sw.opacity??1,alphaMap:sw.alpha||null});
+    }
+    const addMesh = (mesh) => {
+      if (!mesh.material.transparent) { grp.add(mesh); return; }
+      const bk = mesh.material.clone(); bk.side = T3.BackSide; bk.depthWrite = false; const fr = mesh.material.clone(); fr.side = T3.FrontSide; fr.depthWrite = false;
       mesh.material = bk; mesh.renderOrder = 1; const top = new T3.Mesh(mesh.geometry, fr); top.renderOrder = 2; grp.add(mesh, top);
+    };
+    const addG=(mesh,section='top',groups=null)=>{
+      if(!lowerMat||section==='top'){addMesh(mesh);return;}
+      if(section==='lower'){mesh.material=lowerMat;addMesh(mesh);return;}
+      const geo=mesh.geometry, idx=geo.index?.array, pos=geo.attributes.position;
+      if(!idx){addMesh(mesh);return;}
+      const upper=[],lower=[];
+      let gi=0;
+      for(let t=0;t<idx.length;t+=3){
+        const v=idx[t],b=idx[t+1],c=idx[t+2];
+        if(groups)while(gi+1<groups.length&&t/3>=groups[gi].t1)gi++;
+        const isLower=groups?['E','F'].includes(groups[gi].pk):(pos.getY(v)+pos.getY(b)+pos.getY(c)<0);
+        (isLower?lower:upper).push(v,b,c);
+      }
+      for(const [arr,mat] of [[upper,mesh.material],[lower,lowerMat]]){
+        if(!arr.length)continue;const g=new T3.BufferGeometry();
+        for(const k of Object.keys(geo.attributes))g.setAttribute(k,geo.attributes[k]);
+        g.setIndex(arr);addMesh(new T3.Mesh(g,mat));
+      }
     };
     const Pm = circ ? (sil.top === 'dress' ? m.og + p.luzG : Tw) : (m.ob + p.luzB), uN = Math.max(1, Math.round(Pm / tx.tile)), r0 = circ ? Tw / (TAU * sil.frac) : 0;
     const uvOf = (u, phi, y, top) => (circ && y < 0 ? [((r0 - y) * Math.cos(phi * sil.frac)) / tx.tile, ((r0 - y) * Math.sin(phi * sil.frac)) / tx.tile] : [u * uN, (top - y) / tx.tile]);
@@ -435,6 +460,18 @@
       // gorset: pas od górnej do dolnej krawędzi, z odstępem sznurowania na środku tyłu (ściśnięcia talii podgląd nie pokazuje)
       const C = sil.c;
       addG(surface(192, 36, (u, v) => { const phi = u * TAU, uu = uOf(phi), T = C.T(uu), y = T + (-C.B(uu) - T) * v, q = sect(y, phi); q.push(uu > 1 - C.gap ? 1 : 0, u * uN, (T - y) / tx.tile); return q; }, gm));
+      if (sil.studioSkirt) {
+        const sk=sil.studioSkirt;
+        addG(surface(160,55,(u,v)=>{const ph=u*TAU, att=-C.B(uOf(ph)), y=att-sk.L*v, t=sect(att,ph);
+          const r=v*sk.L*(.22+.12*sk.frac)+Math.sin(ph*14)*sk.frac*2*v;
+          return [t[0]+Math.cos(ph)*r,y,t[2]+Math.sin(ph)*r,0,u*uN,v*sk.L/tx.tile];
+        },gm.clone()),'lower');
+      }
+    } else if(sil.pants){
+      const tr=sil.pants, rise=tr.rise, L=tr.D, hip=fit(-m.wb);
+      const mid=hip.a/2,legRad=tr.ankle/TAU;
+      addG(surface(120,36,(u,v)=>{const ph=u*TAU,y=-rise*v,s=fit(Math.max(y,-m.wb));return [(s.a+.3)*Math.cos(ph),y,s.z+(s.b+.4)*Math.sin(ph),0,u*uN,-y/tx.tile];},gm));
+      for(const sign of [-1,1])addG(surface(80,48,(u,v)=>{const ph=u*TAU,y=-rise-(L-rise)*v,rx=(mid+.35)*(1-v)+legRad*v,rz=(hip.b+.4)*(1-v)+legRad*v;return [sign*(mid+.8*v)+rx*Math.cos(ph),y,hip.z+rz*Math.sin(ph),0,u*uN*.5,-y/tx.tile];},gm.clone()));
     } else if (sil.top !== 'dress') {
       const y0 = p.pasek > 0 ? 0.3 : 0;
       addG(surface(144, 90, (u, v) => { const y = y0 + (-p.dl - y0) * v, q = sect(y, u * TAU); const t = uvOf(u, u * TAU, y, y0); q.push(0, t[0], t[1]); return q; }, gm));
@@ -443,7 +480,7 @@
       const yNP = a.Dts - 0.2 - p.nw * 0.38, Xn = (a.os / 5 + p.nw * 0.9) * 0.95;
       const nkF = sil.wrap ? 'v' : p.nk; // przód kopertowy daje w podglądzie dekolt V do miejsca skrzyżowania
       const yCf = sil.wrap ? Math.min(yNP - 1, -sil.wrap.yCross) : Math.min(yNP - 1, a.Dts - a.os / 5 - p.nd - 1), yCb = Math.min(yNP - 1, a.Dt - 0.3 - p.nb);
-      const prof = (shape, t, r) => shape === 'v' ? t : shape === 'karo' ? (t < 0.8 ? 0 : (t - 0.8) / 0.2) : shape === 'lodka' ? t * t
+      const prof = (shape, t, r) => shape === 'v' ? t : shape==='kwadrat'?(t<.99?0:1):shape==='karo_luk'?(t<.65?0:Math.pow((t-.65)/.35,1.5)):shape === 'karo' ? (t < 0.8 ? 0 : (t - 0.8) / 0.2) : shape === 'lodka' ? t * t
         : shape === 'serce' ? (t < 0.8 ? r * (t + 0.4 * Math.sin((Math.PI * t) / 0.8)) : 0.8 * r + (1 - 0.8 * r) * Math.pow((t - 0.8) / 0.2, 1.5)) : Math.pow(t, 2.6);
       // przy sylwetce pacha jest wycięta odrobinę szerzej, żeby ramię nie przecinało krawędzi tkaniny
       const yArm = a.Dts - a.Gp - sil.lowerArm - (useFig ? 1.2 : 0), yTip = a.Dts - 4.8 + (useFig ? 2.2 : 0) + (sil.bok > 0 ? Math.max(0, 1 - sil.bok / 9) * 3.4 : 0), yc = (yArm + yTip) / 2, hy = (yTip - yArm) / 2, bokS = sil.bok > 0 ? Math.max(0, 1 - sil.bok / 9) : 0, wz = 5.4 + sil.lowerArm * 0.3 + (useFig ? 2 : 0) + bokS * 1.8;
@@ -490,7 +527,7 @@
         }
         if (over) { pt[0] += Math.cos(phi) * over * 0.9; pt[2] += Math.sin(phi) * over * 0.9; }
         const t = uvOf(u, phi, y, yNP); pt.push(cut, t[0], t[1]); return pt;
-      }, gm));
+      }, gm), 'mixed');
       // wysokość linii dekoltu dla danego kąta (ta sama reguła co wycięcie w powłoce)
       const neckY = (phi) => {
         const sn = Math.sin(phi), cs = Math.cos(phi), yC = sn > 0 ? yCf : yCb, shp = sn > 0 ? nkF : p.nkb;
@@ -504,7 +541,7 @@
         for (let i = 0; i < g.ns; i++) { const l = Math.hypot(nrm[i * 3], nrm[i * 3 + 1], nrm[i * 3 + 2]) || 1; nrm[i * 3] /= l; nrm[i * 3 + 1] /= l; nrm[i * 3 + 2] /= l; }
         for (let r = 0; r < g.nr; r++) { const k = g.rmap[r] * 3; nr[r * 3] = nrm[k]; nr[r * 3 + 1] = nrm[k + 1]; nr[r * 3 + 2] = nrm[k + 2]; }
         const geo = new T3.BufferGeometry(); geo.setAttribute('position', new T3.BufferAttribute(pos, 3)); geo.setAttribute('uv', new T3.BufferAttribute(uv, 2)); geo.setAttribute('normal', new T3.BufferAttribute(nr, 3)); geo.setIndex(new T3.BufferAttribute(Uint32Array.from(g.tri), 1));
-        addG(new T3.Mesh(geo, gm));
+        addG(new T3.Mesh(geo,gm),model.d.sewn?.plan?.circle?'mixed':'top',model.d.sewn?.plan?.circle?g.grp:null);
         if (sil.strap && sil.strap.F && sil.strap.B && g.hold.length === 4 && figArmAt) { // ramiączka: od punktu wszycia z przodu przez bark do punktu wszycia z tyłu
           // pary punktów wszycia wyznacza położenie, a nie kolejność na liście: po każdej stronie ciała punkt bardziej z przodu łączy się z tym bardziej z tyłu
           const hs = Array.from(g.hold), sideH = (sg) => hs.filter((i) => Math.sign(X[i * 3] || 1e-9) === sg).sort((i, j) => X[j * 3 + 2] - X[i * 3 + 2]), prs = [1, -1].map((sg) => { const l = sideH(sg); return l.length === 2 ? [l[0], l[1], sg] : null; });
@@ -589,7 +626,7 @@
     if (sil.strap) { // ramiączka: wąskie paski od górnej krawędzi nad biustem przez ramię do tyłu albo do szyi
       const yU2 = a.Dts - a.Gp - sil.lowerArm, yFc = a.Dps - a.Wg + Math.max(2, Math.min(12, p.bh || 6)), yB = yU2 - 1.2;
       let yF = yFc - 0.4; if (!(sil.strap || p.bk === 'luk') || p.bk === 'serce') for (let it = 0; it < 3; it++) { const wE = 1 - Math.pow(Math.min(1, (a.Rg / 2) / fit(yF).a), 2.2); yF = Math.max(yU2 + (yFc - yU2) * wE + (p.bk === 'serce' ? wE : 0), Math.min(yU2, yFc - 4.5)) - 0.4; } // początek ramiączka leży na górnej krawędzi
-      const ySh = a.Dts - 1.6, x0 = a.Rg / 2, xn = (a.os / (2 * Math.PI)) * 1.02, hal = sil.strap.type === 'szyja';
+      const ySh = a.Dts - 1.6, x0 = a.Rg / 2+(p.studio?.strapShift||0), xn = (a.os / (2 * Math.PI)) * 1.02, hal = sil.strap.type === 'szyja';
       const ang = (x, y, front, sx) => { const t = Math.acos(Math.max(-0.98, Math.min(0.98, x / fit(y).a))), f = sx > 0 ? t : Math.PI - t; return front ? f : TAU - f; };
       for (const sx of [1, -1]) addG(surface(2, 48, (u, v) => {
         let y, phi, x = x0;
@@ -603,6 +640,27 @@
     if (sil.band) { // pasek w talii na sukience: gładki pierścień odrobinę nad powierzchnią
       const hb = sil.band, bm2 = gm.clone(); if (!ps) bm2.color = new T3.Color(state.color).multiplyScalar(0.82);
       const ring = surface(96, 3, (u, v) => { const phi = u * TAU, y = hb / 2 - hb * v, q = sect(Math.max(y, 0.01), phi), l = Math.hypot(q[0], q[2]) || 1; return [q[0] * (1 + 0.45 / l), y, q[2] * (1 + 0.45 / l), 0, u * uN, v]; }, bm2); ring.renderOrder = 2; grp.add(ring);
+    }
+    if(sil.raglan&&state.seams){
+      const seamM=new T3.MeshStandardMaterial({color:new T3.Color(state.color).multiplyScalar(.55),roughness:.9});
+      for(const sign of [-1,1])for(const front of [-1,1]){
+        const pts=[];for(let i=0;i<=24;i++){const t=i/24,y=a.Dts-4-t*(a.Gp-4),angle=(1-t)*1.08+.12,ph=sign===1?front*angle:Math.PI-front*angle;const v=sect(y,ph);pts.push(new T3.Vector3(v[0]*1.015,y,v[2]*1.02));}
+        grp.add(new T3.Mesh(new T3.TubeGeometry(new T3.CatmullRomCurve3(pts),24,.12,4,false),seamM));
+      }
+    }
+    if(sil.hood){
+      const hh=sil.hood,base=a.Dts-2;
+      addG(surface(64,40,(u,v)=>{const ph=(.93+u*1.65)*Math.PI,w=Math.max(.45,Math.sin(Math.PI*(.18+.82*v)))*(a.os*.31);
+        return [Math.cos(ph)*w,base+hh*v*.88,-1+Math.sin(ph)*w*1.08,0,u*uN,hh*v/tx.tile];
+      },gm.clone()));
+    }
+    if(sil.opening){
+      const high=a.Dts-a.os/5-1,low=-p.dl,mat=gm.clone(),width=sil.opening==='zip'?.35:1.6;
+      addG(surface(2,52,(u,v)=>{const y=high+(low-high)*v,q=sect(y,Math.PI/2);return [(u-.5)*width,y,q[2]+.3,0,u,(high-y)/tx.tile];},mat));
+      if(!['zip','invisible'].includes(sil.opening)){
+        const bt=new T3.MeshStandardMaterial({color:new T3.Color(state.color).multiplyScalar(.42)}),num=sil.opening==='jacket'?2:Math.max(3,Math.round((high-low)/8));
+        for(let i=0;i<num;i++){const y=high-(high-low)*(.1+.8*i/(num-1)),q=sect(y,Math.PI/2),button=new T3.Mesh(new T3.SphereGeometry(.43,10,6),bt);button.scale.z=.45;button.position.set(0,y,q[2]+.62);grp.add(button);}
+      }
     }
     if (sil.top === 'waist' && p.pasek > 0) {
       addG(surface(96, 2, (u, v) => { const phi = u * TAU, y = p.pasek * (1 - v), s = fit(Math.min(y, 0)); return [(s.a + 0.25) * Math.cos(phi), y, s.z + (s.b + 0.25) * Math.sin(phi), 0, u * uN, y / tx.tile]; }, gm.clone()));
@@ -646,6 +704,7 @@
         el.append(bz ? 'Góra kończy się na środku ' : gpv >= 0 ? 'Dekolt kończy się ' : 'Dekolt schodzi ', Object.assign(document.createElement('b'), { textContent: f1(Math.abs(gpv)) + ' cm' }), gpv >= 0 ? ' nad linią biustu' : ' poniżej linii biustu');
       }
     }
+    $('renderKind').textContent=sil.empty?'':model.d.approx||sil.partial?'Przybliżenie · część szwów nierozpoznana':sil.pants||sil.studioSkirt||sil.hood||sil.opening||sil.raglan?'Podgląd kształtu · uproszczony model 3D':topSim?.S?.done&&model.d.sewn?.plan?'Symulacja części wykroju':topSim?'Przymiarka · zszywane części':'Podgląd konstrukcji na manekinie';
     if (sil.empty) { while (grp.children.length > nBody) { const o = grp.children[grp.children.length - 1]; grp.remove(o); if (o.geometry) o.geometry.dispose(); } $('hemGap').textContent = ''; $('gap').textContent = ''; $('simS').textContent = ''; }
     const refB = refAdd(grp, floor);
     g3.scene.add(grp); g3.group = grp;

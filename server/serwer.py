@@ -283,6 +283,8 @@ class H(BaseHTTPRequestHandler):
         if path == '/api/claude':
             return self.claude()
         if path == '/api/render/health':
+            if os.environ.get('WK_NO_RENDER')=='1':
+                return self.send(503, {'ok': False, 'error': 'Blender niedostępny, działa podgląd 3D.'})
             with lock:
                 return self.send(200, {'ok': True, 'blender': state['version'] or ('gotowy' if state['ready'] else 'uruchomi się przy pierwszym zadaniu'), 'queue': len(queue), 'error': state['error']})
         m = re.match(r'^/api/render/jobs/([a-f0-9]{32})(/result)?$', path)
@@ -307,7 +309,7 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, data, 'image/png' if j['kind'] == 'render' else 'application/octet-stream')
         if STATIC and not path.startswith('/api/'):
             fp = os.path.normpath(os.path.join(STATIC, path.lstrip('/') or 'index.html'))
-            if fp.startswith(os.path.abspath(STATIC)) and os.path.isfile(fp):
+            if os.path.commonpath([os.path.realpath(fp),os.path.realpath(STATIC)])==os.path.realpath(STATIC) and os.path.isfile(fp):
                 data, ctype = open(fp, 'rb').read(), TYPES.get(os.path.splitext(fp)[1], 'application/octet-stream')
                 m = re.match(r'^bytes=(\d*)-(\d*)$', self.headers.get('Range', ''))
                 if m and (m.group(1) or m.group(2)):  # Safari odtwarza film tylko wtedy, gdy serwer umie oddać wskazany fragment pliku
@@ -427,7 +429,7 @@ def main():
     threading.Thread(target=worker, daemon=True).start()
     threading.Thread(target=janitor, daemon=True).start()
     log('Usługa renderująca Wykrojnika na porcie', PORT, '| dane:', DATA, '| Blender:', BLENDER)
-    ThreadingHTTPServer(('0.0.0.0', PORT), H).serve_forever()
+    ThreadingHTTPServer((os.environ.get('WK_HOST','0.0.0.0'), PORT), H).serve_forever()
 
 
 if __name__ == '__main__':
