@@ -85,7 +85,7 @@
   function insets() {
     const wide = $('stage').getBoundingClientRect().width > 760;
     if (state.tab === 'prz') return { l: 12, r: 12 }; // w Przymiarce wykrój ma własną kolumnę
-    if (state.tab === 'kroj' && wide && state.style !== 'pusty') return { l: 12, r: 452 }; // w Krojeniu prawy panel jest szerszy, bo mieści rozłożenie na beli
+    if (state.tab === 'kroj' && wide && state.style !== 'pusty') return { l: 12, r: $('stage').getBoundingClientRect().width <= 900 ? 372 : 452 }; // w Krojeniu prawy panel jest szerszy, bo mieści rozłożenie na beli
     return { l: state.panel && wide ? 348 : 12, r: wide && state.style !== 'pusty' && state.panel !== 'proj' ? 348 : 12 };
   }
   function showZoom() {

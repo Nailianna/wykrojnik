@@ -547,6 +547,30 @@ h3,#card .rsec>h2{font-size:19px;font-weight:600;line-height:1.2}
 #crumbName{font-size:19px;font-weight:600}
 .hcard .hb b{font-size:20px;font-weight:600}
 .hlast .hb b{font-size:40px;font-weight:600}
+/* porządki: czytelność poza głównym przebiegiem (okno wykroju z pliku, Ze zdjęcia, Modelki, komunikaty, dodatki) i wąskie okno */
+button:disabled{opacity:1;cursor:default}
+button:disabled:not(.ic){background:var(--field);color:var(--mute);border-color:var(--line)}
+button.ic:disabled{opacity:.35}
+input::placeholder,textarea::placeholder{color:var(--mute);opacity:.9}
+.msg{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.msgGo{background:var(--bordo);color:var(--onbordo)}
+.num.szt::after{content:"szt."}
+#exForm select,#exBase{width:auto!important;max-width:none;min-width:0}
+@media (max-width:900px){
+  #card{display:block}
+  .crumb{display:flex}
+  header{gap:6px;padding:0 10px}
+  header .crumb{min-width:0;flex:0 1 auto;overflow:hidden}
+  #crumbName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
+  body>footer{overflow-x:auto;scrollbar-width:thin}
+  body>footer>*{flex:none}
+  body[data-tab=prz] #cv,body[data-tab=prz] #colT2d,body[data-tab=prz] #stage::after{display:none}
+  body[data-tab=prz] #gl,body[data-tab=prz] #blImg,body[data-tab=prz] #glNote{left:0!important;width:calc(100% - 320px)!important}
+  body[data-tab=prz] #colT3d{left:20px}
+  body[data-tab=prz] #chips{left:calc((100% - 320px) / 2)}
+  body[data-tab=prz] #card{width:320px}
+  body[data-tab=kroj] #card{width:360px}
+}
 </style>
 </head>
 <body>
@@ -776,7 +800,7 @@ h3,#card .rsec>h2{font-size:19px;font-weight:600;line-height:1.2}
             <label class="f"><span>Mnożnik długości</span><span class="num"><input id="exK" type="number" min="0.2" max="4" step="0.1" value="1"></span></label>
             <label class="f"><span>Dodatkowa długość</span><span class="num"><input id="exPlus" type="number" min="0" max="300" step="1" value="0"></span></label>
             <label class="f"><span>Gotowa szerokość</span><span class="num"><input id="exW" type="number" min="1" max="60" step="0.5" value="5"></span></label>
-            <label class="f"><span>Liczba sztuk</span><span class="num"><input id="exN" type="number" min="1" max="8" step="1" value="1"></span></label>
+            <label class="f"><span>Liczba sztuk</span><span class="num szt"><input id="exN" type="number" min="1" max="8" step="1" value="1"></span></label>
             <div class="row"><button id="exAdd">Dodaj do projektu</button></div>
           </details>
         </div>
