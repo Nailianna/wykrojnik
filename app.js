@@ -458,7 +458,12 @@
   function fabricSrcUi() {
     let el = $('tkSrc'); if (!el) { el = mkEl('div'); el.id = 'tkSrc'; el.className = 'tksrc'; el.innerHTML = '<i aria-hidden="true"></i><span><b></b><small></small></span>'; $('rtTk').querySelector('h2').after(el); }
     const mat = state.style === 'import' && state.imp && state.imp.an && state.imp.an.mat;
-    el.hidden = !mat; if (!mat) return;
+    el.hidden = state.style === 'pusty'; if (el.hidden) return;
+    if (!mat) { // fason z katalogu albo wykrój bez analizy: próbka z nazwą i zdaniem, skąd jest kolor
+      /** @type {HTMLElement} */ (el.querySelector('i')).style.background = state.color;
+      el.querySelector('b').textContent = FAB[state.fabric] ? FAB[state.fabric].name : '';
+      el.querySelector('small').textContent = state.fabricSample && state.fabricSample.source ? 'Kolor z próbki: ' + state.fabricSample.source + '.' : String(state.color).toLowerCase() === LOOK0.color ? 'Kolor domyślny. Zmienisz go niżej.' : 'Kolor wybrałaś sama.';
+      return; }
     const okC = /^#[0-9a-f]{6}$/i.test(mat.kolor || ''), sameC = okC && String(state.color).toLowerCase() === String(mat.kolor).toLowerCase(), okF = !!FAB[mat.id] && state.fabric === mat.id;
     /** @type {HTMLElement} */ (el.querySelector('i')).style.background = state.color;
     el.querySelector('b').textContent = FAB[state.fabric] ? FAB[state.fabric].name : '';
@@ -767,7 +772,7 @@
         if (hideG.size && (q.s === 'grain' || q.text === 'nitka prosta') && hideG.has(pk(q))) continue;
         if (q.t === 'poly') {
           if (q.s === 'grid' && !state.grid) continue;
-          s += `<path class="${q.s}" d="M${q.pts.map((a) => a[0].toFixed(3) + ' ' + a[1].toFixed(3)).join('L')}${q.closed ? 'Z' : ''}"/>`;
+          s += `<path class="${q.s}${q.closed ? ' zam' : ''}" d="M${q.pts.map((a) => a[0].toFixed(3) + ' ' + a[1].toFixed(3)).join('L')}${q.closed ? 'Z' : ''}"/>`; // wypełniam tylko zamknięty obrys elementu
         } else if (!q.lab || state.labels) {
           s += `<text ${q.lab ? 'class="lb" ' : ''}x="${q.x}" y="${q.y}" font-size="${q.size === 'L' ? 1.5 : 0.75}" ${q.size === 'L' ? 'font-weight="600"' : ''} text-anchor="${q.anchor || 'start'}"${q.rot ? ` transform="rotate(${q.rot} ${q.x} ${q.y})"` : ''}>${esc(q.text)}</text>`;
         }

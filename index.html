@@ -489,7 +489,8 @@ nav,header,footer,#appbar{backdrop-filter:none;-webkit-backdrop-filter:none;back
 .stage,#home,body[data-page] #panel{background:var(--bg)}
 .hact button:hover,.hcard:hover{transform:none}
 /* rysunek 2D: elementy wypełnione, nazwa i nitka prosta w środku, linia szycia przerywana; PDF bez zmian */
-#cv path.cut{fill:var(--piece);stroke:var(--ink)}
+#cv path.cut{stroke:var(--ink)}
+#cv path.cut.zam{fill:var(--piece)}
 #cv path.sew{stroke-dasharray:5 4}
 #cv text[font-size="1.5"]{fill:var(--piece-ink);font-weight:700}
 #cv path.grain{stroke:var(--piece-ink)}
@@ -514,6 +515,22 @@ nav,header,footer,#appbar{backdrop-filter:none;-webkit-backdrop-filter:none;back
 .hcard .hth{background:var(--field)}
 .hlast{grid-template-columns:1.3fr 1fr}
 .hlast .hth{border-right:1px solid var(--line)}
+/* Przymiarka: tytuły kolumn, sekcje panelu oddzielone linią, próbka tkaniny z nazwą i źródłem koloru, referencja w ramce */
+.coltitle{display:none;position:absolute;top:14px;z-index:2;font:600 22px/1 var(--serif);color:var(--ink);pointer-events:none}
+body[data-tab=prz] .coltitle{display:block}
+#colT2d{left:20px}#colT3d{left:calc(34% + 20px)}
+body[data-tab=prz] #cv{top:50px;height:calc(100% - 50px)}
+body[data-tab=prz] #gl{top:50px;height:calc(100% - 50px)}
+body[data-tab=prz] #stage::after{content:"";position:absolute;left:34%;top:0;bottom:0;border-left:1px solid var(--line);pointer-events:none}
+#card .rsec{padding:18px 0 20px}
+#card .rsec+.rsec{border-top:1px solid var(--line)}
+#rtFit,#rtChk,#rtKroj{border-top:0!important}
+#card .rsec>h2{font-size:24px;margin:0 0 12px}
+.tksrc{gap:16px;margin:0 0 16px}
+.tksrc i{width:84px;height:84px;border-radius:6px}
+.tksrc b{font:600 20px/1.2 var(--serif)}
+.tksrc small{font-size:13px}
+#refImg{padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:4px;max-height:460px;box-sizing:border-box}
 /* typografia: szeryf w logotypie, nagłówkach stron, nazwach projektów i tytułach sekcji; bezszeryfowy krój w kontrolkach, liczbach i podpisach */
 :root{--serif:"Cormorant Garamond",Georgia,"Times New Roman",serif;--sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
 body,#cv text{font-family:var(--sans)}
@@ -604,6 +621,7 @@ h3,#card .rsec>h2{font-size:19px;font-weight:600;line-height:1.2}
 <section class="stage" id="stage">
   <svg id="cv" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Podgląd wykroju"></svg>
   <canvas id="gl" hidden aria-label="Podgląd 3D na manekinie"></canvas>
+  <div class="coltitle" id="colT2d" aria-hidden="true">Wykrój 2D</div><div class="coltitle" id="colT3d" aria-hidden="true">Przymiarka 3D</div>
   <p id="glNote" class="note" hidden>Tego wykroju nie umiem jeszcze pokazać w 3D. Rysunek i ustawienia działają bez podglądu.</p>
   <div class="float" id="panel">
     <div class="head"><h2 id="panelT"></h2><button class="x" id="panelX" aria-label="Zamknij panel">✕</button></div>

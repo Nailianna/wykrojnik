@@ -128,7 +128,7 @@
         if (hideG.size && (q.s === 'grain' || q.text === 'nitka prosta') && hideG.has(pk(q))) continue;
         if (q.t === 'poly') {
           if (q.s === 'grid' && !state.grid) continue;
-          s += `<path class="${q.s}" d="M${q.pts.map((a) => a[0].toFixed(3) + ' ' + a[1].toFixed(3)).join('L')}${q.closed ? 'Z' : ''}"/>`;
+          s += `<path class="${q.s}${q.closed ? ' zam' : ''}" d="M${q.pts.map((a) => a[0].toFixed(3) + ' ' + a[1].toFixed(3)).join('L')}${q.closed ? 'Z' : ''}"/>`; // wypełniam tylko zamknięty obrys elementu
         } else if (!q.lab || state.labels) {
           s += `<text ${q.lab ? 'class="lb" ' : ''}x="${q.x}" y="${q.y}" font-size="${q.size === 'L' ? 1.5 : 0.75}" ${q.size === 'L' ? 'font-weight="600"' : ''} text-anchor="${q.anchor || 'start'}"${q.rot ? ` transform="rotate(${q.rot} ${q.x} ${q.y})"` : ''}>${esc(q.text)}</text>`;
         }
