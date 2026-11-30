@@ -126,9 +126,9 @@
       if (!d || (!d.sewn && !d.approx)) { say((d && d.sewErr) || 'Tego wykroju nie umiem jeszcze pokazać w 3D.', true); v = '2d'; }
       else if (!state.figure) { state.figure = true; say('Włączyłam sylwetkę, bo wczytany wykrój układa się tylko na niej.'); }
     }
-    state.view = v; if (v === '3d') state.tab = 'prz'; else if (!state.tab || state.tab === 'prz') state.tab = 'wykroj';
+    state.view = v; if (v === '3d') state.tab = 'prz'; else if (!state.tab) state.tab = 'wykroj'; // Przymiarka bez bryły 3D zostaje: wczytany wykrój pokazuje wtedy sam rysunek i panel
     $('v2d').setAttribute('aria-pressed', v === '2d'); $('v3d').setAttribute('aria-pressed', v === '3d');
-    $('cv').toggleAttribute('hidden', v !== '2d'); $('gl').toggleAttribute('hidden', v !== '3d');
+    $('cv').toggleAttribute('hidden', v !== '2d' && state.tab !== 'prz'); $('gl').toggleAttribute('hidden', v !== '3d'); $('glNote').hidden = !(state.tab === 'prz' && v !== '3d');
     document.querySelectorAll('[data-v]').forEach((el) => (el.hidden = el.dataset.v !== v));
     layoutUi(); persist(); draw(true); blTouch();
   }

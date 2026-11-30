@@ -78,14 +78,27 @@
   { // Druk jako osobny panel: wybór elementów, papier i układ; metraż, pasmanteria i lista krojenia zostają w Krojeniu
     const sec = /** @type {HTMLElement} */ (document.querySelector('[data-sec=druk]')), nw = mkEl('div'), hs = [...sec.querySelectorAll('h3')], from = hs.find((h) => h.textContent === 'Elementy do druku'), to = hs.find((h) => h.textContent === 'Ile tkaniny'); nw.dataset.sec = 'wydruk'; nw.hidden = true;
     if (from) { let n = /** @type {any} */ (from); while (n && n !== to) { const nx = n.nextElementSibling; nw.appendChild(n); n = nx; } } sec.after(nw); }
-  // prawy panel: Dopasowanie i Sprawdzenie jako dwie zakładki, stale widoczne obok wykroju i podglądu
+  // prawy panel projektu: w Przymiarce kolejno Dopasowanie, Fason, Tkanina i Referencja, w Wykroju samo Sprawdzenie
   let rt = 'fit';
-  { const fitSec = /** @type {HTMLElement} */ (document.querySelector('[data-sec=wymiary]')), cb = $('card').querySelector('.body'), chk = mkEl('div'), fit = mkEl('div'), hd = $('card').querySelector('.head'), tabs = mkEl('div');
-    chk.id = 'rtChk'; fit.id = 'rtFit'; while (cb.firstChild) chk.appendChild(cb.firstChild); fitSec.removeAttribute('data-sec'); fitSec.hidden = false; fit.appendChild(fitSec); cb.append(fit, chk);
-    tabs.className = 'seg'; tabs.id = 'rtTab'; for (const [k, t] of [['fit', 'Dopasowanie'], ['chk', 'Sprawdzenie']]) { const b = mkEl('button'); b.dataset.rt = k; b.textContent = t; b.addEventListener('click', () => { rt = k; rtUi(); }); tabs.appendChild(b); }
-    hd.querySelector('h2').replaceWith(tabs); $('cardX').hidden = true; }
-  function rtUi() { { let n = $('wzFitN'); const on = state.style === 'import' && !!state.imp && !!state.imp.wz; if (on && !n) { n = mkEl('p'); n.id = 'wzFitN'; n.className = 'note'; $('rtFit').prepend(n); } if (n) { n.hidden = !on; n.textContent = wzFit || 'Ten wykrój dobieram do wymiarów modelki. Zmień modelkę albo jej wymiary, a przeliczę elementy.'; } }
-    $('rtFit').hidden = rt !== 'fit'; $('rtChk').hidden = rt !== 'chk'; $('rtTab').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.rt === rt))); }
+  { const fitSec = /** @type {HTMLElement} */ (document.querySelector('[data-sec=wymiary]')), cb = $('card').querySelector('.body'), chk = mkEl('section'), hd = $('card').querySelector('.head');
+    const sec = (id, title) => { const s = mkEl('section'), h = mkEl('h2'); s.id = id; s.className = 'rsec'; h.textContent = title; s.append(h); return s; };
+    const fit = sec('rtFit', 'Dopasowanie'), fas = sec('rtFas', 'Fason'), tk = sec('rtTk', 'Tkanina'), ref = sec('rtRef', 'Referencja');
+    chk.id = 'rtChk'; chk.className = 'rsec'; { const h = mkEl('h2'); h.textContent = 'Sprawdzenie'; chk.append(h); } while (cb.firstChild) chk.appendChild(cb.firstChild);
+    fitSec.removeAttribute('data-sec'); fitSec.hidden = false;
+    // Dopasowanie: modelka i wzrost, wyniki przymiarki 3D, długość wczytanego wykroju i luz
+    const pr = mkEl('div'); pr.className = 'f2'; pr.innerHTML = '<span>Modelka</span><select id="profD" aria-label="Modelka w tym projekcie"></select>';
+    const wz = mkEl('p'); wz.className = 'note'; wz.id = 'profDN';
+    fit.append(pr, wz, chk.querySelector('#fitN'), $('dopEmpty'), $('dopImp'));
+    const luz = /** @type {HTMLElement} */ ($('p_luzG').closest('[data-if=luz]')); if (luz) fit.append(luz);
+    // Fason: opcje fasonu albo, dla wczytanego wykroju, rozmiar z arkusza, uwagi z analizy i poprawianie szwów
+    fas.append($('impBox'), $('fOpts'));
+    // Tkanina: rodzaj, kolor i wzór z dotychczasowego panelu
+    const tkSec = /** @type {HTMLElement} */ (document.querySelector('[data-sec=tkanina]')); while (tkSec.firstChild) tk.appendChild(tkSec.firstChild);
+    const im = mkEl('img'); im.id = 'refImg'; im.alt = 'Ilustracja ubrania z instrukcji wykroju'; const rn = mkEl('p'); rn.className = 'note'; rn.id = 'refN'; ref.append(im, rn); ref.hidden = true;
+    cb.append(fit, fas, tk, ref, chk); hd.hidden = true; fitSec.remove();
+    $('profD').addEventListener('change', () => { $('prof').value = $('profD').value; $('prof').dispatchEvent(new Event('change')); }); }
+  function rtUi() { { let n = $('wzFitN'); const on = state.style === 'import' && !!state.imp && !!state.imp.wz; if (on && !n) { n = mkEl('p'); n.id = 'wzFitN'; n.className = 'note'; $('rtFit').prepend(n); $('rtFit').prepend($('rtFit').querySelector('h2')); } if (n) { n.hidden = !on; n.textContent = wzFit || 'Ten wykrój dobieram do wymiarów modelki. Zmień modelkę albo jej wymiary, a przeliczę elementy.'; } }
+    { const s = $('prof'), d = $('profD'); if (d.innerHTML !== s.innerHTML) d.innerHTML = s.innerHTML; d.value = s.value; const m = cur(); $('profDN').textContent = 'Wzrost ' + f1(m.wzrost) + ' cm, biust ' + f1(m.og) + ', talia ' + f1(m.ot) + ', biodra ' + f1(m.ob) + ' cm. Wymiary zmienisz na stronie Modelki.'; } }
   const PT = { proj: 'Projekty', wydruk: 'Druk', druk: 'Krojenie', insp: 'Inspiracja', tkanina: 'Tkanina', fason: 'Fason', wgrane: 'Wgrane wykroje', wymiary: 'Dopasowanie', modelka: 'Modelka' };
   function cardUi() { const none = state.style === 'pusty' || state.panel === 'proj'; state.card = true; $('card').toggleAttribute('hidden', none); $('cardBtn').hidden = true; rtUi(); }
   // poziom aplikacji: Projekty (pulpit), Katalog fasonów i Modelki z górnego paska oraz Ze zdjęcia to strony na cały ekran, nie panele obok wykroju
@@ -104,13 +117,16 @@
     document.querySelectorAll('nav [data-panel]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.panel === state.panel));
     { const fl = FLOW.filter((x) => !refOff.includes(x)), k = fl.indexOf(state.panel), nx = state.panel === 'wgrane' ? 'tkanina' : k >= 0 && k < fl.length - 1 ? fl[k + 1] : null; $('panelF').hidden = !nx; $('next').textContent = nx ? 'Dalej: ' + PT[nx].toLowerCase() : ''; $('next').dataset.to = nx || ''; }
     cardUi();
-    const ins = insets(), gl0 = ins.l > 12 ? ins.l - 12 : 0, gr0 = ins.r > 12 ? ins.r - 12 : 0; $('gl').style.left = gl0 + 'px'; $('gl').style.width = 'calc(100% - ' + (gl0 + gr0) + 'px)';
+    const ins = insets(), gl0 = ins.l > 12 ? ins.l - 12 : 0, gr0 = ins.r > 12 ? ins.r - 12 : 0; $('gl').style.left = state.tab === 'prz' ? '' : gl0 + 'px'; $('gl').style.width = state.tab === 'prz' ? '' : 'calc(100% - ' + (gl0 + gr0) + 'px)';
     $('mini').style.left = ins.l + 'px';
 
     document.documentElement.dataset.theme = state.theme === 'dark' ? 'dark' : 'light';
     appbarUi(); tabsUi();
   }
-  function goPanel(id) { if (id === 'proj') { homeShow(true); return; } if (id && !$('home').hidden) $('home').hidden = true; state.panel = id; if (id === 'tkanina' && state.view !== '3d') { layoutUi(); setView('3d'); return; } if (id === 'druk' && state.view !== '2d') { layoutUi(); setView('2d'); return; } layoutUi(); persist(true); draw(true); }
+  // dawne panele projektu prowadzą teraz do zakładki i jej sekcji
+  const AT = { tkanina: ['prz', 'rtTk'], wymiary: ['prz', 'rtFit'], wgrane: ['prz', 'rtFas'], druk: ['kroj', ''], wydruk: ['kroj', ''] };
+  function goPanel(id) { if (id === 'proj') { homeShow(true); return; } if (id && !$('home').hidden) $('home').hidden = true;
+    if (AT[id]) { state.panel = ''; setTab(AT[id][0]); const el = AT[id][1] && $(AT[id][1]); if (el) el.scrollIntoView({ block: 'start' }); return; } state.panel = id; if (id === 'tkanina' && state.view !== '3d') { layoutUi(); setView('3d'); return; } if (id === 'druk' && state.view !== '2d') { layoutUi(); setView('2d'); return; } layoutUi(); persist(true); draw(true); }
   document.querySelectorAll('#appbar [data-go]').forEach((b) => b.addEventListener('click', () => goPanel(b.dataset.go)));
   document.querySelectorAll('nav [data-panel]').forEach((b) => b.addEventListener('click', () => goPanel(state.panel === b.dataset.panel && $('home').hidden ? null : b.dataset.panel)));
   $('next').addEventListener('click', () => { if ($('next').dataset.to) { goPanel($('next').dataset.to); document.querySelector('#panel .body').scrollTop = 0; } });
