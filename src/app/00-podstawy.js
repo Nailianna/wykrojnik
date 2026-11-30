@@ -1,7 +1,7 @@
 /* Wykrojnik: interfejs */
 (function () {
   'use strict';
-  const BUILD = { v: '0.121.0', n: 151, date: '2026-11-30' };
+  const BUILD = { v: '0.122.0', n: 152, date: '2026-11-30' };
   const DIAG = { err: '', sim: 0 }; window.addEventListener('error', (e) => { DIAG.err = String((e && e.message) || e).slice(0, 200) + (e && e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno : ''); });
   /* warstwa samych opisów i oznaczeń bywa w pliku obok warstw rozmiarów: nie jest rozmiarem i nie można jej wybrać */
   const realSizes = (zs) => (zs || []).filter((z) => !/indicat|instruc|annot|notes?\b|guide|oznacz|wskaz/i.test(z));
@@ -38,7 +38,7 @@
     active: 'p1', style: 'sk_prosta',
     p: /** @type {WParams} */ ({ dl: 58, kn: 55, gf: 9, fac: 'laczone', facW: 5, flare: 0, gora: 'ramiona', bk: 'prosta', bh: 6, gr: 5, gh: 9, gd: 11, gg: 5, gp: 6, ram: 'brak', ramW: 1, rekL: 0, dol: '', fit: 'regular', baza: 'wlasna', extras: [], falN: false, falR: false, marsz: false, sciag: false, tren: 0, kop: false, pasT: 0, zakK: 2.5, rek: 'brak', mank: false, bok: 0, ff: 1, zp: 'bok', kol: 'brak', kolW: 3, rozp: 0, nk: 'okragly', nkb: 'okragly', nd: 0, nw: 0, nb: 0, luzG: 4, luzB: 2, luzT: 1, saSzew: 1.5, saTalia: 1, saDol: 4, pasek: 3 }),
     grid: false, tiles: true, view: '2d', color: '#d9447d', fabric: 'bawelna', bust: true, seams: true, figure: false, labels: true, layers: [{ role: 'wierzch' }], print: 'gladka', color2: '#fff4e2', pscale: 100, panel: 'fason', card: true, theme: 'dark',
-    fabricSample:null, inspH: [], wish: [], sim: true, sel: {}, paper: 'a4', pack: true, fabW: 140, printImg: null, projects: [], proj: null,
+    fabricSample:null, inspH: [], wish: [], sim: true, sel: {}, paper: 'a4', pack: true, fabW: 140, tab: 'prz', printImg: null, projects: [], proj: null,
   };
   const DEF_P = JSON.parse(JSON.stringify(state.p));
   // projekt = fason, parametry, modelka, tkanina i ustawienia druku; modelki są wspólne dla wszystkich projektów
@@ -104,7 +104,8 @@
   function uiMark() { if (!uiReady) return; try { localStorage.setItem(UIK, JSON.stringify({ home: !$('home').hidden, t: Date.now() })); } catch (e) {} }
   function uiResume() { try { const u = JSON.parse(localStorage.getItem(UIK) || 'null'); return !!u && u.home === false ; } catch (e) { return false; } }
   let saveBad = false;
-  function saveState(ok) { if (saveBad === !ok) return; saveBad = !ok; const w = document.getElementById('saveWarn'); if (w) w.hidden = ok; }
+  function saveState(ok) { if (saveBad === !ok) return; saveBad = !ok; const w = document.getElementById('saveWarn'); if (w) w.hidden = ok; saveStUi(); }
+  function saveStUi() { const e = document.getElementById('saveSt'); if (!e) return; e.textContent = saveBad ? 'Nie zapisano zmian' : 'Zapisano'; e.classList.toggle('bad', saveBad); }
   window.addEventListener('beforeunload', (e) => { if (saveBad) { e.preventDefault(); e.returnValue = ''; } });
   function persist(noHist) {
     const pr = projCur(); if (pr) { if(pr.tmp&&state.style!=='pusty')pr.tmp=false; const ns = snap(), k = snapKey(ns); if (pr.key === undefined) pr.key = k; else if (pr.key !== k) { pr.key = k; pr.updated = Date.now(); } pr.snap = ns; }

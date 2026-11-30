@@ -287,6 +287,7 @@
       const ids = pns.map((p) => 'arkusz:' + p); st.extra.forEach((x) => x.pages.forEach((p) => ids.push(x.key + ':' + p.pn))); shots.forEach((s) => { if (!ids.includes(s.id)) ids.push(s.id); });
       busySet(bz, 'Claude ogląda strony i opisuje elementy (krok 3 z 3). To zwykle trwa od pół minuty do dwóch minut.');
       st.sent = { max, img: shots.map((s) => s.id) };
+      { const ill = new Set(take.filter((w) => w.score === 99).map((w) => w.x.key + ':' + w.pn)); st.ill = shots.filter((s) => !String(s.id).startsWith('arkusz:')).map((s) => ({ id: s.id, blob: s.blob, ill: ill.has(s.id) })); } // ilustracja ubrania zostaje przy projekcie jako referencja
       const raw = await anAsk(anPrompt(st, shots), shots.map((s) => s.blob), anCtl.signal);
       if (anSt !== st) return;
       st.res = anClean(raw, st.pieces.length, st.data.sizes, ids, (st.edges || []).map((e) => 'k' + (e.pi + 1) + e.id)); stat(''); anShow();
@@ -351,7 +352,7 @@
     const name = ($('anName').value.trim() || d.name).slice(0, 60), pieces = anApply(window.PatImport.pick(d, size), an);
     { const okC = an.mat && /^#[0-9a-f]{6}$/i.test(an.mat.kolor || ''), nc = okC ? '' : nameColor([name, r.nazwa, anSt.sheet && anSt.sheet.name].concat((anSt.extra || []).map((x) => x.name)).join(' ')); /** @type {any} */ (an).mat = Object.assign({ id: '', nazwa: '', kolor: '' }, an.mat || {}, okC ? {} : { kolor: nc || CALICO, zNazwy: !!nc, brak: !nc }); }
     const sn = freshLook(snap(), an.mat); sn.style = 'import'; sn.imp = Object.assign({ name, sizes: d.sizes, size, pieces, an }, d.raster ? { raster: true } : {}); sn.sel = {}; sn.layers = [{ role: 'wierzch' }];
-    addProj(name, sn); storeSource(state.proj,d); impFill(); $('anBox').hidden = true; anSt = null; homeShow(false); if (state.view !== '2d') setView('2d'); goPanel('wgrane');
+    addProj(name, sn); storeSource(state.proj,d); { const ills = anSt.ill || [], pick = ills.find((x) => an.mat && x.id === an.mat.zrodlo) || ills.find((x) => x.ill); if (pick) illStore(state.proj, { blob: pick.blob, src: pick.id }); } impFill(); $('anBox').hidden = true; anSt = null; homeShow(false); if (state.view !== '2d') setView('2d'); goPanel('wgrane');
     say('Zapisałam wykrój jako projekt: ' + plN(pieces.length, 'element', 'elementy', 'elementów') + (size ? ', rozmiar ' + size : '') + '.' + (an.mat && (FAB[an.mat.id] || /^#[0-9a-f]{6}$/i.test(an.mat.kolor || '')) ? ' Tkaninę' + (/^#[0-9a-f]{6}$/i.test(an.mat.kolor || '') && !an.mat.brak ? ' i kolor' : '') + ' ustawiłam według ' + (an.mat.zNazwy ? 'plików i nazwy wykroju.' : 'plików wykroju.') + (an.mat.brak ? ' Koloru w plikach nie ma, więc pokazuję surówkę.' : '') : ''));
   }
   function anRaw() { const sh = anSheetDoc(); if (!sh) return; $('anBox').hidden = true; anSt = null; homeShow(false); impLoad(sh.file); }
@@ -380,4 +381,4 @@
   $('anKeyIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); anKeyConnect(); } });
   $('hPdf').addEventListener('click', anOpen);
   // z ekranu wczytywania wykroju nawigacja boczna ma działać: zamyka ten ekran i idzie dalej
-  document.addEventListener('click', (e) => { if ($('anBox').hidden) return; const t = e.target instanceof Element ? e.target.closest('nav [data-panel], #navHome') : null; if (t) anClose(); }, true);
+  document.addEventListener('click', (e) => { if ($('anBox').hidden) return; const t = e.target instanceof Element ? e.target.closest('#appbar [data-go]') : null; if (t) anClose(); }, true);

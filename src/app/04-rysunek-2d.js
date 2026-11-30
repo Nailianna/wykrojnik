@@ -84,6 +84,8 @@
   let fitScale = 1, fitDist = 230;
   function insets() {
     const wide = $('stage').getBoundingClientRect().width > 760;
+    if (state.tab === 'prz') return { l: 12, r: 12 }; // w Przymiarce wykrój ma własną kolumnę
+    if (state.tab === 'kroj' && wide && state.style !== 'pusty') return { l: 12, r: 452 }; // w Krojeniu prawy panel jest szerszy, bo mieści rozłożenie na beli
     return { l: state.panel && wide ? 348 : 12, r: wide && state.style !== 'pusty' && state.panel !== 'proj' ? 348 : 12 };
   }
   function showZoom() {
@@ -104,7 +106,7 @@
       $('miniS').innerHTML = `<svg viewBox="0 0 ${lay.w} ${lay.h}" aria-hidden="true">` + lay.prims.filter((q) => q.t === 'poly' && q.s === 'cut').map((q) => `<path d="M${q.pts.map((a) => a[0].toFixed(1) + ' ' + a[1].toFixed(1)).join('L')}Z"/>`).join('') + '</svg>';
       render3d(refit);
     }
-    else {
+    if (state.view !== '3d' || state.tab === 'prz') { // w Przymiarce rysunek 2D stoi obok podglądu 3D
       if (!vb || refit) fitView();
       let s = '';
       if (state.tiles) for (const t of tl.pages) s += `<rect class="sheet" x="${t.x}" y="${t.y}" width="${tl.tw}" height="${tl.th}"/>`;

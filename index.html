@@ -406,6 +406,75 @@ nav,header,footer{backdrop-filter:blur(28px) saturate(1.7);-webkit-backdrop-filt
 .gal button .th{box-shadow:var(--rim)}
 @media (prefers-reduced-transparency:reduce){.float,.hcard,#cardBtn,#mini{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}}
 </style>
+<style id="uklad">
+/* układ z górnym paskiem: Projekty, Katalog fasonów, Modelki; boczny pasek nie istnieje */
+body{grid-template:52px auto 1fr 44px / 1fr}
+#appbar{grid-row:1;grid-column:1;flex-direction:row;align-items:center;gap:6px;padding:0 18px;border-right:0;border-bottom:1px solid var(--line);overflow:visible;z-index:9}
+#appbar .brand{font:650 17px "Bricolage Grotesque","Instrument Sans",system-ui,sans-serif;letter-spacing:-.01em;min-width:150px}
+#appbar .apptabs{display:flex;gap:4px;margin:0 auto}
+#appbar button{flex-direction:row;width:auto;padding:7px 14px;font-size:14px;border-radius:12px}
+#appbar button svg{width:18px;height:18px}
+#appbar button::before{display:none}
+#appbar .grow{flex:0 0 auto;min-width:0}
+header{grid-row:2;grid-column:1;min-height:52px}
+#ptabs{grid-row:3;grid-column:1;display:flex;gap:4px;padding:0 18px;border-bottom:1px solid var(--line)}
+#ptabs button{background:none;border-radius:0;padding:10px 14px;font-size:14px;color:var(--mute);border-bottom:2px solid transparent}
+#ptabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+#stage{grid-row:4;grid-column:1}
+body>footer{grid-row:5;grid-column:1}
+body{grid-template:52px auto auto 1fr 44px / 1fr}
+header .crumb{display:flex;align-items:center;gap:8px;font-size:15px}
+header .crumb button{background:none;padding:4px 6px;color:var(--mute);font-size:15px}
+header .crumb b{font-weight:600}
+header .savest{font-size:13px;color:var(--mute);margin-right:6px}
+header .savest.bad{color:var(--hot)}
+#home,#anBox,#przBox{left:0;top:52px}
+/* strony: Katalog fasonów, Modelki, Ze zdjęcia; panel zajmuje cały ekran pod paskiem */
+body[data-page=fason] #panel,body[data-page=modelka] #panel,body[data-page=insp] #panel{position:fixed;left:0;right:0;top:52px;bottom:0;width:auto;border-radius:0;box-shadow:none;z-index:6;background:var(--bg)}
+body[data-page] #panel .head{max-width:1120px;width:100%;margin:0 auto;padding:30px 36px 8px;box-sizing:border-box}
+body[data-page] #panel .head h2{font:650 30px/1.1 "Bricolage Grotesque","Instrument Sans",system-ui,sans-serif;letter-spacing:-.02em}
+body[data-page] #panel .body{max-width:1120px;width:100%;margin:0 auto;padding:6px 36px 60px;box-sizing:border-box}
+body[data-page] #panelX,body[data-page] #panelF{display:none}
+body[data-page=fason] .gal{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+body[data-page=modelka] [data-sec=modelka]{max-width:560px}
+/* Przymiarka: wykrój 2D, podgląd 3D i panel w trzech kolumnach; Wykrój: rysunek i Sprawdzenie */
+#card .rsec>h2{font-size:15px;margin:20px 0 10px}
+#card .rsec:first-child>h2{margin-top:4px}
+#card .head[hidden]{display:none}
+#card .body{padding-top:14px}
+#card .rsec{display:none}
+body[data-tab=prz] #rtFit,body[data-tab=prz] #rtFas,body[data-tab=prz] #rtTk,body[data-tab=prz] #rtRef:not([hidden]){display:block}
+body[data-tab=wykroj] #rtChk,body[data-tab=kroj] #rtKroj{display:block}
+body[data-tab=kroj] #card{width:440px}
+#rtKroj #rtDruk{margin-top:28px;padding-top:16px;border-top:1px solid var(--line)}
+body[data-tab=prz] #cv{inset:0 auto 0 0;width:34%;border-right:1px solid var(--line)}
+body[data-tab=prz] #gl{left:34%;width:calc(66% - 372px)}
+body[data-tab=prz] #card{top:0;bottom:0;right:0;width:372px;border-radius:0;box-shadow:none;border-left:1px solid var(--line)}
+body[data-tab=prz] #mini{display:none}
+body[data-tab=prz] #chips{left:calc(34% + (66% - 372px) / 2)}
+#glNote{position:absolute;top:45%;left:34%;width:calc(66% - 372px);text-align:center;padding:0 30px;box-sizing:border-box}
+#refImg{display:block;max-width:100%;max-height:420px;margin:0 auto;border-radius:10px;border:1px solid var(--line);background:#fff}
+.tksrc{display:flex;align-items:center;gap:12px;margin:0 0 12px}
+.tksrc[hidden]{display:none}
+.tksrc i{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);flex:none}
+.tksrc span{display:flex;flex-direction:column}
+.tksrc small{color:var(--mute);font-size:12.5px}
+/* Projekty: duża karta ostatnio otwartego projektu, potem W toku, Po eksporcie PDF i osobno wgrane wykroje */
+.hlast{display:grid;grid-template-columns:1.5fr 1fr;border-radius:18px;border:1px solid var(--line);background:var(--glass);overflow:hidden;min-height:260px}
+.hlast .hth{height:auto;min-height:260px}
+.hlast .hth{display:flex;align-items:center;justify-content:center;gap:24px;padding:24px;background:var(--field);cursor:pointer}
+.hlast .hth img{max-height:300px;max-width:100%;width:auto;height:auto}
+.hlast .hth svg{height:230px;width:auto;max-width:60%}
+.hlast .hth svg path{fill:color-mix(in srgb,var(--accent) 8%,var(--surface));stroke:var(--ink);stroke-width:1.2;vector-effect:non-scaling-stroke}
+.hlast .hb{display:flex;flex-direction:column;justify-content:center;gap:10px;padding:28px 32px}
+.hlast .hb b{font:650 28px/1.15 "Bricolage Grotesque","Instrument Sans",system-ui,sans-serif}
+.hlast .hb small{color:var(--mute);font-size:14px}
+.hlast .hb button{align-self:flex-start;margin-top:8px}
+#hMore{margin:8px 0 30px}
+#hMore summary{cursor:pointer;font-weight:600}
+#hMore #prList,#hMore #prNone,#hMore #prHome{display:none}
+#hWzS .gal{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+</style>
 </head>
 <body>
 <div id="splash" aria-hidden="true"><video id="spV" muted playsinline autoplay preload="auto" poster="splash.jpg" src="splash.mp4"></video><div class="spShade"></div>
@@ -442,44 +511,14 @@ nav,header,footer{backdrop-filter:blur(28px) saturate(1.7);-webkit-backdrop-filt
 <div id="busy" role="status" aria-live="polite" hidden><i></i><span id="busyTx"></span><b id="busyTm"></b></div>
 <div id="emptyN" hidden style="position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:4;padding:10px 16px;border-radius:12px;background:var(--glass);border:1px solid var(--line);font-size:13.5px;pointer-events:none">Wybierz fason w panelu, a ubiorę w niego manekin.</div>
 <div id="home" hidden><div class="hwrap">
-  <h1>Co dziś szyjemy?</h1>
-  <div class="hact"><button id="hNew"><b>Nowy projekt</b><span>Zacznij od fasonu i wymiarów modelki.</span></button><button id="hInsp"><b>Nowy z inspiracji</b><span>Wgraj zdjęcie, a dobiorę do niego wykrój.</span></button><button id="hPdf"><b>Nowy z pliku</b><span>Wgraj kupiony wykrój, a opiszę jego elementy.</span></button><button id="hGlb" hidden><b>Nowy z modelu 3D</b><span>Wgraj gotowy plik GLB, a pokażę go na manekinie.</span></button><input type="file" id="glbFile" accept=".glb,model/gltf-binary" hidden></div>
+  <h1>Projekty</h1>
+  <div class="hact"><button id="hNew"><b>Z katalogu</b><span>Wybierz fason i dopasuj go do modelki.</span></button><button id="hPdf"><b>Wczytaj wykrój</b><span>Wgraj kupiony wykrój, a opiszę jego elementy.</span></button><button id="hInsp"><b>Ze zdjęcia</b><span>Wgraj zdjęcie, a dobiorę do niego wykrój.</span></button><button id="hGlb" hidden><b>Nowy z modelu 3D</b><span>Wgraj gotowy plik GLB, a pokażę go na manekinie.</span></button><input type="file" id="glbFile" accept=".glb,model/gltf-binary" hidden></div>
+  <section id="hLastS" hidden><h3>Ostatnio otwarty</h3><div id="hLast"></div></section>
   <section id="hOpenS"><h3>W toku</h3><div class="hgrid" id="hOpen"></div><div id="hEmpty" class="hnone" hidden><svg viewBox="0 0 120 80" aria-hidden="true"><path d="M22 14h30l6 10h40v42H22z" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="5 5" stroke-linejoin="round"/><path d="M48 44l8 14 8-12 8 12 8-14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><p>Tu pojawi się projekt, nad którym pracujesz.</p></div></section>
-  <section id="hDoneS"><h3>Ostatnie projekty z PDF</h3><div class="hgrid" id="hDone"></div></section>
-  <div class="hcols" hidden><section><h3>Modelki</h3><div id="hMod"></div></section><section><h3>Ostatnie inspiracje</h3><div id="hIn"></div></section></div>
-  <footer class="hfoot"><span id="hFoot"></span><button id="hBk">Wczytaj kopię zapasową</button><span id="hInstNote" hidden></span><button id="hInst" hidden>Zainstaluj jako aplikację</button></footer>
-</div></div>
-<nav aria-label="Narzędzia">
-  <div class="logo" id="logoB" aria-hidden="true"><svg viewBox="0 0 64 64"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffa48c"/><stop offset="1" stop-color="#ffa48c"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#lg)"/><path d="M14 22l8.500 22L32 26l9.500 18L50 22" fill="none" stroke="#12302a" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 52h36" stroke="#12302a" stroke-width="2.600" stroke-linecap="round" stroke-dasharray="4.500 5" opacity=".85"/><circle cx="50" cy="14" r="3.200" fill="#fff"/></svg></div>
-  <button id="navHome"><svg viewBox="0 0 24 24"><path d="M4 11.500 12 5l8 6.500V19a1 1 0 0 1-1 1h-4.500v-5h-5v5H5a1 1 0 0 1-1-1Z"/></svg>Pulpit</button>
-  <button data-panel="proj"><svg viewBox="0 0 24 24"><path d="M3.5 7.500a2 2 0 0 1 2-2h4l2 2.500h7a2 2 0 0 1 2 2v7.500a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/></svg>Projekty</button>
-  <button data-panel="modelka"><svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="3"/><path d="M8 21l1-7-2-3q5-3 10 0l-2 3 1 7"/></svg>Modelka</button>
-  <button data-panel="fason"><svg viewBox="0 0 24 24"><path d="M12 7a2 2 0 1 0-2-2M12 7v2l8.5 6a1.5 1.5 0 0 1-.9 2.700H4.400a1.5 1.5 0 0 1-.9-2.700L12 9"/></svg>Fason</button>
-  <button data-panel="wgrane"><svg viewBox="0 0 24 24"><path d="M12 15V4.500M8 8.500l4-4 4 4M4.500 14v4a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/></svg>Wgrane wykroje</button>
-  <button data-panel="tkanina"><svg viewBox="0 0 24 24"><path d="M4 5q4-2 8 0t8 0v14q-4 2-8 0t-8 0ZM4 10q4-2 8 0t8 0M4 14.5q4-2 8 0t8 0"/></svg>Tkanina</button>
-  <button data-panel="druk"><svg viewBox="0 0 24 24"><path d="M7 8.500v-4.500h10v4.500M7 17.500h-1.500a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1.500M7 14h10v6h-10Z"/></svg>Krojenie</button>
-  <button data-panel="wydruk"><svg viewBox="0 0 24 24"><path d="M7 8V4h10v4M6 17H4.500a1.5 1.5 0 0 1-1.500-1.500v-6A1.5 1.5 0 0 1 4.500 8h15a1.500 1.500 0 0 1 1.500 1.500v6a1.500 1.500 0 0 1-1.500 1.500H18M7 14h10v6H7Z"/></svg>Druk</button>
-  <span class="grow"></span>
-  <button id="theme" aria-label="Przełącz motyw jasny i ciemny"><svg viewBox="0 0 24 24"><path d="M20 14.500A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.500Z"/></svg>Motyw</button>
-</nav>
-<header>
-  <div class="brand">Wykrojnik</div>
-  <div class="crumb" id="sub"></div>
-  <button class="ic" id="undo" aria-label="Cofnij" title="Cofnij (⌘Z)" disabled><svg viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
-  <button class="ic" id="redo" aria-label="Ponów" title="Ponów (⇧⌘Z)" disabled><svg viewBox="0 0 24 24"><path d="M16 5l4 4-4 4M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
-  <div class="sp"></div>
-  <div class="seg"><button id="v2d" aria-pressed="true">Wykrój</button><button id="v3d" aria-pressed="false">Podgląd 3D</button></div>
-  <div class="sp"></div>
-  <button id="cmdBtn" hidden aria-label="Otwórz paletę poleceń">Szukaj poleceń <kbd>⌘K</kbd></button>
-  <button id="pdf" class="primary">Zapisz PDF</button>
-</header>
-<section class="stage" id="stage">
-  <svg id="cv" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Podgląd wykroju"></svg>
-  <canvas id="gl" hidden aria-label="Podgląd 3D na manekinie"></canvas>
-  <div class="float" id="panel">
-    <div class="head"><h2 id="panelT"></h2><button class="x" id="panelX" aria-label="Zamknij panel">✕</button></div>
-    <div class="body">
-      <div data-sec="proj">
+  <section id="hDoneS"><h3>Po eksporcie PDF</h3><div class="hgrid" id="hDone"></div></section>
+  <section id="hWzS"><h3>Wgrane wykroje</h3><p class="note">Wykroje z Twojej bazy. Otwierasz je jako osobny projekt, a nie fason z katalogu.</p><div id="wzBox"><div class="gal" id="wzGal"></div><p class="note" id="wzNone">Nie masz jeszcze wgranych wykrojów. Dodaj pierwszy z pliku.</p><div id="wzJoinBox" hidden style="margin-top:14px"><h3>Zrób z tej góry sukienkę</h3><p class="note">Wybierz dół z Twojej bazy. Odetnę górę w talii i połączę ją z dołem.</p><div id="wzJoinL" style="display:flex;flex-direction:column;gap:8px"></div></div>
+        <label class="up" style="margin-top:12px"><input id="wzFile" type="file" accept=".json,application/json,.pdf,application/pdf,image/jpeg,image/png" multiple hidden>Dodaj wykrój z pliku</label><p class="note" style="margin-top:8px">Plik wykroju z bazy dodam do Twoich wykrojów. Arkusz w PDF, JPG albo PNG otworzę w analizie wykroju.</p></div></section>
+  <details id="hMore"><summary>Kopia zapasowa i nazwa projektu</summary><div data-home="proj">
         <div id="permRow" hidden><p class="note" style="margin:0 0 8px">Projekty nie zapisują się teraz w Twoich Dokumentach.</p><div class="row"><button id="permBtn">Włącz zapisywanie w Dokumentach</button></div></div>
         <div id="prList"></div>
         <p class="note" id="prNone" hidden>Nie masz jeszcze żadnego projektu. Nowy zaczniesz na pulpicie.</p>
@@ -490,7 +529,35 @@ nav,header,footer{backdrop-filter:blur(28px) saturate(1.7);-webkit-backdrop-filt
         <div id="bkAsk" hidden><p class="warn" id="bkAskT" style="margin:10px 0 8px"></p><div class="row"><button id="bkYes">Zastąp kopią</button><button id="bkNo">Zostaw, jak jest</button></div></div>
         <div class="row"><button id="bkUndo" hidden>Przywróć stan sprzed wczytania kopii</button></div>
         <p class="note" id="store"></p>
-      </div>
+      </div></details>
+  <div class="hcols" hidden><section><h3>Modelki</h3><div id="hMod"></div></section><section><h3>Ostatnie inspiracje</h3><div id="hIn"></div></section></div>
+  <footer class="hfoot"><span id="hFoot"></span><button id="hBk">Wczytaj kopię zapasową</button><span id="hInstNote" hidden></span><button id="hInst" hidden>Zainstaluj jako aplikację</button></footer>
+</div></div>
+<nav id="appbar" aria-label="Wykrojnik">
+  <div class="brand">Wykrojnik</div>
+  <div class="apptabs"><button data-go="proj">Projekty</button><button data-go="fason">Katalog fasonów</button><button data-go="modelka">Modelki</button></div>
+  <span class="grow"></span>
+  <button id="theme" aria-label="Przełącz motyw jasny i ciemny"><svg viewBox="0 0 24 24"><path d="M20 14.500A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.500Z"/></svg>Motyw</button>
+</nav>
+<header>
+  <div class="crumb" role="navigation" aria-label="Ścieżka"><button id="crumbHome">Projekty</button><span aria-hidden="true">/</span><b id="crumbName"></b><span id="sub" hidden></span></div>
+  <button class="ic" id="undo" aria-label="Cofnij" title="Cofnij (⌘Z)" disabled><svg viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+  <button class="ic" id="redo" aria-label="Ponów" title="Ponów (⇧⌘Z)" disabled><svg viewBox="0 0 24 24"><path d="M16 5l4 4-4 4M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+  <div class="sp"></div>
+  <span id="saveSt" class="savest" role="status"></span>
+  <span hidden><button id="v2d" aria-pressed="true">Wykrój</button><button id="v3d" aria-pressed="false">Podgląd 3D</button></span>
+  <button id="cmdBtn" hidden aria-label="Otwórz paletę poleceń">Szukaj poleceń <kbd>⌘K</kbd></button>
+  <button id="pdf" class="primary">Eksport PDF</button>
+</header>
+<div id="ptabs" class="ptabs" role="tablist" aria-label="Widok projektu"><button role="tab" data-tab="wykroj">Wykrój</button><button role="tab" data-tab="prz">Przymiarka</button><button role="tab" data-tab="kroj">Krojenie</button></div>
+<section class="stage" id="stage">
+  <svg id="cv" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Podgląd wykroju"></svg>
+  <canvas id="gl" hidden aria-label="Podgląd 3D na manekinie"></canvas>
+  <p id="glNote" class="note" hidden>Tego wykroju nie umiem jeszcze pokazać w 3D. Rysunek i ustawienia działają bez podglądu.</p>
+  <div class="float" id="panel">
+    <div class="head"><h2 id="panelT"></h2><button class="x" id="panelX" aria-label="Zamknij panel">✕</button></div>
+    <div class="body">
+      
       <div data-sec="druk">
         <h3>Warstwy</h3>
         <p class="note">Warstwa to osobna tkanina w tym samym ubraniu, na przykład podszewka pod wierzchem. Każda ma własną listę krojenia i własny metraż.</p>
@@ -546,8 +613,7 @@ nav,header,footer{backdrop-filter:blur(28px) saturate(1.7);-webkit-backdrop-filt
         </div>
       <div data-sec="wgrane" hidden>
         <div id="impBox" hidden><h3 id="impTitle">Wykrój z pliku</h3><div class="f2" id="impSizeRow"><span>Rozmiar</span><select id="impSize" style="width:150px" aria-label="Rozmiar wykroju"></select></div><p class="note" id="impNote"></p><details id="strokeBox" hidden><summary>Rozmiary zapisane różnymi liniami</summary><p class="note">Przepisz rozmiar z legendy przy odpowiadającym mu kolorze, kreskowaniu i grubości. Puste pola to oznaczenia wspólne. Sprawdź obrysy po wyborze rozmiaru.</p><div id="strokeRows"></div><button id="strokeSave">Zastosuj przypisania</button></details><details id="gradeBox"><summary>Oryginał i dopasowanie części</summary><label class="f2"><span>Wersja konstrukcji</span><select id="gradeMode"><option value="auto">Automatyczne dopasowanie</option><option value="source">Oryginalne obrysy rozmiaru</option><option value="custom">Własne reguły dopasowania</option></select></label><div id="gradeFields" hidden><p class="note">Wskaż część i pomiar ciała. Różnicę względem tabeli marki podziel między części, np. 0,25 na ćwiartkę obwodu. Osobno dodaj odpowiadające odszycia i podszewkę. Oś odnosi się do ułożenia części na arkuszu.</p><label class="f2"><span>Część</span><select id="gradePart"></select></label><label class="f2"><span>Pomiar modelki</span><select id="gradeMeasure"><option value="og">Biust</option><option value="ot">Talia</option><option value="ob">Biodra</option><option value="Dps">Długość przodu do talii</option><option value="Dts">Długość tyłu do talii</option><option value="wb">Talia–biodra</option></select></label><label class="f2"><span>Pomiar źródłowy (cm)</span><input id="gradeBase" type="number" min="2" max="240" step=".1"></label><label class="f2"><span>Udział różnicy na tej części</span><input id="gradeShare" type="number" min=".01" max="1" step=".01" value=".25"></label><label class="f2"><span>Kierunek rozsunięcia</span><select id="gradeAxis"><option value="x">Poziomo w prawo</option><option value="y">Pionowo w dół</option></select></label><label class="f2"><span>Linia zmiany od lewej / od góry (%)</span><input id="gradeAt" type="number" min="5" max="95" value="50"></label><button id="gradeAdd">Dodaj regułę</button><div id="gradeRules"></div></div></details><details id="seamBox"><summary>Sprawdź i popraw szwy</summary><label class="f"><span>Krawędź A</span><select id="seamA"></select></label><div id="edgePictureA"></div><button id="seam-p">A to środek przodu</button> <button id="seam-t">A to środek tyłu</button><label class="f"><span>Krawędź B</span><select id="seamB"></select></label><div id="edgePictureB"></div><label><input type="checkbox" id="seamGather"> Szew marszczony</label> <button id="seamAdd">Połącz A i B</button><div id="seamList"></div></details><details id="impNotes" hidden><summary>Uwagi z analizy</summary><div id="impNotesB"></div></details></div>
-        <div id="wzBox"><div class="gal" id="wzGal"></div><p class="note" id="wzNone">Nie masz jeszcze wgranych wykrojów. Dodaj pierwszy z pliku.</p><div id="wzJoinBox" hidden style="margin-top:14px"><h3>Zrób z tej góry sukienkę</h3><p class="note">Wybierz dół z Twojej bazy. Odetnę górę w talii i połączę ją z dołem.</p><div id="wzJoinL" style="display:flex;flex-direction:column;gap:8px"></div></div>
-        <label class="up" style="margin-top:12px"><input id="wzFile" type="file" accept=".json,application/json,.pdf,application/pdf,image/jpeg,image/png" multiple hidden>Dodaj wykrój z pliku</label><p class="note" style="margin-top:8px">Plik wykroju z bazy dodam do Twoich wykrojów. Arkusz w PDF, JPG albo PNG otworzę w analizie wykroju.</p></div>
+        
       </div>
       <div data-sec="wymiary">
         <p class="note" id="dopEmpty" hidden>Najpierw wybierz fason, a pokażę tu wszystko, co da się w nim dopasować.</p>

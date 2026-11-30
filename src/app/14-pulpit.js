@@ -24,15 +24,18 @@
     instFill();
     $('hFoot').textContent = 'Wykrojnik ' + BUILD.v + ' (build ' + BUILD.n + '), ' + BUILD.date;
     const el = (tag, txt, cls) => { const e = document.createElement(tag); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; };
-    const list = state.projects.filter((x) => !x.tmp).sort((a, b) => (b.updated || 0) - (a.updated || 0)), done = list.filter(pr=>pr.exported).sort((a,b)=>b.exported-a.exported), open = list.filter(pr=>!pr.exported);
+    const all = state.projects.filter((x) => !x.tmp).sort((a, b) => (b.updated || 0) - (a.updated || 0)), last = all.find((x) => x.id === state.proj) || all[0] || null;
+    const list = all, done = list.filter(pr=>pr.exported).sort((a,b)=>b.exported-a.exported), open = list.filter(pr=>!pr.exported);
     const card = (pr) => {
       const w = el('div', null, 'hcard'), b = el('button', null, 'hgo'), th = el('div', null, 'hth'), body = el('div', null, 'hb'), t = projThumb(pr.snap);
-      if (t && pr.thumb && pr.thumbKey === pr.key && String(pr.thumb).indexOf('data:image/') === 0) { const im = document.createElement('img'); im.src = pr.thumb; im.alt = ''; th.append(im); }
-      if (t) th.append(t.svg);
+      const ill = pr.snap && pr.snap.style === 'import' ? illGet(pr.id) : null; // wgrany wykrój: ilustracja z instrukcji, jeśli jest
+      if (ill) { const im = document.createElement('img'); im.src = ill.url; im.alt = ''; im.className = 'hill'; th.append(im); }
+      else { if (t && pr.thumb && pr.thumbKey === pr.key && String(pr.thumb).indexOf('data:image/') === 0) { const im = document.createElement('img'); im.src = pr.thumb; im.alt = ''; th.append(im); }
+      if (t) th.append(t.svg); }
       body.append(el('b', pr.name || 'Bez nazwy'), el('small', t ? t.title + ' · ' + t.model : ''), el('small', projDone(pr) ? 'PDF zapisany ' + ago(pr.exported) : 'Zmieniany ' + ago(pr.updated)));
       body.append(projDone(pr) ? el('span', 'PDF zapisany', 'hchip ok') : pr.exported ? el('span', 'Zmieniony po zapisie PDF', 'hchip ch') : el('span', 'W toku', 'hchip'));
       b.append(th, body); b.addEventListener('click', () => { if (pr.id !== state.proj) openProj(pr.id); homeShow(false); }); w.append(b);
-      if(pr.localPdf){const pdf=el('button','Pobierz ostatni PDF');pdf.onclick=()=>reprint(pr);w.append(pdf);}
+      if(pr.localPdf){const pdf=el('button','Pobierz PDF');pdf.onclick=()=>reprint(pr);w.append(pdf);}
       {
         const x = el('button', 'Usuń', 'hdel');
         x.addEventListener('click', () => { if (!x.classList.contains('sure')) { x.classList.add('sure'); x.textContent = 'Na pewno usunąć?'; setTimeout(() => { x.classList.remove('sure'); x.textContent = 'Usuń'; }, 3000); return; } delProj(pr.id); });
@@ -40,7 +43,18 @@
       }
       return w;
     };
-    $('hOpen').textContent = ''; open.forEach((pr) => $('hOpen').append(card(pr))); $('hOpenS').hidden = false; $('hEmpty').hidden = open.length > 0;
+    { // Ostatnio otwarty: duża karta z obrazem, nazwą, rozmiarem i wzrostem modelki
+      const box = $('hLast'); box.textContent = ''; $('hLastS').hidden = !last;
+      if (last) {
+        const c = card(last), th = c.querySelector('.hth'), hb = c.querySelector('.hb'), mo = state.profiles.find((x) => x.id === last.snap.active) || state.profiles[0];
+        const size = last.snap.style === 'import' && last.snap.imp && last.snap.imp.size ? 'Rozmiar ' + last.snap.imp.size : mo && mo.std ? 'EU ' + String(mo.id).replace('std', '') : (mo && mo.name) || '';
+        const wrap = el('div', null, 'hlast'), body = el('div', null, 'hb'), go = el('button', 'Wznów pracę', 'primary');
+        go.addEventListener('click', () => { if (last.id !== state.proj) openProj(last.id); homeShow(false); });
+        body.append(el('b', last.name || 'Bez nazwy'), el('small', [size, mo && mo.wzrost ? Math.round(mo.wzrost) + ' cm' : ''].filter(Boolean).join(' · ')), el('small', hb ? hb.querySelectorAll('small')[0].textContent : ''), go);
+        if (th) { th.addEventListener('click', () => go.click()); wrap.append(th); } wrap.append(body); box.append(wrap);
+      }
+    }
+    $('hOpen').textContent = ''; open.forEach((pr) => $('hOpen').append(card(pr))); $('hOpenS').hidden = false; $('hEmpty').hidden = open.length > 0 || !!last; $('hOpenS').hidden = !open.length && !!last;
     $('hDone').textContent = ''; done.forEach((pr) => $('hDone').append(card(pr))); $('hDoneS').hidden = !done.length;
     if (!HOME_MORE) return; // pulpit pokazuje tylko projekty; modelki są w swoim panelu, inspiracje wrócą razem z funkcją
     $('hMod').textContent = ''; for (const mo of state.profiles) { const b = el('button'); b.append(el('b', mo.name || 'Bez imienia'), el('small', [mo.og, mo.ot, mo.ob].map((v) => f1(v)).join(' / ') + (mo.wzrost ? ' · ' + Math.round(mo.wzrost) + ' cm' : ''))); b.addEventListener('click', () => { state.active = mo.id; fillForm(); persist(); homeShow(false); goPanel('modelka'); }); $('hMod').append(b); }
@@ -49,7 +63,7 @@
     for (const e of hi) { const b = el('button'), im = document.createElement('img'); im.src = e.img; im.alt = ''; b.setAttribute('aria-label', 'Nowy projekt z tej inspiracji'); b.title = 'Nowy projekt z tej inspiracji'; b.append(im); b.addEventListener('click', () => newFromInsp(e)); $('hIn').append(b); }
   }
   function delProj(id) {
-    const wasCur = id === state.proj; state.projects = state.projects.filter((x) => x.id !== id); refDrop(id);
+    const wasCur = id === state.proj; state.projects = state.projects.filter((x) => x.id !== id); refDrop(id); illDrop(id);
     if (!state.projects.length) { // usunięty ostatni projekt: zostaje niewidoczny, pusty szkic, a pulpit pokazuje pusty stan
       const sn = freshLook(snap()); sn.style = 'pusty'; sn.imp = null; sn.ref = null; sn.p = JSON.parse(JSON.stringify(DEF_P)); sn.layers = [{ role: 'wierzch' }]; sn.sel = {}; const nid = 'j' + Date.now(); state.projects = [{ id: nid, name: 'Nowy projekt', updated: Date.now(), snap: sn, tmp: true }]; state.proj = nid; loadSnap(sn); histReset(); fillForm(); persist(true); draw(true); homeShow(true); homeFill(); return; }
     if (wasCur) { state.proj = state.projects[state.projects.length - 1].id; loadSnap(projCur().snap); histReset(); fillForm(); persist(true); draw(true); } else { persist(true); fillProj(); }
@@ -71,7 +85,7 @@
       pr.thumb = c.toDataURL('image/webp', 0.82); pr.thumbKey = pr.key; persist(true);
     } catch (e) {}
   }
-  function homeShow(on) { if (on && $('home').hidden) projShot(true); $('home').hidden = !on; if (on) { homeFill(); $('home').scrollTop = 0; } uiMark(); }
+  function homeShow(on) { if (on && $('home').hidden) projShot(true); if (on && PAGES.includes(state.panel)) { state.panel = ''; layoutUi(); } $('home').hidden = !on; if (on) { homeFill(); $('home').scrollTop = 0; } appbarUi(); uiMark(); }
   function newFromInsp(e) {
     const sn = freshLook(snap()); sn.style = 'pusty'; sn.imp = null; sn.p = JSON.parse(JSON.stringify(DEF_P)); sn.layers = [{ role: 'wierzch' }]; sn.sel = {};
     homeShow(false); addProj('Projekt z inspiracji', sn); goPanel('insp'); if (e) inspOpen(e); else { $('inRes').textContent = ''; $('inMoreBox').hidden = true; }
@@ -79,7 +93,6 @@
   $('hNew').addEventListener('click', () => { homeShow(false); newProj(); if (state.view !== '3d') setView('3d'); goPanel('fason'); draw(true); });
   $('hInsp').addEventListener('click', () => newFromInsp(null));
   $('prHome').addEventListener('click', () => homeShow(true));
-  $('navHome').addEventListener('click', () => homeShow(true));
   $('hBk').addEventListener('click', () => $('bkIn').click());
   $('prSave').addEventListener('click', () => { const pr = projCur(); if (pr) pr.tmp = false; persist(true); fillProj(); say(saveBad ? 'Nie udało się zapisać projektu.' : 'Zapisałam projekt „' + (projCur().name || 'Bez nazwy') + '”.'); });
   // ekran startowy: znika po niecałych trzech sekundach albo po kliknięciu
