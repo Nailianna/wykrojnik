@@ -27,7 +27,7 @@ Trzy kolumny: wykrój 2D, przymiarka 3D, panel po prawej. Panel po prawej ma kol
 
 1. **Dopasowanie:** profil modelki, wzrost, linia talii, korekty długości i reszta obecnych ustawień.
 2. **Fason:** opcje fasonu albo części sukienki (góra, dół, kieszenie, rękaw, wykończenie szyi). Dla wgranego wykroju: rozmiar z arkusza, uwagi z analizy, poprawianie szwów.
-3. **Tkanina:** rodzaj, kolor, wzór. Dla wgranego PDF rodzaj i kolor są brane z instrukcji, jeśli tam są, z podpisem „Kolor z instrukcji”. Gdy instrukcja ich nie podaje, zostaje surówka i żadnego zgadywania.
+3. **Tkanina:** rodzaj, kolor, wzór. Dla wgranego PDF rodzaj i kolor są brane z instrukcji, jeśli tam są, z podpisem „Kolor z instrukcji”. Gdy analiza nie odczyta koloru, a instrukcja ma ilustrację ubrania, zostaje surówka. Kolor z nazwy wykroju wolno wziąć tylko wtedy, gdy ilustracji w instrukcji nie ma, i panel podpisuje go „Kolor z nazwy wykroju”.
 4. **Referencja:** ilustracja albo zdjęcie gotowego ubrania z PDF. Tylko dla wgranych wykrojów, które mają taki obraz.
 
 ## Wykrój i Krojenie

@@ -350,7 +350,7 @@
     };
     if (TEST && window['__anRaw']) Object.assign(an, window['__anRaw']);
     const name = ($('anName').value.trim() || d.name).slice(0, 60), pieces = anApply(window.PatImport.pick(d, size), an);
-    { const okC = an.mat && /^#[0-9a-f]{6}$/i.test(an.mat.kolor || ''), nc = okC ? '' : nameColor([name, r.nazwa, anSt.sheet && anSt.sheet.name].concat((anSt.extra || []).map((x) => x.name)).join(' ')); /** @type {any} */ (an).mat = Object.assign({ id: '', nazwa: '', kolor: '' }, an.mat || {}, okC ? {} : { kolor: nc || CALICO, zNazwy: !!nc, brak: !nc }); }
+    { const okC = an.mat && /^#[0-9a-f]{6}$/i.test(an.mat.kolor || ''), nc = okC || (anSt.ill || []).some((x) => x.ill) ? '' : nameColor([name, r.nazwa, anSt.sheet && anSt.sheet.name].concat((anSt.extra || []).map((x) => x.name)).join(' ')); /** @type {any} */ (an).mat = Object.assign({ id: '', nazwa: '', kolor: '' }, an.mat || {}, okC ? {} : { kolor: nc || CALICO, zNazwy: !!nc, brak: !nc }); }
     const sn = freshLook(snap(), an.mat); sn.style = 'import'; sn.imp = Object.assign({ name, sizes: d.sizes, size, pieces, an }, d.raster ? { raster: true } : {}); sn.sel = {}; sn.layers = [{ role: 'wierzch' }];
     addProj(name, sn); storeSource(state.proj,d); { const ills = anSt.ill || [], pick = ills.find((x) => an.mat && x.id === an.mat.zrodlo) || ills.find((x) => x.ill); if (pick) illStore(state.proj, { blob: pick.blob, src: pick.id }); } impFill(); $('anBox').hidden = true; anSt = null; homeShow(false); if (state.view !== '2d') setView('2d'); goPanel('wgrane');
     say('Zapisałam wykrój jako projekt: ' + plN(pieces.length, 'element', 'elementy', 'elementów') + (size ? ', rozmiar ' + size : '') + '.' + (an.mat && (FAB[an.mat.id] || /^#[0-9a-f]{6}$/i.test(an.mat.kolor || '')) ? ' Tkaninę' + (/^#[0-9a-f]{6}$/i.test(an.mat.kolor || '') && !an.mat.brak ? ' i kolor' : '') + ' ustawiłam według ' + (an.mat.zNazwy ? 'plików i nazwy wykroju.' : 'plików wykroju.') + (an.mat.brak ? ' Koloru w plikach nie ma, więc pokazuję surówkę.' : '') : ''));
@@ -376,7 +376,7 @@
   document.addEventListener('paste', (e) => { if (!anOn() || !e.clipboardData || (e.target instanceof HTMLInputElement && !e.clipboardData.files.length)) return; if (e.clipboardData.files.length) { e.preventDefault(); anTake(e.clipboardData, 'paste'); } });
   // bez podłączonego klucza „Analizuj” otwiera formularz; wybrane pliki i ich role zostają, a analiza rusza dopiero po ponownym kliknięciu
   $('anGo').addEventListener('click', () => { if (!sampleFn && !anKey() && !anFake()) { anKeyForm(); return; } anRun(); }); $('anRaw').addEventListener('click', anRaw); $('anStop').addEventListener('click', () => { if (anCtl) anCtl.abort(); });
-  $('anSaveB').addEventListener('click', anSave); $('anX').addEventListener('click', anClose); $('anPrz').addEventListener('click', () => { anClose(); przOpen(); });
+  $('anSaveB').addEventListener('click', anSave); $('anX').addEventListener('click', anClose);
   $('anKeyOpen').addEventListener('click', anKeyForm); $('anKeyOff').addEventListener('click', anKeyDrop); $('anKeyGo').addEventListener('click', anKeyConnect);
   $('anKeyIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); anKeyConnect(); } });
   $('hPdf').addEventListener('click', anOpen);
