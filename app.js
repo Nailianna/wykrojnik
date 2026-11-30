@@ -1790,19 +1790,21 @@
         for (const sx of [1, -1]) { const pts = []; for (let i = 3; i <= 20; i++) { const t = i / 20, y = yb2 + (tg[0] - yb2) * t, ph = p0 + (tg[1] - p0) * t, q = sect(y, sx > 0 ? ph : Math.PI - ph), l = Math.hypot(q[0], q[2]) || 1; pts.push(new T3.Vector3(q[0] * (1 + 0.25 / l), q[1], q[2] * (1 + 0.25 / l))); } grp.add(new T3.Line(new T3.BufferGeometry().setFromPoints(pts), new T3.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.5 }))); }
       }
     }
+    // element bez położenia (przybliżona bryła wczytanego wykroju nie ma kształtu w tej wysokości) nie trafia na scenę, zostaje ślad w diagnostyce
+    const addFinite = (m, what) => { const a = m.geometry.attributes.position.array; for (let i = 0; i < a.length; i++) if (!isFinite(a[i])) { m.geometry.dispose(); DIAG.err = '3d: ' + what + ' bez położenia'; return; } addG(m); };
     if (sil.strap) { // ramiączka: wąskie paski od górnej krawędzi nad biustem przez ramię do tyłu albo do szyi
       const yU2 = a.Dts - a.Gp - sil.lowerArm, yFc = a.Dps - a.Wg + Math.max(2, Math.min(12, p.bh || 6)), yB = yU2 - 1.2;
       let yF = yFc - 0.4; if (!(sil.strap || p.bk === 'luk') || p.bk === 'serce') for (let it = 0; it < 3; it++) { const wE = 1 - Math.pow(Math.min(1, (a.Rg / 2) / fit(yF).a), 2.2); yF = Math.max(yU2 + (yFc - yU2) * wE + (p.bk === 'serce' ? wE : 0), Math.min(yU2, yFc - 4.5)) - 0.4; } // początek ramiączka leży na górnej krawędzi
       const ySh = a.Dts - 1.6, x0 = a.Rg / 2+(p.studio?.strapShift||0), xn = (a.os / (2 * Math.PI)) * 1.02, hal = sil.strap.type === 'szyja';
       const ang = (x, y, front, sx) => { const t = Math.acos(Math.max(-0.98, Math.min(0.98, x / fit(y).a))), f = sx > 0 ? t : Math.PI - t; return front ? f : TAU - f; };
-      for (const sx of [1, -1]) addG(surface(2, 48, (u, v) => {
+      for (const sx of [1, -1]) addFinite(surface(2, 48, (u, v) => {
         let y, phi, x = x0;
         if (hal) { y = yF + (a.Dts + 0.3 - yF) * v; x = x0 + (xn - x0) * sstep(v); phi = ang(x, y, true, sx); }
         else if (v < 0.5) { y = yF + (ySh - yF) * (v / 0.5); phi = ang(x, y, true, sx); }
         else { y = ySh + (yB - ySh) * ((v - 0.5) / 0.5); phi = ang(x, y, false, sx); }
         const q = sect(y, phi), q2 = sect(y, phi + 0.03), ex = q2[0] - q[0], ez = q2[2] - q[2], el2 = Math.hypot(ex, ez) || 1, o = (u - 0.5) * Math.max(0.6, sil.strap.w), l = Math.hypot(q[0], q[2]) || 1;
         return [(q[0] + (ex / el2) * o) * (1 + 0.25 / l), q[1], (q[2] + (ez / el2) * o) * (1 + 0.25 / l), 0, u, v * 8];
-      }, gm.clone()));
+      }, gm.clone()), 'ramiączko');
     }
     if (sil.band) { // pasek w talii na sukience: gładki pierścień odrobinę nad powierzchnią
       const hb = sil.band, bm2 = gm.clone(); if (!ps) bm2.color = new T3.Color(state.color).multiplyScalar(0.82);
