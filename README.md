@@ -38,6 +38,6 @@ Po imporcie **Fason → Sprawdź i popraw szwy** pozwala obejrzeć dwie krawędz
 - `docs/specyfikacja-produktu.md` — docelowy zakres produktu.
 - `.claude/agents/wykrojnik-qa.md` — projektowa instrukcja agenta do audytu w Claude Code.
 
-Do uruchomienia z ZIP-a nie potrzeba narzędzi do budowania. Po zmianie źródeł uruchom `sh tools/build.sh` z Node.js i poleceniem `tsc` w PATH. Testy serwera działają poleceniem `python3 tools/test-serwera.py`. Do testów przeglądarkowych w `qa` służą Python, PyMuPDF, Playwright i Chromium. Zmienna `CHROMIUM` może wskazywać własny plik wykonywalny. Testy uruchamiaj kolejno poleceniami `python3 qa/katalog.py`, `python3 qa/sukienka.py`, `python3 qa/inspiracja-i-kartki.py`. Skrypt `qa/zakup.py --help` opisuje test dodatkowego zakupionego wykroju.
+Do uruchomienia z ZIP-a nie potrzeba narzędzi do budowania. Po zmianie źródeł uruchom `sh tools/build.sh` z Node.js i poleceniem `tsc` w PATH. Testy serwera działają poleceniem `python3 tools/test-serwera.py`. Do testów przeglądarkowych w `qa` służą Python, PyMuPDF, Playwright i Chromium. Zmienna `CHROMIUM` może wskazywać własny plik wykonywalny. Testy uruchamiaj kolejno poleceniami `python3 qa/katalog.py`, `python3 qa/sukienka.py`, `python3 qa/inspiracja-i-kartki.py`. Przejście przez interfejs w obu motywach sprawdza `node qa/przejscie.js` (Playwright dla Node.js i Chromium). Skrypt `qa/zakup.py --help` opisuje test dodatkowego zakupionego wykroju.
 
 W folderze `docs` są też informacje o usłudze renderującej. Zależności i źródła oryginalnego projektu są wymienione w `NOTICE.md`.

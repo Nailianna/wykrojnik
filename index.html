@@ -24,12 +24,12 @@ button:disabled{opacity:.4;cursor:default}
 nav{grid-row:1/4;display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 0;overflow-y:auto;scrollbar-width:none;border-right:1px solid var(--line);background:var(--surface);z-index:3}
 .logo{width:42px;height:42px;margin-bottom:10px;flex:none}
 .logo svg{width:42px;height:42px;display:block}
-nav hr{width:34px;border:0;border-top:1px solid var(--line);margin:6px 0}
-nav button{display:flex;flex-direction:column;align-items:center;gap:2px;width:66px;padding:7px 0 5px;flex:none;border-radius:14px;background:transparent;font-size:11.5px;font-weight:500;color:var(--mute)}
-nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-nav button:hover{background:var(--field);color:var(--ink)}
-nav button[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 13%,var(--surface));color:var(--accent)}
-nav .grow{flex:1}
+
+
+
+
+
+
 
 /* góra */
 header{display:flex;align-items:center;gap:12px;padding:0 16px 0 18px;border-bottom:1px solid var(--line);app-region:drag}
@@ -72,8 +72,8 @@ canvas#gl{position:absolute;top:0;left:0;width:100%;height:100%;cursor:grab;touc
 h2{font-size:18px;font-weight:700;margin:0;letter-spacing:-.01em}
 .x{width:32px;height:32px;padding:0;display:grid;place-items:center;font-size:17px;line-height:1}
 #panel .body{overflow:auto;padding:6px 18px 20px;flex:1}
-#panelF{padding:10px 18px 14px;border-top:1px solid var(--line);display:flex;justify-content:flex-end}
-#panelF button{background:var(--ink);color:var(--surface)}
+
+
 /* projekty */
 .pj{display:flex;flex-direction:column;gap:1px;width:100%;text-align:left;border-radius:16px;padding:10px 14px;margin-bottom:6px;border:2px solid transparent}
 .pj b{font-weight:600}
@@ -93,7 +93,7 @@ h3:first-child{margin-top:6px}
 #card{right:12px;top:12px;bottom:12px;width:324px;overflow:auto;padding-bottom:16px}#card .head{position:sticky;top:0;z-index:1;background:inherit}#seeN,#seeBox,#tSim,#tGrid,#tTiles,#tLab{display:none!important}footer .qk{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}footer .qk[hidden]{display:none}footer .qk select{padding:6px 10px;border-radius:10px}footer .qk input[type=color]{width:34px;height:28px;padding:0;border:0;background:none}
 #addP{white-space:nowrap;flex:1 1 auto}#delP{flex:0 0 auto;background:none;border:0;color:var(--mute);text-decoration:underline;padding:8px 6px}
 .tip{display:inline-grid;place-items:center;width:16px;height:16px;margin-left:6px;border-radius:50%;border:1px solid var(--mute);color:var(--mute);font-size:11px;line-height:1;cursor:help;position:relative;vertical-align:1px}.tip:hover::after,.tip:focus::after{content:attr(data-tip);position:absolute;left:-8px;top:22px;z-index:40;width:230px;padding:9px 11px;border-radius:10px;background:#0b1513;color:#f0ece1;font-size:12.5px;line-height:1.4;font-weight:400;text-align:left;box-shadow:0 8px 26px rgba(0,0,0,.4);white-space:normal}
-#kol [data-k=bebe],#kol [data-k=szal]{display:none}#sub{display:none}#rtTab{display:flex;width:100%}#rtTab button{flex:1}#panelF #next{width:100%}
+#kol [data-k=bebe],#kol [data-k=szal]{display:none}#sub{display:none}#rtTab{display:flex;width:100%}#rtTab button{flex:1}
 #card .body{padding:0 18px}
 #cardBtn{position:absolute;right:12px;top:12px;z-index:2;background:var(--surface);box-shadow:var(--shadow)}
 
@@ -148,7 +148,7 @@ h3:first-child{margin-top:6px}
 .gal .nm{display:block;padding:6px 4px 2px;font-size:13px;line-height:1.25}
 #saveWarn{position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:30;display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:14px;background:#5a1f1f;color:#fff;font-size:13.5px;box-shadow:0 8px 30px rgba(0,0,0,.35)}#saveWarn[hidden]{display:none}#saveWarn button{background:#fff;color:#5a1f1f;padding:6px 12px;border-radius:10px;font-weight:600}
 .hnone{display:flex;flex-direction:column;align-items:center;gap:10px;padding:34px 20px;border:1.500px dashed var(--line,#2c4a43);border-radius:20px;color:var(--mute);max-width:420px}.hnone svg{width:120px;height:80px}.hnone[hidden]{display:none}.hnone p{margin:0;font-size:14px}
-nav .logo{cursor:default}body[data-panel=proj] #cv,body[data-panel=proj] #gl,body[data-panel=proj] #cardBtn,body[data-panel=proj] #card,body[data-panel=proj] #mini,body[data-panel=proj] #blImg,body[data-panel=proj] #chips{visibility:hidden}body[data-panel=proj] header .seg{visibility:hidden}body[data-panel=proj] #pdf{visibility:hidden}
+
 .gal .galH{grid-column:1/-1;margin:14px 0 0;font-size:12.5px;color:var(--mute)}
 .gal button[aria-pressed="true"] .nm{color:var(--accent);font-weight:600}
 
@@ -219,13 +219,13 @@ button{border-radius:10px;padding:7px 12px;transition:background .15s,color .15s
 button:active:not(:disabled){transform:scale(.97)}
 button.primary{background:var(--accent);color:var(--onacc);border-radius:10px;padding:8px 16px;font-weight:600;box-shadow:none}
 button.primary:hover{background:var(--accent-h)}
-nav{background:var(--chrome);backdrop-filter:blur(20px);border-right:1px solid var(--line);padding:10px 0}
+
 .logo{width:38px;height:38px}.logo svg{width:38px;height:38px}
-nav button{position:relative;width:66px;margin:0 3px;border-radius:12px;font-size:10.5px;padding:7px 0 5px;letter-spacing:0;line-height:1.15;text-align:center}
-nav button svg{width:20px;height:20px;stroke-width:1.7}
-nav button[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--ink)}
-nav button[aria-pressed="true"] svg{stroke:var(--accent)}
-nav button[aria-pressed="true"]::before{content:"";position:absolute;left:-5px;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--grad)}
+
+
+
+
+
 header{background:var(--chrome);backdrop-filter:blur(20px);border-bottom:1px solid var(--line);gap:10px;padding:0 12px 0 16px}
 .brand{font-size:15px;font-weight:650;letter-spacing:-.02em}
 .crumb{background:transparent;border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:12.5px}
@@ -272,7 +272,7 @@ footer button:hover{background:var(--field);color:var(--ink)}
 footer button[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--ink)}
 footer .seg button[aria-pressed="true"]{background:transparent}
 footer select{border-radius:8px}
-#panelF button{background:var(--accent);color:var(--onacc);border-radius:10px;font-weight:600}
+
 .msg{border-radius:12px;box-shadow:var(--shadow)}
 #cv .cut{stroke-width:1.9}
 /* paleta poleceń */
@@ -380,7 +380,7 @@ p.anClash{margin:6px 0 8px 72px;max-width:560px}p.anClash[hidden]{display:none}
 #hIn{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}#hIn button{padding:0;aspect-ratio:3/4;border-radius:10px;overflow:hidden}#hIn img{width:100%;height:100%;object-fit:cover;display:block}
 .hempty{color:var(--mute);margin:0;grid-column:1/-1}
 .logo{cursor:pointer;background:none;border:0;padding:0;border-radius:12px}
-#przBox[hidden]{display:none!important}
+
 .f .rg{grid-column:1/-1;width:100%;padding:0;margin:-2px 0 4px;accent-color:var(--accent);background:transparent;border:0;height:18px}
 .lab{font-size:12.5px;color:var(--mute);margin:10px 0 6px}
 .fitn{margin:8px 0 0;padding:8px 12px;border-radius:11px;background:color-mix(in srgb,var(--ink) 5%,transparent);font-size:12.5px;line-height:1.4}
@@ -389,7 +389,7 @@ p.anClash{margin:6px 0 8px 72px;max-width:560px}p.anClash[hidden]{display:none}
 #szwyBox[hidden]{display:none}
 #blImg{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:1;object-fit:contain}#blImg[hidden]{display:none}
 #blS{position:static;padding:6px 12px;border-radius:11px;font-size:12px;color:var(--mute)}#blS:empty{display:none}
-#seeN{position:static;padding:6px 12px;border-radius:11px;font:inherit;font-size:12px;color:var(--mute);pointer-events:auto;cursor:pointer;min-height:0;width:auto}#seeN:hover{color:var(--ink,inherit)}#seeN::after{content:'';display:inline-block;width:6px;height:6px;margin:0 2px 2px 9px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);transition:transform .15s}#seeN[aria-expanded=true]::after{transform:rotate(-135deg);margin-bottom:-2px}#seeN[hidden],#seeBox[hidden],nav [hidden]{display:none}
+#seeN{position:static;padding:6px 12px;border-radius:11px;font:inherit;font-size:12px;color:var(--mute);pointer-events:auto;cursor:pointer;min-height:0;width:auto}#seeN:hover{color:var(--ink,inherit)}#seeN::after{content:'';display:inline-block;width:6px;height:6px;margin:0 2px 2px 9px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);transition:transform .15s}#seeN[aria-expanded=true]::after{transform:rotate(-135deg);margin-bottom:-2px}#seeN[hidden],#seeBox[hidden]{display:none}
 #seeBox{position:static;pointer-events:auto;padding:12px 14px;border-radius:14px;width:min(360px,80vw)}#seeBox .note{margin:0}#seeBox .note+.note{margin-top:8px}#seeBox .note[hidden]{display:none}#seeBox .row{margin-top:10px}
 #panel [data-sec] div>h3:first-child{margin-top:22px}
 .ly .lnk{background:transparent;padding:0;font-size:13.5px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--mute)}
@@ -400,10 +400,12 @@ p.anClash{margin:6px 0 8px 72px;max-width:560px}p.anClash[hidden]{display:none}
 <style id="uklad">
 /* układ z górnym paskiem: Projekty, Katalog fasonów, Modelki; boczny pasek nie istnieje */
 body{grid-template:52px auto 1fr 44px / 1fr}
-#appbar{grid-row:1;grid-column:1;flex-direction:row;align-items:center;gap:6px;padding:0 18px;border-right:0;border-bottom:1px solid var(--line);overflow:visible;z-index:9}
+#appbar{display:flex;background:var(--bg);grid-row:1;grid-column:1;flex-direction:row;align-items:center;gap:6px;padding:0 18px;border-right:0;border-bottom:1px solid var(--line);overflow:visible;z-index:9}
 #appbar .brand{font:650 17px "Bricolage Grotesque","Instrument Sans",system-ui,sans-serif;letter-spacing:-.01em;min-width:150px}
 #appbar .apptabs{display:flex;gap:4px;margin:0 auto}
-#appbar button{flex-direction:row;width:auto;padding:7px 14px;font-size:14px;border-radius:12px}
+#appbar button{position:relative;margin:0 3px;line-height:1.15;text-align:center;display:flex;flex-direction:row;align-items:center;gap:2px;flex:none;width:auto;padding:7px 14px;font-size:14px;font-weight:500;border-radius:12px;background:transparent;color:var(--mute)}
+#appbar button:hover{background:var(--field);color:var(--ink)}
+#appbar button svg{stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #appbar button svg{width:18px;height:18px}
 #appbar button::before{display:none}
 #appbar .grow{flex:0 0 auto;min-width:0}
@@ -419,13 +421,13 @@ header .crumb button{background:none;padding:4px 6px;color:var(--mute);font-size
 header .crumb b{font-weight:600}
 header .savest{font-size:13px;color:var(--mute);margin-right:6px}
 header .savest.bad{color:var(--hot)}
-#home,#anBox,#przBox{left:0;top:52px}
+#home,#anBox{left:0;top:52px}
 /* strony: Katalog fasonów, Modelki, Ze zdjęcia; panel zajmuje cały ekran pod paskiem */
 body[data-page=fason] #panel,body[data-page=modelka] #panel,body[data-page=insp] #panel{position:fixed;left:0;right:0;top:52px;bottom:0;width:auto;border-radius:0;box-shadow:none;z-index:6;background:var(--bg)}
 body[data-page] #panel .head{max-width:1120px;width:100%;margin:0 auto;padding:30px 36px 8px;box-sizing:border-box}
 body[data-page] #panel .head h2{font:650 30px/1.1 "Bricolage Grotesque","Instrument Sans",system-ui,sans-serif;letter-spacing:-.02em}
 body[data-page] #panel .body{max-width:1120px;width:100%;margin:0 auto;padding:6px 36px 60px;box-sizing:border-box}
-body[data-page] #panelX,body[data-page] #panelF{display:none}
+
 body[data-page=fason] .gal{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
 body[data-page=modelka] [data-sec=modelka]{max-width:560px}
 /* Przymiarka: wykrój 2D, podgląd 3D i panel w trzech kolumnach; Wykrój: rysunek i Sprawdzenie */
@@ -488,7 +490,7 @@ button.primary:hover,#pdf:hover,.hlast .hb button:hover,#hPdf:hover{background:v
 /* bez szkła: panele płaskie, w kolorze powierzchni, z cienką ramką; bez przezroczystości, rozmycia i połysku */
 .float,.hcard,#cardBtn,#mini,.hlast,.hact button,.gal button .th{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;border:1px solid var(--line)}
 .float{border-radius:14px}.hcard,.hlast,.hact button{border-radius:12px}
-nav,header,footer,#appbar{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bg)}
+header,footer,#appbar{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bg)}
 .seg,.seg button[aria-pressed="true"]{box-shadow:none}
 #cmd{backdrop-filter:none;-webkit-backdrop-filter:none}
 .stage,#home,body[data-page] #panel{background:var(--bg)}
@@ -547,13 +549,38 @@ h3,#card .rsec>h2{font-size:19px;font-weight:600;line-height:1.2}
 #crumbName{font-size:19px;font-weight:600}
 .hcard .hb b{font-size:20px;font-weight:600}
 .hlast .hb b{font-size:40px;font-weight:600}
+/* porządki: czytelność poza głównym przebiegiem (okno wykroju z pliku, Ze zdjęcia, Modelki, komunikaty, dodatki) i wąskie okno */
+button:disabled{opacity:1;cursor:default}
+button:disabled:not(.ic){background:var(--field);color:var(--mute);border-color:var(--line)}
+button.ic:disabled{opacity:.35}
+input::placeholder,textarea::placeholder{color:var(--mute);opacity:.9}
+.msg{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.msgGo{background:var(--bordo);color:var(--onbordo)}
+.num.szt::after{content:"szt."}
+#exForm select,#exBase{width:auto!important;max-width:none;min-width:0}
+@media (max-width:900px){
+  #card{display:block}
+  .crumb{display:flex}
+  header{gap:6px;padding:0 10px}
+  header .crumb{min-width:0;flex:0 1 auto;overflow:hidden}
+  #crumbName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
+  body>footer{overflow-x:auto;scrollbar-width:thin}
+  body>footer>*{flex:none}
+  body[data-tab=prz] #cv,body[data-tab=prz] #colT2d,body[data-tab=prz] #stage::after{display:none}
+  body[data-tab=prz] #gl,body[data-tab=prz] #blImg,body[data-tab=prz] #glNote{left:0!important;width:calc(100% - 320px)!important}
+  body[data-tab=prz] #colT3d{left:20px}
+  body[data-tab=prz] #chips{left:calc((100% - 320px) / 2)}
+  body[data-tab=prz] #card{width:320px}
+  body[data-tab=kroj] #card{width:360px}
+}
+#dbWarn{position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:30;max-width:min(640px,90vw);padding:12px 16px;border-radius:12px;background:var(--surface);color:var(--ink);border:1px solid var(--hot);font-size:13.5px}
+#dbWarn[hidden]{display:none}
 </style>
 </head>
 <body>
 <div id="splash" aria-hidden="true"><video id="spV" muted playsinline autoplay preload="auto" poster="splash.jpg" src="splash.mp4"></video><div class="spShade"></div>
   <div class="spC"><svg class="spLogo" viewBox="0 0 64 64"><defs><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d8a3ad"/><stop offset="1" stop-color="#d8a3ad"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#lg2)"/><path class="w" d="M14 22l8.500 22L32 26l9.500 18L50 22" fill="none" stroke="#2a1418" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round"/><path class="st" d="M14 52h36" stroke="#2a1418" stroke-width="2.600" stroke-linecap="round" stroke-dasharray="4.500 5"/><circle class="dot" cx="50" cy="14" r="3.200" fill="#2a1418"/></svg>
   <div class="spName">Wykrojnik</div><div class="spTag">Wykroje szyte na miarę</div><div class="spBar"><i></i></div></div></div>
-<div id="przBox" hidden style="position:fixed;left:68px;top:0;right:0;bottom:0;z-index:8;display:flex;flex-direction:column;background:var(--bg)"><div style="display:flex;align-items:center;gap:14px;padding:9px 16px;border-bottom:1px solid var(--line)"><b style="font:650 15px 'Bricolage Grotesque',sans-serif">Import wykroju z PDF</b><span style="color:var(--mute);font-size:13px">Wymiary modelki są już wpisane w tabeli dopasowania.</span><span style="flex:1"></span><button id="przX">Wróć do Wykrojnika</button></div><iframe id="przF" title="Przymiarka: import wykroju" style="flex:1;border:0;width:100%;background:#f7f5f0"></iframe></div>
 <div id="anBox" hidden><div class="anBar"><b>Wykrój z pliku</b><span style="flex:1"></span><button id="anX">Wróć do Wykrojnika</button></div><div class="anBody"><div class="anCol">
   <div class="anDropZ" id="anDrop"><div><b>Pliki wykroju</b><span>Dodaj arkusz wykroju i, jeśli masz, instrukcję szycia albo zdjęcie ubrania. Pliki PDF, JPG i PNG możesz też tu przeciągnąć albo wkleić ze schowka.</span></div><button id="anAddB">Dodaj pliki</button><input id="anFiles" type="file" accept="application/pdf,.pdf,image/jpeg,.jpg,.jpeg,image/png,.png" multiple hidden></div>
   <div id="anDocs"></div>
@@ -580,6 +607,7 @@ h3,#card .rsec>h2{font-size:19px;font-weight:600;line-height:1.2}
     <div class="row" style="margin-top:20px"><button class="primary" id="anSaveB">Zapisz jako projekt</button></div>
   </div>
 </div></div></div>
+<div id="dbWarn" role="alert" hidden><span>Wykrojnik jest otwarty także w innej karcie, ze starszą wersją, więc nie mogę zapisać arkuszy ani referencji. Zamknij pozostałe karty Wykrojnika, a zapis ruszy sam.</span></div>
 <div id="saveWarn" role="alert" hidden><span>Nie udało się zapisać zmian. Pobierz kopię, żeby ich nie stracić po zamknięciu.</span><button id="saveWarnB">Pobierz kopię</button></div>
 <div id="busy" role="status" aria-live="polite" hidden><i></i><span id="busyTx"></span><b id="busyTm"></b></div>
 <div id="emptyN" hidden style="position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:4;padding:10px 16px;border-radius:12px;background:var(--glass);border:1px solid var(--line);font-size:13.5px;pointer-events:none">Wybierz fason w panelu, a ubiorę w niego manekin.</div>
@@ -629,7 +657,7 @@ h3,#card .rsec>h2{font-size:19px;font-weight:600;line-height:1.2}
   <div class="coltitle" id="colT2d" aria-hidden="true">Wykrój 2D</div><div class="coltitle" id="colT3d" aria-hidden="true">Przymiarka 3D</div>
   <p id="glNote" class="note" hidden>Tego wykroju nie umiem jeszcze pokazać w 3D. Rysunek i ustawienia działają bez podglądu.</p>
   <div class="float" id="panel">
-    <div class="head"><h2 id="panelT"></h2><button class="x" id="panelX" aria-label="Zamknij panel">✕</button></div>
+    <div class="head"><h2 id="panelT"></h2></div>
     <div class="body">
       
       <div data-sec="druk">
@@ -776,7 +804,7 @@ h3,#card .rsec>h2{font-size:19px;font-weight:600;line-height:1.2}
             <label class="f"><span>Mnożnik długości</span><span class="num"><input id="exK" type="number" min="0.2" max="4" step="0.1" value="1"></span></label>
             <label class="f"><span>Dodatkowa długość</span><span class="num"><input id="exPlus" type="number" min="0" max="300" step="1" value="0"></span></label>
             <label class="f"><span>Gotowa szerokość</span><span class="num"><input id="exW" type="number" min="1" max="60" step="0.5" value="5"></span></label>
-            <label class="f"><span>Liczba sztuk</span><span class="num"><input id="exN" type="number" min="1" max="8" step="1" value="1"></span></label>
+            <label class="f"><span>Liczba sztuk</span><span class="num szt"><input id="exN" type="number" min="1" max="8" step="1" value="1"></span></label>
             <div class="row"><button id="exAdd">Dodaj do projektu</button></div>
           </details>
         </div>
@@ -815,7 +843,6 @@ h3,#card .rsec>h2{font-size:19px;font-weight:600;line-height:1.2}
         <p class="note">Wzory są poglądowe. Na kloszach układają się tak, jak na tkaninie ciętej z koła.</p>
       </div>
     </div>
-    <div id="panelF"><button id="next"></button></div>
   </div>
   <button id="cardBtn" hidden>Kontrola wymiarów</button>
   <div class="float" id="card">
