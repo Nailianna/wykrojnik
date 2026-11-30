@@ -154,7 +154,9 @@
     // krawędzie z oznaczeniem roli (dekolt, ramię, pacha, bok, dół, środek, zaszewka): z nich podgląd 3D zszywa ubranie
     const LT = { 'dekolt': 'neck', 'ramię': 'shoulder', 'pacha': 'arm', 'szew boczny': 'side', 'talia': 'bottom', 'dół': 'bottom', 'środek przodu': 'center', 'środek tyłu': 'center', 'szew rękawa': 'underF' }, ed = [];
     for (const e of o.edges) { const tag = e.tag || (e.fold ? 'center' : LT[e.lab]) || 'free'; if (e.split) ed.push({ pts: e.pts.slice(0, e.split + 1), tag: 'capB' }, { pts: e.pts.slice(e.split), tag: 'capF' }); else ed.push({ pts: e.pts, tag }); }
-    return { ed, id: o.id, name: o.name, cut: o.lines[0] || '', hemIn, prims, box: bbox(prims[0].pts), noteAt: o.small ? null : [o.mirror ? -o.label[0] : o.label[0], o.label[1] + 1.4 + nl * 1.1] };
+    // zapas dołu, który ta część naprawdę dostała; opisy w PDF i w panelu czytają go stąd, a nie z ustawienia
+    const hemSa = [...new Set(o.edges.filter((e) => e.lab === 'dół').map((e) => Math.round(e.sa * 100) / 100))];
+    return { ed, id: o.id, name: o.name, cut: o.lines[0] || '', hemIn, hemSa, prims, box: bbox(prims[0].pts), noteAt: o.small ? null : [o.mirror ? -o.label[0] : o.label[0], o.label[1] + 1.4 + nl * 1.1] };
   }
   const notch = (p, dir, len) => ({ t: 'poly', s: 'notch', pts: [p, add(p, dir, len)] });
   const txt = (x, y, text, anchor, r) => ({ t: 'text', x, y, text, size: 'S', anchor: anchor || 'middle', rot: r || 0 });
@@ -1203,14 +1205,20 @@
   }
 
   // ---------- zużycie tkaniny: półki wzdłuż długości, nitka prosta zachowana ----------
+  const usageItems = (pieces) => pieces.map((pc) => { const mt = /(\d+)\s*×/.exec(pc.cut || ''); return { w: pc.box.x1 - pc.box.x0, h: pc.box.y1 - pc.box.y0, cnt: mt ? +mt[1] : 1, fold: /złożenia/.test(pc.cut || ''), name: pc.name, rect: /^dodatek-/.test(pc.id || '') }; });
+  /** szerokość, jaką element zajmuje na beli, i szerokość do dyspozycji: złożona bela daje połowę */
+  function usagePlace(it, width, folded) {
+    const Wd = folded ? width / 2 : width; let w = !folded && it.fold ? 2 * it.w : it.w, h = it.h;
+    if (w > Wd + 0.01 && h <= Wd && (it.rect || /KOŁ|KÓŁ|KOLA|FALBANA|WARSTWA/.test(it.name))) { const t = w; w = h; h = t; } // klosze i prostokątne dodatki (szarfa, pasek) można położyć wzdłuż beli
+    return { w, h, Wd };
+  }
   function usage(pieces, width) {
-    const items = pieces.map((pc) => { const mt = /(\d+)\s*×/.exec(pc.cut || ''); return { w: pc.box.x1 - pc.box.x0, h: pc.box.y1 - pc.box.y0, cnt: mt ? +mt[1] : 1, fold: /złożenia/.test(pc.cut || ''), name: pc.name, rect: /^dodatek-/.test(pc.id || '') }; });
+    const items = usageItems(pieces);
     const run = (folded) => {
-      const Wd = folded ? width / 2 : width, rects = [];
+      const rects = [], Wd = folded ? width / 2 : width;
       for (const it of items) {
-        const n = folded ? (it.fold ? it.cnt : Math.ceil(it.cnt / 2)) : it.cnt; let w = !folded && it.fold ? 2 * it.w : it.w, h = it.h;
-        if (w > Wd + 0.01 && h <= Wd && (it.rect || /KOŁ|KÓŁ|KOLA|FALBANA|WARSTWA/.test(it.name))) { const t = w; w = h; h = t; } // klosze i prostokątne dodatki (szarfa, pasek) można położyć wzdłuż beli
-        for (let i = 0; i < n; i++) rects.push({ w, h });
+        const n = folded ? (it.fold ? it.cnt : Math.ceil(it.cnt / 2)) : it.cnt, pl = usagePlace(it, width, folded);
+        for (let i = 0; i < n; i++) rects.push({ w: pl.w, h: pl.h });
       }
       if (rects.some((r) => r.w > Wd + 0.01)) return null;
       rects.sort((a, b) => b.h - a.h); const rows = [];
@@ -1221,6 +1229,13 @@
     if (a === null && b === null) return { len: null, wide: items.filter((it) => it.w > width).map((it) => it.name) };
     const folded = a !== null && (b === null || a <= b * 1.15);
     return { len: folded ? a : b, folded };
+  }
+  /** jak każdy element mieści się na szerokości beli w układzie, który wybrał usage: zapas w cm, ujemny to brak
+   * @returns {{ fits: boolean, folded: boolean, parts: { name: string, margin: number }[], foldShort: { name: string, margin: number }[] }} */
+  function widthFit(pieces, width) {
+    const u = usage(pieces, width), items = usageItems(pieces), folded = u.len != null && !!u.folded;
+    const margins = (f) => items.map((it) => { const pl = usagePlace(it, width, f); return { name: it.name, margin: pl.Wd - pl.w }; });
+    return { fits: u.len != null, folded, parts: margins(folded), foldShort: folded ? [] : margins(true).filter((x) => x.margin < -0.01) };
   }
 
   // ---------- układ i podział na strony ----------
@@ -1303,6 +1318,13 @@
     dart: { w: 0.3, c: [20, 24, 40] }, notch: { w: 0.5, c: [20, 24, 40] }, aux: { w: 0.2, c: [110, 115, 130], dash: [1.2, 1.5] }, grain: { w: 0.35, c: [20, 24, 40] },
   };
   function fmt(v, d) { return v.toFixed(d === undefined ? 1 : d).replace('.', ','); }
+  /** zapas dołu odczytany z geometrii części, pogrupowany według wartości; części bez dołu pomija
+   * @param {any[]} pieces @returns {{ sa: number, names: string[] }[]} */
+  function hemAllowance(pieces) {
+    const g = new Map();
+    for (const pc of pieces) for (const v of pc.hemSa || []) { const k = Math.round(v * 10) / 10; if (!g.has(k)) g.set(k, []); if (!g.get(k).includes(pc.name)) g.get(k).push(pc.name); }
+    return [...g.entries()].map(([sa, names]) => ({ sa, names }));
+  }
 
   function makePdf(jsPDF, fontB64, lay, tl, meta) {
     const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
@@ -1378,7 +1400,7 @@
     return doc.output('arraybuffer');
   }
 
-  const api = { mkPiece, starkBase, withStark, draft, STYLES, ADV, ROLES, estimate, full, layout, pack, usage, tiles, makePdf, fmt, A4 };
+  const api = { mkPiece, starkBase, withStark, draft, STYLES, ADV, ROLES, estimate, full, layout, pack, usage, widthFit, tiles, makePdf, fmt, hemAllowance, A4 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   Object.assign(root, { Wykroj: api });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

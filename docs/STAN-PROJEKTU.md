@@ -4,7 +4,7 @@ Ten plik jest pomostem między rozmową w aplikacji Claude a pracą w Claude Cod
 
 ## Wersja
 
-0.117.0 (build 147). Numer i data są w `src/app/00-podstawy.js`, stała `BUILD`.
+0.118.0 (build 148). Numer i data są w `src/app/00-podstawy.js`, stała `BUILD`.
 
 ## Jak to jest zbudowane
 
@@ -15,7 +15,10 @@ Ten plik jest pomostem między rozmową w aplikacji Claude a pracą w Claude Cod
 
 ## Co widać w aplikacji
 
-- **Katalog własnych fasonów:** 6 z 25 istniejących w silniku. Widoczne: spódnica prosta, ołówkowa, z koła, top na ramiączkach, t-shirt z krótkim i długim rękawem (lista `BASE` w `00-podstawy.js`). Pozostałe (trapez, półkole, dwa koła, sukienki, bokserka, gorsety) są w silniku, ale ukryte, bo żaden nie przeszedł odbioru Marty.
+- **Katalog własnych fasonów:** 7 z 25 istniejących w silniku. Widoczne: spódnica prosta, ołówkowa, z koła, top na ramiączkach, t-shirt z krótkim i długim rękawem (lista `BASE` w `00-podstawy.js`) oraz sukienka odcinana w talii z dołem z dwóch kół i górą jak top na ramiączkach (`su_2kola`, zakładka Sukienki, odebrana przez Martę 30.11.2026). Pozostałe (trapez, półkole, spódnica z dwóch kół osobno, inne sukienki, bokserka, gorsety) są w silniku, ale ukryte, bo nie przeszły odbioru Marty.
+- **Warianty ukryte w odebranej sukience** (`LOCK` w `00-podstawy.js`, czekają na odbiór): góra „Z ramionami” razem z dekoltem, rękawami, stójką, kopertowym przodem i odszyciem; dół prosty, trapezowy, z półkola, z koła i z zakładkami (przycisk w „Krój dołu” pokazuje się sam, gdy jego fason trafi do `BASE`); pasek w talii. Zostały opcje, które ma już odebrany top na ramiączkach: krawędź prosta, łuk albo serce, wysokość krawędzi, ramiączka proste, na szyję albo bez, szerokość ramiączka, falbanka przy dekolcie. Marta powinna potwierdzić, czy wariant bez ramiączek i na szyję też należy do odebranej sukienki.
+- **Zapas dołu** na okładce PDF i w panelu Krojenie pochodzi z geometrii części (`hemSa` w `mkPiece`, `W.hemAllowance`). Dół z koła ma 1,5 cm niezależnie od pola „Podwinięcie dołu”, a panel mówi to wprost.
+- **Szerokość beli:** panel Krojenie ostrzega, gdy element nie mieści się na wybranej beli albo mieści się z zapasem poniżej 3 cm (`W.widthFit`, próg `FIT_MIN` w `05-druk.js`). Podaje nazwę elementu i brakujące albo pozostałe centymetry.
 - **Wykroje z bazy:** prywatne pliki wzorów wgrywane przez użytkowniczkę. Dopasowanie do modelki: długość za wzrostem, w topie trzy strefy obwodów.
 - **Wykrój z pliku:** z analizą Claude (tylko w aplikacji uruchomionej w Claude) albo bez analizy. Limit analizy to 4 obrazy na raz.
 - **Podgląd 3D:** wbudowana symulacja, a w zainstalowanej aplikacji render z lokalnego Blendera po zgodzie na pliki.
@@ -23,11 +26,11 @@ Ten plik jest pomostem między rozmową w aplikacji Claude a pracą w Claude Cod
 
 ## Czego nie ma względem specyfikacji
 
-- Łączenia góry z dołem dla własnych fasonów (jest tylko dla dwóch prywatnych wykrojów z bazy).
+- Łączenia dowolnej góry z dowolnym dołem dla własnych fasonów. Jest jedna odebrana para (top na ramiączkach + dół z dwóch kół) i dwa prywatne wykroje z bazy.
 - Kieszeni, raglanu, kołnierzy, zapięć jako opcji konstrukcji. Spodni, bluz, żakietu, koszuli.
 - Osobnego zapisu pomiarów ciała, wymiarów gotowych i luzu w projekcie.
 - Próbkowania koloru z zaznaczonego obszaru i przypisania koloru do części. Kolor jest jeden na projekt: z analizy, z nazwy wykroju albo surówka.
-- Układu kroju jako podstawy metrażu dla wykrojów z pliku.
+- Rysunku układu kroju na tkaninie. Metraż własnych fasonów liczy się z prostokątów otaczających części, bez zagnieżdżania łuków. Dla wykrojów z pliku nie ma układu kroju jako podstawy metrażu.
 - Ręcznej korekty przypisania szwów.
 
 ## Znane słabe miejsca
@@ -36,6 +39,8 @@ Ten plik jest pomostem między rozmową w aplikacji Claude a pracą w Claude Cod
 - Przybliżona bryła pogrubia sylwetkę o luz i ma odstające czubki ramion.
 - Zgoda na pliki w zainstalowanej aplikacji może przepaść po każdym wydaniu. Bez niej nie działa zapis w Dokumentach ani Blender.
 - Bez analizy nazwy elementów bywają ucinane do pierwszego słowa z arkusza.
+- W przymiarce 3D sukienki z dwóch kół szew środka tyłu spódnicy wygląda na otwarty na całej długości, a przy talii na liniach złożenia tworzą się zgniecione fałdy (odbiór QA 30.11.2026, nie poprawione).
+- Na złożonej beli 140 ćwiartki dołu z dwóch kół mieszczą się tylko do około 63 cm długości od talii. Dłuższy dół przechodzi na tkaninę rozłożoną płasko i metraż rośnie skokowo (np. z 3,5 do 6,1 m), co panel teraz opisuje.
 - Żaden wykrój nie został sprawdzony szyciem.
 
 ## Zasady, których nie wolno złamać

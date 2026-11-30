@@ -11,7 +11,7 @@
     add(state.theme === 'dark' ? 'Jasny motyw' : 'Ciemny motyw', 'Widok', () => $('theme').click());
     add(state.figure ? 'Schowaj sylwetkę' : 'Pokaż sylwetkę', 'Widok', () => { if (state.view !== '3d') setView('3d'); $('tFig').click(); });
     add(state.card ? 'Schowaj kontrolę wymiarów' : 'Pokaż kontrolę wymiarów', 'Widok', () => (state.card ? $('cardX') : $('cardBtn')).click());
-    if (flags().dress) add(state.p.gora === 'bez' ? 'Góra z ramionami' : 'Góra bez ramiączek', 'Fason', () => $('gora').querySelector(state.p.gora === 'bez' ? '[data-g=ramiona]' : '[data-g=bez]').click());
+    if (flags().dress && !LOCK[state.style]) add(state.p.gora === 'bez' ? 'Góra z ramionami' : 'Góra bez ramiączek', 'Fason', () => $('gora').querySelector(state.p.gora === 'bez' ? '[data-g=ramiona]' : '[data-g=bez]').click());
     if (flags().straps) for (const [k, t] of [['stojka', 'Kołnierz: stójka'], ['bebe', 'Kołnierz: bebe'], ['brak', 'Bez kołnierza']]) if ((state.p.kol || 'brak') !== k) add(t, 'Fason', () => { goPanel('wymiary'); $('kol').querySelector('[data-k=' + k + ']').click(); $('kol').scrollIntoView({ block: 'center' }); });
     for (const st of W.STYLES) add(GRP[st.group] + st.name.toLowerCase(), 'Fason', () => pickStyle(st));
     for (const pr of state.projects) if (pr.id !== state.proj) add(pr.name || 'Bez nazwy', 'Projekt', () => openProj(pr.id));
