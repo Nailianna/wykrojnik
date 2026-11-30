@@ -1,8 +1,12 @@
 /* Wykrojnik: interfejs */
 (function () {
   'use strict';
-  const BUILD = { v: '0.114.0', n: 144, date: '2026-11-30' };
+  const BUILD = { v: '0.115.0', n: 145, date: '2026-11-30' };
   const DIAG = { err: '', sim: 0 }; window.addEventListener('error', (e) => { DIAG.err = String((e && e.message) || e).slice(0, 200) + (e && e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno : ''); });
+  /* warstwa samych opisów i oznaczeń bywa w pliku obok warstw rozmiarów: nie jest rozmiarem i nie można jej wybrać */
+  const realSizes = (zs) => (zs || []).filter((z) => !/indicat|instruc|annot|notes?\b|guide|oznacz|wskaz/i.test(z));
+  /* rozmiar wybierany na start: środkowy z listy, a gdy wypadnie na warstwę opisów, środkowy z prawdziwych rozmiarów */
+  const midSize = (zs) => { const a = zs || [], s0 = a[Math.floor(a.length / 2)] || '', r = realSizes(a); return !s0 || realSizes([s0]).length ? s0 : r[Math.floor(r.length / 2)] || ''; };
   let wzFit = ''; /* co dopasowałam w wykroju z bazy przy ostatnim przeliczeniu */ // wersja: główna.funkcje.poprawki; build rośnie przy każdej publikacji
   // katalog ograniczony do sprawdzonych fasonów podstawowych; kolejne wracają pojedynczo, po przejściu audytu
   const BASE = ['sk_prosta', 'sk_olowkowa', 'sk_kolo', 'to_ramiaczka', 'to_tshirt_k', 'to_tshirt'];
@@ -300,7 +304,7 @@
     shown.slice().reverse().forEach((pr) => {
       const b = document.createElement('button'), a = document.createElement('b'), sm = document.createElement('small'); b.className = 'pj';
       const st = W.STYLES.find((x) => x.id === pr.snap.style), mo = state.profiles.find((x) => x.id === pr.snap.active);
-      a.textContent = pr.name || 'Bez nazwy'; sm.textContent = (st ? GRP[st.group] + st.name.toLowerCase().replace(/ \(.*\)/, '') : '') + (mo ? ' · ' + (mo.name || 'Bez imienia') : '') + (projDone(pr) ? ' · gotowy, PDF zapisany' : '');
+      a.textContent = pr.name || 'Bez nazwy'; sm.textContent = (st ? GRP[st.group] + st.name.toLowerCase().replace(/ \(.*\)/, '') : '') + (mo ? ' · ' + (mo.name || 'Bez imienia') : '') + (projDone(pr) ? ' · PDF zapisany' : '');
       b.append(a, sm); b.setAttribute('aria-pressed', pr.id === state.proj);
       b.addEventListener('click', () => { if (pr.id !== state.proj) openProj(pr.id); });
       box.appendChild(b);
@@ -498,7 +502,7 @@
     try {
       await new Promise((r) => { if (window.PatImport) r(undefined); else { const sc = document.createElement('script'); sc.src = 'importer.js'; sc.onload = r; sc.onerror = r; document.head.appendChild(sc); } });
       if (!window.PatImport) throw new Error('Nie udało się wczytać modułu importu.');
-      const data = await window.PatImport.load(file), size = data.sizes[Math.floor(data.sizes.length / 2)] || '', pieces = window.PatImport.pick(data, size);
+      const data = await window.PatImport.load(file), size = midSize(data.sizes), pieces = window.PatImport.pick(data, size);
       if (!pieces.length) throw new Error('Nie znalazłam w tym pliku elementów wykroju.');
       const sn = freshLook(snap()); sn.style = 'import'; sn.imp = Object.assign({ name: data.name, sizes: data.sizes, size, pieces }, data.raster ? { raster: true } : {}); sn.sel = {}; sn.layers = [{ role: 'wierzch' }];
       addProj(data.name, sn); impCache[state.proj] = data; impFill(); if (state.view !== '2d') setView('2d'); goPanel('fason');
@@ -508,7 +512,7 @@
   function impFill() {
     const on = state.style === 'import' && !!state.imp, box = $('impBox'), gal = on && !!state.imp.wz; // projekt z biblioteki zostawia galerię fasonów, żeby dało się przejść do innego
     box.hidden = !on || gal; if (!on) $('dopImp').hidden = true; $('fTab').hidden = on && !gal; document.querySelectorAll('[data-ft]').forEach((el) => { if (on && !gal) el.hidden = true; }); if (on) $('fOpts').hidden = true; if (!on) return;
-    const sel = $('impSize'); sel.textContent = ''; for (const z of state.imp.sizes || []) { const o = document.createElement('option'); o.value = z; const row = state.imp.an && (state.imp.an.rozm || []).find(x=>x.w===z); o.textContent = row ? row.n : z; sel.appendChild(o); } sel.value = state.imp.size || ''; sel.disabled = !(state.imp.sizes || []).length; $('impSizeRow').hidden = sel.disabled;
+    const sel = $('impSize'); sel.textContent = ''; for (const z of realSizes(state.imp.sizes)) { const o = document.createElement('option'); o.value = z; const row = state.imp.an && (state.imp.an.rozm || []).find(x=>x.w===z); o.textContent = row ? row.n : z; sel.appendChild(o); } sel.value = state.imp.size || ''; sel.disabled = !(state.imp.sizes || []).length; $('impSizeRow').hidden = sel.disabled;
     { const uw = (state.imp.an && state.imp.an.uw) || [], nb = $('impNotesB'); $('impNotes').hidden = !uw.length; nb.textContent = ''; for (const [k, title] of [['spr', 'Do sprawdzenia'], ['zapas', 'Zapasy na szwy'], ['druk', 'Druk'], ['material', 'Materiał']]) { const it = uw.filter((u) => u.k === k); if (!it.length) continue; const b = document.createElement('b'); b.textContent = title; nb.appendChild(b); it.forEach((u) => { const p = document.createElement('p'); p.textContent = u.t + (u.s ? ' (' + u.s + ')' : ''); nb.appendChild(p); }); } }
     $('impTitle').textContent = state.imp.lib ? 'Wykrój z bazy' : 'Wykrój z pliku';
     if (state.imp.lib) $('dopImp').hidden = true; else { // długość: suwaki działają, gdy wiem, który element jest przodem, tyłem i rękawem
@@ -1829,7 +1833,12 @@
         ['Talia po zamknięciu zaszewek',f1(fit.waist)+' cm'],
         ['Spódnica od talii',f1(d.sil.impDl)+' cm'],
         ['Zapasy na szwy',sa && sa.inc && sa.cm ? 'Wliczone według arkusza, '+f1(sa.cm)+' cm'+(sa.ex && sa.ex.length?' (wyjątki w instrukcji).':'.') : 'Według arkusza źródłowego.']);
-    } else if (d.cover) for (const r of d.cover) rows.push(r); else {
+    } else if (d.cover) for (const r of d.cover) rows.push(r);
+    else if (state.style === 'import' && state.imp) { /* wykrój z pliku: linie są z arkusza, więc zapasy podaję tylko wtedy, gdy znam je z analizy; ustawienia z własnych fasonów tu nie obowiązują */
+      const sa = state.imp.an && state.imp.an.sa;
+      rows.push(['Rozmiar z arkusza', state.imp.size || 'jedyny']);
+      rows.push(['Zapasy na szwy', sa && sa.cm !== null && sa.cm !== undefined ? (sa.inc ? 'Wliczone w linie arkusza, ' + f1(sa.cm) + ' cm' : 'Niewliczone: dodaj ' + f1(sa.cm) + ' cm przy krojeniu') + (sa.ex && sa.ex.length ? ' (wyjątki w instrukcji).' : '.') : 'Sprawdź w instrukcji wykroju. Linie są takie jak na arkuszu.']);
+    } else {
     rows.push(['Długość od talii', f1(p.dl) + ' cm']);
     rows.push(['Luz', (fl.dress ? 'biust ' + f1(p.luzG) + ', ' : '') + 'talia ' + f1(p.luzT) + (fl.hip ? ', biodra ' + f1(p.luzB) : '') + ' cm']);
     rows.push(['Zapasy na szwy', 'szwy ' + f1(p.saSzew) + ', talia i wykończenia ' + f1(p.saTalia) + ', dół ' + f1(p.saDol) + ' cm']);
@@ -1875,7 +1884,7 @@
     let out; const bz = busyOn('Składam PDF z wykrojem.'); await paintTick();
     try { out = buildPdf(); } catch (e) { say('Nie udało się zbudować PDF: ' + e.message); return; } finally { busyOff(bz); }
     saveFile(out.name, new Uint8Array(out.buf), 'application/pdf', true, 'Zapisałam wykrój w Dokumenty/Wykrojnik/' + out.name + '. Drukuj w skali 100%.', 'Wykrój pobrany. Drukuj w skali 100%.')
-      .then((ok) => { const pr = projCur(); if (ok && pr) { const fresh = !!pr.tmp; pr.tmp = false; persist(true); pr.exported = Date.now(); pr.expV = 2; pr.expKey = snapKey(pr.snap); persist(true); fillProj(); if (fresh) setTimeout(() => say('Zapisałam też projekt „' + (pr.name || 'Bez nazwy') + '”. Znajdziesz go na pulpicie w gotowych wykrojach.'), 2600); } });
+      .then((ok) => { const pr = projCur(); if (ok && pr) { const fresh = !!pr.tmp; pr.tmp = false; persist(true); pr.exported = Date.now(); pr.expV = 2; pr.expKey = snapKey(pr.snap); persist(true); fillProj(); if (fresh) setTimeout(() => say('Zapisałam też projekt „' + (pr.name || 'Bez nazwy') + '”. Znajdziesz go na pulpicie wśród projektów z zapisanym PDF.'), 2600); } });
   });
   $('bkOut').addEventListener('click', () => {
     persist(true); const name = 'wykrojnik-kopia-' + new Date().toISOString().slice(0, 10) + '.json';
@@ -2137,7 +2146,7 @@
       const max = await anLimit(); if (!max) throw { code: 'no_channel' };
       stat(''); busySet(bz, 'Czytam linie i napisy z plików (krok 1 z 3).'); await paintTick();
       await anLoadLib(); if (!window.PatImport) throw new Error('Nie udało się wczytać modułu importu.');
-      if (!st.data) { st.data = await window.PatImport.load(shDoc.file); st.size = st.data.sizes[Math.floor(st.data.sizes.length / 2)] || ''; st.pieces = window.PatImport.pick(st.data, st.size); }
+      if (!st.data) { st.data = await window.PatImport.load(shDoc.file); st.size = midSize(st.data.sizes); st.pieces = window.PatImport.pick(st.data, st.size); }
       if (!st.pieces.length) throw new Error('Nie znalazłam w arkuszu elementów wykroju.');
       // dokumenty dodatkowe: tekst każdej strony z oceną, ile wnosi; z wersji A4 liczy się tylko początek
       st.extra = []; const cnt = {};
@@ -2193,7 +2202,7 @@
     const need = $('anNeed'); need.textContent = r.instrukcja.potrzebna ? (hasI ? 'Mimo instrukcji nie udało się ustalić: ' : 'Z samego arkusza nie da się odczytać: ') + (r.instrukcja.po_co.join(', ') || 'części opisów') + '. ' + (hasI ? 'Uzupełnij te pola ręcznie.' : 'Dołącz instrukcję szycia i przeanalizuj jeszcze raz albo uzupełnij te pola ręcznie.') : '';
     // rozmiar
     const sel = $('anSize'); sel.textContent = ''; const rec = anSize(r.rozmiary, m), recL = anLayer(rec, st.data.sizes);
-    for (const z of st.data.sizes) { const o = mkEl('option'); o.value = z; const row = r.rozmiary.find(x => anLayer(x, st.data.sizes) === z); o.textContent = row ? row.nazwa : z; sel.appendChild(o); } sel.disabled = !st.data.sizes.length; sel.value = recL || st.size || '';
+    for (const z of realSizes(st.data.sizes)) { const o = mkEl('option'); o.value = z; const row = r.rozmiary.find(x => anLayer(x, st.data.sizes) === z); o.textContent = row ? row.nazwa : z; sel.appendChild(o); } sel.disabled = !st.data.sizes.length; sel.value = recL || st.size || '';
     const dif = rec ? /** @type {any[][]} */ ([['biust modelki jest', rec.biust, m.og, 'większy', 'mniejszy'], ['talia jest', rec.talia, m.ot, 'większa', 'mniejsza'], ['biodra są', rec.biodra, m.ob, 'większe', 'mniejsze']]).filter((x) => x[1] && x[2] && Math.abs(x[1] - x[2]) >= 3).map((x) => x[0] + ' o ' + f1(Math.abs(x[1] - x[2])) + ' cm ' + (x[2] > x[1] ? x[3] : x[4])) : [];
     const one = !st.data.sizes.length; $('anSizeRow').hidden = one;
     $('anSizeN').textContent = (st.data.raster ? 'Z obrazu czytam zewnętrzny obrys każdego elementu. Jeśli na arkuszu jest kilka rozmiarów, jest to największy z nich. ' : one ? 'Ten plik zawiera jeden rozmiar. ' : '') + (rec ? (one ? 'Według tabeli dla modelki „' : 'Dla modelki „') + m.name + '” najbliżej jest rozmiar ' + rec.nazwa + (dif.length ? ', ale ' + dif.join(', ') + '.' : '.') + (recL || one ? '' : ' Nie umiem wskazać jego warstwy w pliku, wybierz ją z listy.') : r.rozmiary.length ? '' : 'Nie znalazłam tabeli rozmiarów.') + (rec && rec.src.length ? ' Tabela: ' + anSrc(rec.src) + '.' : '');
@@ -3416,7 +3425,7 @@
       if (t && pr.thumb && pr.thumbKey === pr.key && String(pr.thumb).indexOf('data:image/') === 0) { const im = document.createElement('img'); im.src = pr.thumb; im.alt = ''; th.append(im); }
       if (t) th.append(t.svg);
       body.append(el('b', pr.name || 'Bez nazwy'), el('small', t ? t.title + ' · ' + t.model : ''), el('small', projDone(pr) ? 'PDF zapisany ' + ago(pr.exported) : 'Zmieniany ' + ago(pr.updated)));
-      body.append(projDone(pr) ? el('span', 'Gotowy do szycia', 'hchip ok') : pr.exported ? el('span', 'Zmieniony po zapisie PDF', 'hchip ch') : el('span', 'W toku', 'hchip'));
+      body.append(projDone(pr) ? el('span', 'PDF aktualny', 'hchip ok') : pr.exported ? el('span', 'Zmieniony po zapisie PDF', 'hchip ch') : el('span', 'W toku', 'hchip'));
       b.append(th, body); b.addEventListener('click', () => { if (pr.id !== state.proj) openProj(pr.id); homeShow(false); }); w.append(b);
       {
         const x = el('button', 'Usuń', 'hdel');
@@ -3702,9 +3711,10 @@
   }
   async function srvCloth(tp) {
     tp.bl = 'run'; blStat('Układanie tkaniny…');
+    /* klucz zadania to skrót całego opisu ubrania i modelki: usługa przycina długie klucze, więc pełny opis dawał ten sam klucz dla różnych wymiarów i wracało ułożenie od innej sylwetki */
     try {
       const g = tp.g, body = blBody(); if (!body.idx.length) { tp.bl = 'fail'; blStat(''); return; }
-      const r = await (await srvCall('POST', '/jobs', JSON.stringify({ kind: 'cloth', key: tp.key + '|c2|' + g.ns, data: blClothData(tp, body) }), 'application/json')).json();
+      const r = await (await srvCall('POST', '/jobs', JSON.stringify({ kind: 'cloth', key: blHash(tp.key) + blHash(tp.key.split('').reverse().join('')) + '|c3|' + g.ns + '|' + tp.key.length, data: blClothData(tp, body) }), 'application/json')).json();
       if (!r.id) throw new Error('Usługa renderująca nie przyjęła zadania.');
       const out = await srvWait('cj', r.id, () => g3 && g3.top === tp, (t) => blStat(t || 'Układanie tkaniny…'));
       blStat(''); if (!out) { if (tp.bl === 'run') tp.bl = 'fail'; return; }

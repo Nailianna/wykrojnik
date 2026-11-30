@@ -367,7 +367,8 @@ class H(BaseHTTPRequestHandler):
             return
         try:
             d = json.loads(raw)
-            kind, key = d['kind'], str(d['key'])[:400]
+            kind, key = d['kind'], str(d['key'])
+            if len(key) > 400: key = hashlib.sha256(key.encode()).hexdigest()  # długi klucz skracam skrótem, nie przycięciem: przycięcie zlewało różne zadania w jedno
             assert kind in ('render', 'cloth') and key
         except Exception:
             return self.send(400, {'error': 'Nieczytelne zadanie.'})

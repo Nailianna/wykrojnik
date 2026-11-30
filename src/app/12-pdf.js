@@ -13,7 +13,12 @@
         ['Talia po zamknięciu zaszewek',f1(fit.waist)+' cm'],
         ['Spódnica od talii',f1(d.sil.impDl)+' cm'],
         ['Zapasy na szwy',sa && sa.inc && sa.cm ? 'Wliczone według arkusza, '+f1(sa.cm)+' cm'+(sa.ex && sa.ex.length?' (wyjątki w instrukcji).':'.') : 'Według arkusza źródłowego.']);
-    } else if (d.cover) for (const r of d.cover) rows.push(r); else {
+    } else if (d.cover) for (const r of d.cover) rows.push(r);
+    else if (state.style === 'import' && state.imp) { /* wykrój z pliku: linie są z arkusza, więc zapasy podaję tylko wtedy, gdy znam je z analizy; ustawienia z własnych fasonów tu nie obowiązują */
+      const sa = state.imp.an && state.imp.an.sa;
+      rows.push(['Rozmiar z arkusza', state.imp.size || 'jedyny']);
+      rows.push(['Zapasy na szwy', sa && sa.cm !== null && sa.cm !== undefined ? (sa.inc ? 'Wliczone w linie arkusza, ' + f1(sa.cm) + ' cm' : 'Niewliczone: dodaj ' + f1(sa.cm) + ' cm przy krojeniu') + (sa.ex && sa.ex.length ? ' (wyjątki w instrukcji).' : '.') : 'Sprawdź w instrukcji wykroju. Linie są takie jak na arkuszu.']);
+    } else {
     rows.push(['Długość od talii', f1(p.dl) + ' cm']);
     rows.push(['Luz', (fl.dress ? 'biust ' + f1(p.luzG) + ', ' : '') + 'talia ' + f1(p.luzT) + (fl.hip ? ', biodra ' + f1(p.luzB) : '') + ' cm']);
     rows.push(['Zapasy na szwy', 'szwy ' + f1(p.saSzew) + ', talia i wykończenia ' + f1(p.saTalia) + ', dół ' + f1(p.saDol) + ' cm']);
@@ -59,7 +64,7 @@
     let out; const bz = busyOn('Składam PDF z wykrojem.'); await paintTick();
     try { out = buildPdf(); } catch (e) { say('Nie udało się zbudować PDF: ' + e.message); return; } finally { busyOff(bz); }
     saveFile(out.name, new Uint8Array(out.buf), 'application/pdf', true, 'Zapisałam wykrój w Dokumenty/Wykrojnik/' + out.name + '. Drukuj w skali 100%.', 'Wykrój pobrany. Drukuj w skali 100%.')
-      .then((ok) => { const pr = projCur(); if (ok && pr) { const fresh = !!pr.tmp; pr.tmp = false; persist(true); pr.exported = Date.now(); pr.expV = 2; pr.expKey = snapKey(pr.snap); persist(true); fillProj(); if (fresh) setTimeout(() => say('Zapisałam też projekt „' + (pr.name || 'Bez nazwy') + '”. Znajdziesz go na pulpicie w gotowych wykrojach.'), 2600); } });
+      .then((ok) => { const pr = projCur(); if (ok && pr) { const fresh = !!pr.tmp; pr.tmp = false; persist(true); pr.exported = Date.now(); pr.expV = 2; pr.expKey = snapKey(pr.snap); persist(true); fillProj(); if (fresh) setTimeout(() => say('Zapisałam też projekt „' + (pr.name || 'Bez nazwy') + '”. Znajdziesz go na pulpicie wśród projektów z zapisanym PDF.'), 2600); } });
   });
   $('bkOut').addEventListener('click', () => {
     persist(true); const name = 'wykrojnik-kopia-' + new Date().toISOString().slice(0, 10) + '.json';

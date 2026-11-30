@@ -1,8 +1,12 @@
 /* Wykrojnik: interfejs */
 (function () {
   'use strict';
-  const BUILD = { v: '0.114.0', n: 144, date: '2026-11-30' };
+  const BUILD = { v: '0.115.0', n: 145, date: '2026-11-30' };
   const DIAG = { err: '', sim: 0 }; window.addEventListener('error', (e) => { DIAG.err = String((e && e.message) || e).slice(0, 200) + (e && e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno : ''); });
+  /* warstwa samych opisów i oznaczeń bywa w pliku obok warstw rozmiarów: nie jest rozmiarem i nie można jej wybrać */
+  const realSizes = (zs) => (zs || []).filter((z) => !/indicat|instruc|annot|notes?\b|guide|oznacz|wskaz/i.test(z));
+  /* rozmiar wybierany na start: środkowy z listy, a gdy wypadnie na warstwę opisów, środkowy z prawdziwych rozmiarów */
+  const midSize = (zs) => { const a = zs || [], s0 = a[Math.floor(a.length / 2)] || '', r = realSizes(a); return !s0 || realSizes([s0]).length ? s0 : r[Math.floor(r.length / 2)] || ''; };
   let wzFit = ''; /* co dopasowałam w wykroju z bazy przy ostatnim przeliczeniu */ // wersja: główna.funkcje.poprawki; build rośnie przy każdej publikacji
   // katalog ograniczony do sprawdzonych fasonów podstawowych; kolejne wracają pojedynczo, po przejściu audytu
   const BASE = ['sk_prosta', 'sk_olowkowa', 'sk_kolo', 'to_ramiaczka', 'to_tshirt_k', 'to_tshirt'];

@@ -225,9 +225,10 @@
   }
   async function srvCloth(tp) {
     tp.bl = 'run'; blStat('Układanie tkaniny…');
+    /* klucz zadania to skrót całego opisu ubrania i modelki: usługa przycina długie klucze, więc pełny opis dawał ten sam klucz dla różnych wymiarów i wracało ułożenie od innej sylwetki */
     try {
       const g = tp.g, body = blBody(); if (!body.idx.length) { tp.bl = 'fail'; blStat(''); return; }
-      const r = await (await srvCall('POST', '/jobs', JSON.stringify({ kind: 'cloth', key: tp.key + '|c2|' + g.ns, data: blClothData(tp, body) }), 'application/json')).json();
+      const r = await (await srvCall('POST', '/jobs', JSON.stringify({ kind: 'cloth', key: blHash(tp.key) + blHash(tp.key.split('').reverse().join('')) + '|c3|' + g.ns + '|' + tp.key.length, data: blClothData(tp, body) }), 'application/json')).json();
       if (!r.id) throw new Error('Usługa renderująca nie przyjęła zadania.');
       const out = await srvWait('cj', r.id, () => g3 && g3.top === tp, (t) => blStat(t || 'Układanie tkaniny…'));
       blStat(''); if (!out) { if (tp.bl === 'run') tp.bl = 'fail'; return; }

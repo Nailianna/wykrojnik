@@ -239,7 +239,7 @@
       const max = await anLimit(); if (!max) throw { code: 'no_channel' };
       stat(''); busySet(bz, 'Czytam linie i napisy z plików (krok 1 z 3).'); await paintTick();
       await anLoadLib(); if (!window.PatImport) throw new Error('Nie udało się wczytać modułu importu.');
-      if (!st.data) { st.data = await window.PatImport.load(shDoc.file); st.size = st.data.sizes[Math.floor(st.data.sizes.length / 2)] || ''; st.pieces = window.PatImport.pick(st.data, st.size); }
+      if (!st.data) { st.data = await window.PatImport.load(shDoc.file); st.size = midSize(st.data.sizes); st.pieces = window.PatImport.pick(st.data, st.size); }
       if (!st.pieces.length) throw new Error('Nie znalazłam w arkuszu elementów wykroju.');
       // dokumenty dodatkowe: tekst każdej strony z oceną, ile wnosi; z wersji A4 liczy się tylko początek
       st.extra = []; const cnt = {};
@@ -295,7 +295,7 @@
     const need = $('anNeed'); need.textContent = r.instrukcja.potrzebna ? (hasI ? 'Mimo instrukcji nie udało się ustalić: ' : 'Z samego arkusza nie da się odczytać: ') + (r.instrukcja.po_co.join(', ') || 'części opisów') + '. ' + (hasI ? 'Uzupełnij te pola ręcznie.' : 'Dołącz instrukcję szycia i przeanalizuj jeszcze raz albo uzupełnij te pola ręcznie.') : '';
     // rozmiar
     const sel = $('anSize'); sel.textContent = ''; const rec = anSize(r.rozmiary, m), recL = anLayer(rec, st.data.sizes);
-    for (const z of st.data.sizes) { const o = mkEl('option'); o.value = z; const row = r.rozmiary.find(x => anLayer(x, st.data.sizes) === z); o.textContent = row ? row.nazwa : z; sel.appendChild(o); } sel.disabled = !st.data.sizes.length; sel.value = recL || st.size || '';
+    for (const z of realSizes(st.data.sizes)) { const o = mkEl('option'); o.value = z; const row = r.rozmiary.find(x => anLayer(x, st.data.sizes) === z); o.textContent = row ? row.nazwa : z; sel.appendChild(o); } sel.disabled = !st.data.sizes.length; sel.value = recL || st.size || '';
     const dif = rec ? /** @type {any[][]} */ ([['biust modelki jest', rec.biust, m.og, 'większy', 'mniejszy'], ['talia jest', rec.talia, m.ot, 'większa', 'mniejsza'], ['biodra są', rec.biodra, m.ob, 'większe', 'mniejsze']]).filter((x) => x[1] && x[2] && Math.abs(x[1] - x[2]) >= 3).map((x) => x[0] + ' o ' + f1(Math.abs(x[1] - x[2])) + ' cm ' + (x[2] > x[1] ? x[3] : x[4])) : [];
     const one = !st.data.sizes.length; $('anSizeRow').hidden = one;
     $('anSizeN').textContent = (st.data.raster ? 'Z obrazu czytam zewnętrzny obrys każdego elementu. Jeśli na arkuszu jest kilka rozmiarów, jest to największy z nich. ' : one ? 'Ten plik zawiera jeden rozmiar. ' : '') + (rec ? (one ? 'Według tabeli dla modelki „' : 'Dla modelki „') + m.name + '” najbliżej jest rozmiar ' + rec.nazwa + (dif.length ? ', ale ' + dif.join(', ') + '.' : '.') + (recL || one ? '' : ' Nie umiem wskazać jego warstwy w pliku, wybierz ją z listy.') : r.rozmiary.length ? '' : 'Nie znalazłam tabeli rozmiarów.') + (rec && rec.src.length ? ' Tabela: ' + anSrc(rec.src) + '.' : '');
