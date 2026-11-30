@@ -488,6 +488,11 @@ nav,header,footer,#appbar{backdrop-filter:none;-webkit-backdrop-filter:none;back
 #cmd{backdrop-filter:none;-webkit-backdrop-filter:none}
 .stage,#home,body[data-page] #panel{background:var(--bg)}
 .hact button:hover,.hcard:hover{transform:none}
+/* rysunek 2D: elementy wypełnione, nazwa i nitka prosta w środku, linia szycia przerywana; PDF bez zmian */
+#cv path.cut{fill:var(--piece);stroke:var(--ink)}
+#cv path.sew{stroke-dasharray:5 4}
+#cv text[font-size="1.5"]{fill:var(--piece-ink);font-weight:700}
+#cv path.grain{stroke:var(--piece-ink)}
 /* typografia: szeryf w logotypie, nagłówkach stron, nazwach projektów i tytułach sekcji; bezszeryfowy krój w kontrolkach, liczbach i podpisach */
 :root{--serif:"Cormorant Garamond",Georgia,"Times New Roman",serif;--sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
 body,#cv text{font-family:var(--sans)}

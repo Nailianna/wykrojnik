@@ -749,7 +749,22 @@
       if (!vb || refit) fitView();
       let s = '';
       if (state.tiles) for (const t of tl.pages) s += `<rect class="sheet" x="${t.x}" y="${t.y}" width="${tl.tw}" height="${tl.th}"/>`;
+      // na ekranie strzałka nitki prostej stoi tuż przy nazwie, w środku elementu; PDF rysuje ją po staremu
+      const hideG = new Set(), arrows = [], pk = (q) => q.t === 'poly' ? q.pts.map((a) => a[0].toFixed(2) + ',' + a[1].toFixed(2)).join(' ') : q.x.toFixed(2) + ',' + q.y.toFixed(2) + q.text;
+      { const used = new Set();
+        for (const bx of lay.boxes || []) {
+          const i = d.pieces.findIndex((p, k) => p.id === bx.id && !used.has(k)); if (i < 0) continue; used.add(i);
+          const pc = d.pieces[i], dx = bx.x0 - pc.box.x0, dy = bx.y0 - pc.box.y0, nm = (pc.prims || []).find((q) => q.t === 'text' && q.size === 'L'), g = (pc.prims || []).find((q) => q.t === 'poly' && q.s === 'grain' && q.pts.length === 2);
+          if (!nm || nm.rot || !g) continue;
+          const [a, b] = g.pts, len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (len < 4) continue;
+          const ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len, L = Math.min(len, 16, Math.max(6, (bx.y1 - bx.y0) * 0.35)), half = String(nm.text).length * 0.48;
+          const cx = nm.x + dx + (nm.anchor === 'middle' ? half : nm.anchor === 'end' ? 0 : 2 * half) + 1.8, cy = nm.y + dy + 0.6, A = [cx - ux * L / 2, cy - uy * L / 2], B = [cx + ux * L / 2, cy + uy * L / 2];
+          const head = (P, s) => [[P[0] - s * ux * 1 + uy * 0.5, P[1] - s * uy * 1 - ux * 0.5], P, [P[0] - s * ux * 1 - uy * 0.5, P[1] - s * uy * 1 + ux * 0.5]];
+          arrows.push([A, B], head(B, 1), head(A, -1));
+          for (const q of pc.prims) if ((q.t === 'poly' && q.s === 'grain') || (q.t === 'text' && q.text === 'nitka prosta')) hideG.add(pk(q.t === 'poly' ? { t: 'poly', pts: q.pts.map((a) => [a[0] + dx, a[1] + dy]) } : { t: 'text', x: q.x + dx, y: q.y + dy, text: q.text }));
+        } }
       for (const q of lay.prims) {
+        if (hideG.size && (q.s === 'grain' || q.text === 'nitka prosta') && hideG.has(pk(q))) continue;
         if (q.t === 'poly') {
           if (q.s === 'grid' && !state.grid) continue;
           s += `<path class="${q.s}" d="M${q.pts.map((a) => a[0].toFixed(3) + ' ' + a[1].toFixed(3)).join('L')}${q.closed ? 'Z' : ''}"/>`;
@@ -757,6 +772,7 @@
           s += `<text ${q.lab ? 'class="lb" ' : ''}x="${q.x}" y="${q.y}" font-size="${q.size === 'L' ? 1.5 : 0.75}" ${q.size === 'L' ? 'font-weight="600"' : ''} text-anchor="${q.anchor || 'start'}"${q.rot ? ` transform="rotate(${q.rot} ${q.x} ${q.y})"` : ''}>${esc(q.text)}</text>`;
         }
       }
+      for (const ar of arrows) s += `<path class="grain" d="M${ar.map((a) => a[0].toFixed(3) + ' ' + a[1].toFixed(3)).join('L')}"/>`;
       if (state.tiles) for (const t of tl.pages) s += `<path class="tile" d="M${t.x} ${t.y}h${tl.tw}v${tl.th}h${-tl.tw}Z"/><text class="tl" x="${t.x + 0.6}" y="${t.y + 1.7}" font-size="1.2">${t.label}</text>`;
       $('cv').innerHTML = s; applyVb();
     }
