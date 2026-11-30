@@ -25,7 +25,7 @@
     $('hFoot').textContent = 'Wykrojnik ' + BUILD.v + ' (build ' + BUILD.n + '), ' + BUILD.date;
     const el = (tag, txt, cls) => { const e = document.createElement(tag); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; };
     const all = state.projects.filter((x) => !x.tmp).sort((a, b) => (b.updated || 0) - (a.updated || 0)), last = all.find((x) => x.id === state.proj) || all[0] || null;
-    const list = all.filter((x) => x !== last), done = list.filter(pr=>pr.exported).sort((a,b)=>b.exported-a.exported), open = list.filter(pr=>!pr.exported);
+    const list = all, done = list.filter(pr=>pr.exported).sort((a,b)=>b.exported-a.exported), open = list.filter(pr=>!pr.exported);
     const card = (pr) => {
       const w = el('div', null, 'hcard'), b = el('button', null, 'hgo'), th = el('div', null, 'hth'), body = el('div', null, 'hb'), t = projThumb(pr.snap);
       const ill = pr.snap && pr.snap.style === 'import' ? illGet(pr.id) : null; // wgrany wykrój: ilustracja z instrukcji, jeśli jest
